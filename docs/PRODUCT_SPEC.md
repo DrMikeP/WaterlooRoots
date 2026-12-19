@@ -334,6 +334,30 @@ companies already on the map and proposes new ones. Nothing is saved until the m
 reviews each row (edit, accept, or drop). Hire links ("who hired you") are still added by
 hand, since they aren't in the text.
 
+### 4.5c Company profiles
+
+Every company on the map has its own profile page at `/c/<slug>` (public, and also the
+side panel when a company is clicked on the map).
+
+**Fields** (all optional except name):
+
+| Group | Fields |
+|---|---|
+| Identity | Name, former names, logo, one-line description, longer "about" (Markdown) |
+| Links | Website, LinkedIn company page, Wikipedia page, Crunchbase, X/Twitter, GitHub, press kit, plus up to 5 custom labeled links. Each shows with its icon; URLs are validated and normalized |
+| Facts | Founded year, HQ city (default Waterloo Region), sectors, status (active / acquired / IPO / closed), exit year, acquirer (link to another company on the map if it's there), peak headcount range |
+| Story | "How it started": a short origin story written by its founders |
+| People (derived) | Founders, alumni on the map, who hired whom there, and spin-outs (companies its alumni founded), with company stats (§4.1) |
+
+**Who can edit:** any confirmed founder of the company can edit its profile; admins can
+edit any company. Every edit is recorded (who, when, what changed) in a history visible to
+the company's founders and admins, with one-click revert. If founders disagree, an admin
+decides. A company with no founder on the site yet can be edited by the member who added it
+until a founder joins, then by its founders.
+
+**New companies** can be added by any founder member while editing their own roles; an
+admin reviews ones added by Network members (§4.3).
+
 ### 4.6 Member directory
 
 Members-only page: searchable list/grid of members with photo, name, companies, LinkedIn

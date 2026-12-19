@@ -134,9 +134,14 @@ people_private/{personId}         MEMBERS read; owner + admin write
   roles: ["moderator", "admin"]   (mirrored into Auth custom claims)
 
 companies/{companyId}             PUBLIC read
-  slug, name, website, logoUrl, foundedYear,
-  status: "active" | "acquired" | "ipo" | "closed", exitYear?, sectors: [string],
-  createdBy, ...
+  slug, name, formerNames: [string], logoUrl, tagline, about (Markdown), story,
+  links: { website?, linkedin?, wikipedia?, crunchbase?, x?, github?, press?,
+           custom: [{ label, url }] },
+  foundedYear, hqCity, sectors: [string], headcountRange?,
+  status: "active" | "acquired" | "ipo" | "closed", exitYear?, acquirerCompanyId?,
+  createdBy, updatedBy, updatedAt
+companies/{companyId}/history/{editId}   FOUNDERS of the company + ADMIN read; Functions write
+  editorId, at, changes (field → before/after)
 
 roles/{roleId}                    PUBLIC read (confirmed only, via graph snapshot)
   personId, companyId, kind: "founder" | "employee",
