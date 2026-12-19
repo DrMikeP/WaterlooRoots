@@ -69,10 +69,23 @@ if ! gcloud iam workload-identity-pools providers describe "${PROVIDER_ID}" \
 fi
 
 echo "==> Allowing only ${GITHUB_REPO} to act as the deploy account"
-gcloud iam service-accounts add-iam-policy-binding "${SA_EMAIL}" \
-  --role="roles/iam.workloadIdentityUser" \
-  --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/attribute.repository/${GITHUB_REPO}" \
-  --quiet >/dev/null
+# A just-created service account can take a minute to become visible to IAM, which shows up
+# as PERMISSION_DENIED "(or it may not exist)". Retry for up to ~3 minutes.
+for attempt in $(seq 1 12); do
+  if gcloud iam service-accounts add-iam-policy-binding "${SA_EMAIL}" \
+       --role="roles/iam.workloadIdentityUser" \
+       --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/attribute.repository/${GITHUB_REPO}" \
+       --quiet >/dev/null 2>/tmp/wif-binding.err; then
+    break
+  fi
+  if [ "${attempt}" -eq 12 ]; then
+    cat /tmp/wif-binding.err >&2
+    echo "Still failing after 3 minutes. Re-run this script in a few minutes; it is safe to run again." >&2
+    exit 1
+  fi
+  echo "    service account not ready yet, retrying in 15s (${attempt}/12)"
+  sleep 15
+done
 
 echo
 echo "Done. Send these two lines back in the project thread:"
