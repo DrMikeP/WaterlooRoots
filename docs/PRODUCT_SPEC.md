@@ -412,6 +412,33 @@ One shared board for founder members.
 - Resolve disputed links.
 - Promote/demote admins, deactivate a member.
 - Audit log of edits.
+- Analytics dashboard (§4.8b).
+
+### 4.8b Admin analytics dashboard
+
+An admin-only page at `/admin/analytics` for seeing whether the network is growing.
+
+**Principles**
+- **Measure the growth loop, not page views:** invites sent, invites claimed, profiles
+  completed, and how many new members each member brings in.
+- **Privacy-friendly traffic stats:** a cookie-free tool (Plausible or Umami) instead of
+  Google Analytics, so no cookie banner is needed and it fits PIPEDA.
+- **Totals only:** a nightly job counts events from the database, so admins see trends, not
+  any one person's clicks.
+- **Locked down twice:** the page and the underlying stats are readable only by the admin
+  role (checked in the app and in security rules).
+
+**Dashboard**
+
+| Section | Contents |
+|---|---|
+| Headline tiles | Members by tier, weekly and monthly active members, new sign-ups, claimed vs. unclaimed profiles |
+| Growth funnel | Visited → signed up → completed profile → confirmed a job → invited someone |
+| Viral loop | Taggings, invites sent and accepted, "Connect LinkedIn" and history-import use |
+| Map engagement | Searches, path lookups, time-lapse plays, embed views by host site |
+| Content | Board posts and replies, Goose conversations, profile and company edits |
+| Top lists | Most-viewed companies and profiles, traffic sources |
+| Controls | Date range, comparison with the previous period, CSV export |
 
 ### 4.9 AI host for the board
 
