@@ -309,8 +309,32 @@ zoomed in or when a company is selected.
 
 ### 4.5 Profile editing (members)
 
-- Name, headline (one line), photo, LinkedIn URL, location (optional), public/private toggle
-  for photo.
+Every member (founder or Network) edits their own profile at `/me`.
+
+**Visibility.** Each optional field has a visibility setting the person controls:
+
+| Setting | Who sees it |
+|---|---|
+| **Public** | Anyone, on the public map, profile page, and embeds |
+| **Founders** | Signed-in founder members only |
+| **Only me** | Nobody else (kept for the person's own use, e.g. a draft) |
+
+**Fields and default visibility** (all optional except name and login email):
+
+| Group | Fields | Default |
+|---|---|---|
+| Basics | Name, headline (one line), photo, short bio (Markdown) | Public |
+| Social links | LinkedIn, X/Twitter, Bluesky, Threads, Facebook, Instagram, GitHub, YouTube, Substack/blog, personal website, plus up to 5 custom labeled links. Shown as icons; URLs validated and normalized | Public |
+| Contact | Contact email (defaults to the login email, can differ), phone, booking link (e.g. Calendly), "best way to reach me" note | Founders |
+| Location | City / region | Founders |
+| Open to | Advising, investing, co-founding, being hired, hiring | Founders |
+
+- The **login email** itself is never public; it's shown to founders only if the person
+  leaves "contact email" as their login email with Founders visibility.
+- A **"View as…"** switch on `/me` previews the profile as the public, as a founder, and as
+  a Network member sees it.
+- A person can hide their whole profile from the public map (§6); field settings still
+  apply for founders.
 - **My companies**: add a company (pick existing or create), role (founder/employee), years,
   title.
 - **People I hired**: pick a person (existing member, unclaimed profile, or add new by name
@@ -334,10 +358,34 @@ companies already on the map and proposes new ones. Nothing is saved until the m
 reviews each row (edit, accept, or drop). Hire links ("who hired you") are still added by
 hand, since they aren't in the text.
 
+### 4.5c Company profiles
+
+Every company on the map has its own profile page at `/c/<slug>` (public, and also the
+side panel when a company is clicked on the map).
+
+**Fields** (all optional except name):
+
+| Group | Fields |
+|---|---|
+| Identity | Name, former names, logo, one-line description, longer "about" (Markdown) |
+| Links | Website, LinkedIn company page, Wikipedia page, Crunchbase, X/Twitter, GitHub, press kit, plus up to 5 custom labeled links. Each shows with its icon; URLs are validated and normalized |
+| Facts | Founded year, HQ city (default Waterloo Region), sectors, status (active / acquired / IPO / closed), exit year, acquirer (link to another company on the map if it's there), peak headcount range |
+| Story | "How it started": a short origin story written by its founders |
+| People (derived) | Founders, alumni on the map, who hired whom there, and spin-outs (companies its alumni founded), with company stats (§4.1) |
+
+**Who can edit:** any confirmed founder of the company can edit its profile; admins can
+edit any company. Every edit is recorded (who, when, what changed) in a history visible to
+the company's founders and admins, with one-click revert. If founders disagree, an admin
+decides. A company with no founder on the site yet can be edited by the member who added it
+until a founder joins, then by its founders.
+
+**New companies** can be added by any founder member while editing their own roles; an
+admin reviews ones added by Network members (§4.3).
+
 ### 4.6 Member directory
 
 Members-only page: searchable list/grid of members with photo, name, companies, LinkedIn
-link, **email address** (mailto), and "member since". Export to CSV for admins only.
+link, contact details each person shared with founders (email, phone, booking link), and "member since". Export to CSV for admins only.
 
 ### 4.7 Message board
 
@@ -439,8 +487,8 @@ two members adding "Marc Morin" with the same URL become one node.
 
 ## 6. Privacy and trust
 
-- Public data: name, photo, headline, LinkedIn URL, company roles, hire links.
-- Founder members only: email, message board, unconfirmed links, who-added-what.
+- Public data: name, photo, headline, LinkedIn URL, company roles, hire links, and any profile field a person set to "Public" (by default bio and social links).
+- Founder members only: any profile field a person set to "Founders" (by default contact email, phone, location, "Open to"), the message board, unconfirmed links, who-added-what.
 - Network members: their own pending jobs; nothing about other people beyond the public map.
 - Admin-only: invitation request details, audit log.
 - Unclaimed profiles are of people who have not consented. Default: show them publicly as

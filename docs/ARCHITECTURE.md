@@ -122,21 +122,33 @@ Firestore security rules work per document, not per field, so public and private
 in separate collections.
 
 ```
-people/{personId}                 PUBLIC read
-  slug, name, headline, photoUrl, linkedinUrl (normalized, unique),
-  openTo: ["advising" | "investing" | "cofounding" | "being-hired" | "hiring"],
-  openToPublic: bool,
+people/{personId}                 PUBLIC read  (only fields the person set to Public)
+  slug, name, headline, photoUrl, bio, linkedinUrl (normalized, unique),
+  links: { x?, bluesky?, threads?, facebook?, instagram?, github?, youtube?, blog?,
+           website?, custom: [{ label, url }] },
+  openTo?: [...]   (present only when set to Public),
   status: "founder" | "network" | "unclaimed", hiddenFromPublic: bool,
   createdBy, createdAt, updatedAt
 
-people_private/{personId}         MEMBERS read; owner + admin write
-  email, joinedAt, notifyPref: "all" | "digest" | "none",
+people_founders/{personId}        FOUNDERS read  (fields the person set to Founders)
+  contactEmail?, phone?, bookingUrl?, reachMeNote?, city?, links (any set to Founders),
+  openTo?: ["advising" | "investing" | "cofounding" | "being-hired" | "hiring"]
+
+people_private/{personId}         OWNER + ADMIN read; owner + admin write
+  email (login), joinedAt, notifyPref: "all" | "digest" | "none",
+  visibility: { <field>: "public" | "founders" | "me" },
+  onlyMe: { ...fields set to Only me },
   roles: ["moderator", "admin"]   (mirrored into Auth custom claims)
 
 companies/{companyId}             PUBLIC read
-  slug, name, website, logoUrl, foundedYear,
-  status: "active" | "acquired" | "ipo" | "closed", exitYear?, sectors: [string],
-  createdBy, ...
+  slug, name, formerNames: [string], logoUrl, tagline, about (Markdown), story,
+  links: { website?, linkedin?, wikipedia?, crunchbase?, x?, github?, press?,
+           custom: [{ label, url }] },
+  foundedYear, hqCity, sectors: [string], headcountRange?,
+  status: "active" | "acquired" | "ipo" | "closed", exitYear?, acquirerCompanyId?,
+  createdBy, updatedBy, updatedAt
+companies/{companyId}/history/{editId}   FOUNDERS of the company + ADMIN read; Functions write
+  editorId, at, changes (field → before/after)
 
 roles/{roleId}                    PUBLIC read (confirmed only, via graph snapshot)
   personId, companyId, kind: "founder" | "employee",
@@ -172,6 +184,13 @@ auditLog/{entryId}                ADMIN read; written by Functions only
 publicGraph/current               PUBLIC read; written by Functions only
   version, generatedAt, nodes[], links[], companies[]  (or a JSON file in Storage)
 ```
+
+**Per-field visibility:** because Firestore rules work per document, each person's data is
+split across `people` (public), `people_founders` (founders only), and `people_private`
+(owner only). The profile editor calls one function, `saveProfile`, which writes each field
+to the document matching its visibility and removes it from the others, in a single
+transaction. Moving a field from Public to Founders therefore removes it from the public
+document and the next public graph snapshot.
 
 **Membership check in rules:** a Function sets custom claims on the user's Auth token:
 `tier: "founder" | "network"`, plus `moderator: true` / `admin: true` where granted. Rules

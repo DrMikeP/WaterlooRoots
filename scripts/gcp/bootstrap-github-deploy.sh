@@ -25,7 +25,8 @@ gcloud services enable \
   firestore.googleapis.com firebasestorage.googleapis.com \
   cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com \
   artifactregistry.googleapis.com eventarc.googleapis.com pubsub.googleapis.com \
-  cloudscheduler.googleapis.com secretmanager.googleapis.com
+  cloudscheduler.googleapis.com secretmanager.googleapis.com \
+  cloudbilling.googleapis.com firebaseextensions.googleapis.com
 
 echo "==> Creating deploy service account"
 if ! gcloud iam service-accounts describe "${SA_EMAIL}" >/dev/null 2>&1; then
@@ -46,7 +47,8 @@ for ROLE in \
   roles/cloudscheduler.admin \
   roles/secretmanager.viewer \
   roles/serviceusage.serviceUsageConsumer \
-  roles/datastore.indexAdmin
+  roles/datastore.indexAdmin \
+  roles/firebaseextensions.viewer
 do
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
     --member="serviceAccount:${SA_EMAIL}" --role="${ROLE}" \
