@@ -1,4 +1,4 @@
-# Waterloo Founder Web
+# Waterloo Roots
 
 A lightweight, invite-only social app that maps how Waterloo tech founders are connected:
 who co-founded with whom, who hired whom, and which companies grew out of which.
