@@ -18,11 +18,11 @@ Full click-by-click instructions for the (DrMike) items are in [SETUP.md](SETUP.
 
 Goal: a "hello world" page live at `https://waterlooroots.web.app`, deployed automatically.
 
-- [ ] Vite + React + TS app in `web/`, Tailwind, React Router, lint/format/test setup
-- [ ] `firebase.json`, emulator config, placeholder rules that deny everything
-- [ ] Functions package in `functions/` with one health-check function
-- [ ] GitHub Actions: `ci.yml` (lint, typecheck, unit tests, rules tests) on PRs
-- [ ] GitHub Actions: `deploy.yml` (deploy to live on `main`, preview channel on PRs)
+- [x] Vite + React + TS app in `web/` with lint (Tailwind, React Router and tests arrive with Phase 2)
+- [x] `firebase.json`, emulator config, placeholder rules that deny everything
+- [x] Functions package in `functions/` with one health-check function
+- [x] GitHub Actions: `ci.yml` (lint, typecheck, build) on PRs; unit and rules tests join in Phase 2
+- [x] GitHub Actions: `deploy.yml` (deploy to live on `main`, preview channel on PRs)
 - [ ] Verify the deploy works end to end
 
 ## Phase 2: Data model, seed data, public graph (first "wow" milestone)

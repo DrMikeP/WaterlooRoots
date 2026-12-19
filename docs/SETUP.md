@@ -86,7 +86,7 @@ This creates a deploy-only service account and lets **only** the GitHub reposito
    safe to run twice.
 
 > **Send back:** the two lines it prints at the end (`GCP_WIF_PROVIDER=...` and
-> `GCP_DEPLOY_SA=...`). Claude will add them to the GitHub repository settings.
+> `GCP_DEPLOY_SA=...`). Claude puts them in `.github/workflows/deploy.yml`.
 
 ---
 
