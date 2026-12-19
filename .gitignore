@@ -8,3 +8,7 @@ ui-debug.log
 .env
 .env.local
 .DS_Store
+
+# Personal data (profile PDFs, parsed graphs) never goes in git
+.data/
+*.pdf

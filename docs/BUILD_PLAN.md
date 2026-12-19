@@ -33,12 +33,25 @@ shares, so the whole pipeline (profile → import → data → map) is proven en
 
 - [ ] Shared Zod schemas for Person, Company, Role, Hire
 - [ ] Firestore rules for public collections + rules unit tests
-- [ ] **(DrMike)** Share a few real LinkedIn profiles (LinkedIn "Save to PDF" or pasted
-      Experience text) from people who've agreed to be included
+- [x] **(DrMike)** Share a few real LinkedIn profiles (LinkedIn "Save to PDF" or pasted
+      Experience text) from people who've agreed to be included (10 PDFs shared 2026-12-19;
+      kept out of the repo, like everything parsed from them)
+- [x] LinkedIn PDF parser (`functions/src/importer/`): reads the layout LinkedIn's
+      "Save to PDF" produces (no AI needed for this format), company-name matching, graph
+      builder with co-founder links, suggested co-founder / hired-by links (unconfirmed) and
+      spin-outs; CLI `npm run import:linkedin`; unit tests on fictional fixtures
+- [ ] **Admin PDF upload on the web app**: an admin page where DrMike drops one or many
+      LinkedIn PDFs; an `importLinkedinPdf` callable function runs the same parser, shows
+      a review screen (roles, company matches, suggested links to confirm or reject), then
+      saves to Firestore. The PDF is read once and deleted, never stored. Goose (Claude)
+      handles pasted text and PDFs the parser can't read. Needs sign-in, so it lands with
+      Phase 3's admin role; until then imports run from the CLI
 - [ ] History import pipeline pulled forward from Phase 6b: text/PDF → proposed roles →
       review screen → saved data (admin-run until sign-in exists in Phase 3)
 - [ ] Emulator test fixtures only (not production data) for unit and rules tests
 - [ ] `buildPublicGraph` function → `graph.json`
+- [x] First map view (SVG, d3-force layout, hull bubbles, founder ring arcs, link styles,
+      hover highlight, person side panel) tested privately on the 10 shared profiles
 - [ ] Graph component: canvas rendering, photos/initials, co-founder and hired-by link
       styles, pan/zoom/drag, hover highlight
 - [ ] Layout (ARCHITECTURE §2.1): company anchor springs, company attraction by shared

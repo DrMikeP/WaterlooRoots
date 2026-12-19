@@ -34,3 +34,6 @@ jobs:
       - name: Functions - build
         run: npm run build
         working-directory: functions
+      - name: Functions - test
+        run: npm test
+        working-directory: functions
