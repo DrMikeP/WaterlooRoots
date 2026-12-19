@@ -180,6 +180,11 @@ aiHost/config                     ADMIN read/write
   instructions, monthlyBudgetUsd
 aiHost/usage-{yyyy-mm}            ADMIN read; Functions write (token and cost tally)
 
+events/{eventId}                  Functions write only; nobody reads directly
+  type, at, actorTier?, subjectId?, props   (no IP addresses; actor id only where needed)
+stats/daily-{yyyy-mm-dd}          ADMIN read; written by the nightly `rollupStats` job
+  counts per metric (tiles, funnel steps, loop, engagement, content, top lists)
+
 auditLog/{entryId}                ADMIN read; written by Functions only
 publicGraph/current               PUBLIC read; written by Functions only
   version, generatedAt, nodes[], links[], companies[]  (or a JSON file in Storage)
@@ -223,6 +228,7 @@ has to walk the whole graph to show them.
 | `moderate` | Callable, moderators | Hide/restore/lock/mute with reason; writes `modActions` |
 | `aiHostOnPost` | Firestore trigger on posts/replies | Screen the post; answer `@goose` mentions; summarize long threads |
 | `aiHostOnMemberJoin` | Firestore trigger on people (status → founder) | Welcome post |
+| `rollupStats` | Scheduler, nightly 2:00 America/Toronto | Aggregate `events` and collection counts into `stats/daily-*`; delete raw events older than 13 months |
 | `aiHostWeekly` | Scheduler, Monday 9:00 America/Toronto | Conversation starter |
 
 **Email:** [Resend](https://resend.com) (simple API, generous free tier, React email

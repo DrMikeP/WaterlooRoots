@@ -27,11 +27,17 @@ Goal: a "hello world" page live at `https://waterlooroots.web.app`, deployed aut
 
 ## Phase 2: Data model, seed data, public graph (first "wow" milestone)
 
-Goal: the front page shows the PixStream / Aeryon / Clearpath / Avidbots / VideoLocus network.
+Goal: the front page shows a real network, built from actual LinkedIn profiles that DrMike
+shares, so the whole pipeline (profile → import → data → map) is proven end to end.
+(DrMike's PixStream / Aeryon example notes are **not** used as map data.)
 
 - [ ] Shared Zod schemas for Person, Company, Role, Hire
 - [ ] Firestore rules for public collections + rules unit tests
-- [ ] Seed script loading `docs/seed/example-network.json` into emulator and production
+- [ ] **(DrMike)** Share a few real LinkedIn profiles (LinkedIn "Save to PDF" or pasted
+      Experience text) from people who've agreed to be included
+- [ ] History import pipeline pulled forward from Phase 6b: text/PDF → proposed roles →
+      review screen → saved data (admin-run until sign-in exists in Phase 3)
+- [ ] Emulator test fixtures only (not production data) for unit and rules tests
 - [ ] `buildPublicGraph` function → `graph.json`
 - [ ] Graph component: canvas rendering, photos/initials, co-founder and hired-by link
       styles, pan/zoom/drag, hover highlight
@@ -127,6 +133,15 @@ Goal: the map looks full and accurate on the day the first invitations go out.
 - [ ] `@goose` answers with read-only graph tools
 - [ ] Usage/cost tally and budget stop; "AI" badge; members can mute Goose
 - [ ] Privacy page update
+
+## Phase 8b: Admin analytics
+
+- [ ] Cookie-free traffic analytics (Plausible or Umami) **(DrMike picks and creates account)**
+- [ ] `events` logging from Functions at key moments (sign-up, profile complete, invite,
+      job confirmed, search, path lookup, time-lapse play, embed view, posts, Goose chats)
+- [ ] Nightly `rollupStats` into `stats/daily-*`; raw events kept 13 months
+- [ ] `/admin/analytics`: tiles, funnel, viral loop, engagement, content, top lists,
+      date range + period comparison, CSV export; admin-only in app and rules
 
 ## Phase 9: Polish and launch
 
