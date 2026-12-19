@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            functions/package-lock.json
+
+      - name: Web - install
+        run: npm ci
+        working-directory: web
+      - name: Web - lint
+        run: npm run lint
+        working-directory: web
+      - name: Web - typecheck and build
+        run: npm run build
+        working-directory: web
+
+      - name: Functions - install
+        run: npm ci
+        working-directory: functions
+      - name: Functions - build
+        run: npm run build
+        working-directory: functions
