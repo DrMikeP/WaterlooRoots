@@ -62,7 +62,10 @@ Goal: the front page shows the PixStream / Aeryon / Clearpath / Avidbots / Video
 
 ## Phase 4: Profile editing and relationships
 
-- [ ] `/me` profile editor: name, headline, LinkedIn URL (normalized), photo upload with crop
+- [ ] `/me` profile editor: name, headline, bio, LinkedIn URL (normalized), photo upload with
+      crop, social links, contact details, location
+- [ ] Per-field visibility (Public / Founders / Only me), `saveProfile` function splitting
+      fields across public / founders / private documents, rules tests, "View as…" preview
 - [ ] My companies (create/pick company, founder/employee, years)
 - [ ] People I hired / people who hired me (pick existing, or create unclaimed profile)
 - [ ] Confirm/dispute flow for links involving another member (`onLinkWrite`)
