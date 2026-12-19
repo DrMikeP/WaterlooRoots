@@ -4,7 +4,7 @@
 
 A single-page React app (Vite + TypeScript) served from **Firebase Hosting**, backed by
 **Firebase Auth**, **Cloud Firestore**, **Cloud Storage**, and a handful of **Cloud
-Functions (2nd gen)**, all inside the existing Google Cloud project `waterloofounderweb`.
+Functions (2nd gen)**, all inside the existing Google Cloud project `waterlooroots`.
 
 Firebase *is* Google Cloud: adding Firebase to the project uses the same project, billing,
 and IAM. It gives us hosting with a CDN, login, a realtime database, and security rules with
@@ -254,10 +254,10 @@ creation.
 | Env | Firebase project | Deployed from |
 |---|---|---|
 | Local | Firebase Emulator Suite (Auth, Firestore, Storage, Functions) | `npm run dev` |
-| Preview | `waterloofounderweb`, Hosting **preview channel** per PR (uses prod data in read-only views; writes disabled in previews) | GitHub Actions on every PR |
-| Production | `waterloofounderweb` live channel | GitHub Actions on merge to `main` |
+| Preview | `waterlooroots`, Hosting **preview channel** per PR (uses prod data in read-only views; writes disabled in previews) | GitHub Actions on every PR |
+| Production | `waterlooroots` live channel | GitHub Actions on merge to `main` |
 
-A separate staging project (`waterloofounderweb-staging`) is optional; recommended once
+A separate staging project (`waterlooroots-staging`) is optional; recommended once
 real members are on the site, so testing never touches real data.
 
 GitHub Actions authenticates to Google Cloud with **Workload Identity Federation** (no

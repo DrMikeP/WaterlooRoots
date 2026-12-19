@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# One-time setup: lets GitHub Actions in DrMikeP/WaterlooFounderWeb deploy to the
-# waterloofounderweb Google Cloud / Firebase project using Workload Identity Federation
+# One-time setup: lets GitHub Actions in DrMikeP/WaterlooRoots deploy to the
+# waterlooroots Google Cloud / Firebase project using Workload Identity Federation
 # (no service-account key files). Safe to run more than once.
 #
 # Run in Google Cloud Shell:  bash bootstrap-github-deploy.sh
 set -euo pipefail
 
-PROJECT_ID="${PROJECT_ID:-waterloofounderweb}"
-GITHUB_REPO="${GITHUB_REPO:-DrMikeP/WaterlooFounderWeb}"
+PROJECT_ID="${PROJECT_ID:-waterlooroots}"
+GITHUB_REPO="${GITHUB_REPO:-DrMikeP/WaterlooRoots}"
 POOL_ID="github"
 PROVIDER_ID="github-repo"
 SA_NAME="github-deployer"
@@ -62,7 +62,7 @@ if ! gcloud iam workload-identity-pools providers describe "${PROVIDER_ID}" \
      --location=global --workload-identity-pool="${POOL_ID}" >/dev/null 2>&1; then
   gcloud iam workload-identity-pools providers create-oidc "${PROVIDER_ID}" \
     --location=global --workload-identity-pool="${POOL_ID}" \
-    --display-name="WaterlooFounderWeb repo" \
+    --display-name="WaterlooRoots repo" \
     --issuer-uri="https://token.actions.githubusercontent.com" \
     --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
     --attribute-condition="assertion.repository=='${GITHUB_REPO}'"

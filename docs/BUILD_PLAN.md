@@ -7,7 +7,7 @@ Full click-by-click instructions for the (DrMike) items are in [SETUP.md](SETUP.
 
 ## Phase 0: Accounts and cloud setup (mostly DrMike, ~1 hour)
 
-- [ ] **(DrMike)** Enable billing (Blaze) and add Firebase to the `waterloofounderweb` project
+- [ ] **(DrMike)** Enable billing (Blaze) and add Firebase to the `waterlooroots` project
 - [ ] **(DrMike)** Create Firestore, Storage, enable Auth email-link sign-in, register the web app
 - [ ] **(DrMike)** Run the Cloud Shell bootstrap script for GitHub deploys (Workload Identity)
 - [ ] **(DrMike)** Add the GitHub repository variables it prints
@@ -16,7 +16,7 @@ Full click-by-click instructions for the (DrMike) items are in [SETUP.md](SETUP.
 
 ## Phase 1: Skeleton and deploy pipeline
 
-Goal: a "hello world" page live at `https://waterloofounderweb.web.app`, deployed automatically.
+Goal: a "hello world" page live at `https://waterlooroots.web.app`, deployed automatically.
 
 - [ ] Vite + React + TS app in `web/`, Tailwind, React Router, lint/format/test setup
 - [ ] `firebase.json`, emulator config, placeholder rules that deny everything

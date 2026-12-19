@@ -12,18 +12,18 @@ thread. None of them are secrets.
 
 ## A. Turn on billing (needed for Cloud Functions)
 
-1. Open <https://console.cloud.google.com/billing/linkedaccount?project=waterloofounderweb>.
+1. Open <https://console.cloud.google.com/billing/linkedaccount?project=waterlooroots>.
 2. If the project shows "This project has no billing account", click **Link a billing
    account** and pick or create one (credit card required).
 3. Recommended: set a safety budget. Go to **Billing → Budgets & alerts → Create budget**,
-   scope it to project `waterloofounderweb`, amount **$25/month**, alerts at 50%, 90%, 100%.
+   scope it to project `waterlooroots`, amount **$25/month**, alerts at 50%, 90%, 100%.
    (Expected spend is a few dollars a month at most.)
 
 ## B. Add Firebase to the existing Google Cloud project
 
 1. Open <https://console.firebase.google.com/>.
 2. Click **Create a project** (or **Add project**). On the first screen, choose the option to
-   **add Firebase to an existing Google Cloud project** and select **waterloofounderweb**.
+   **add Firebase to an existing Google Cloud project** and select **waterlooroots**.
    Do *not* create a brand-new project with a similar name.
 3. Google Analytics: **off** is fine (we can add it later).
 4. When asked for a plan, confirm the **Blaze (pay as you go)** plan using the billing account
@@ -68,15 +68,15 @@ thread. None of them are secrets.
 ## G. Let GitHub deploy to Google Cloud (one script in Cloud Shell)
 
 This creates a deploy-only service account and lets **only** the GitHub repository
-`DrMikeP/WaterlooFounderWeb` use it, without any password or key file stored in GitHub
+`DrMikeP/WaterlooRoots` use it, without any password or key file stored in GitHub
 (this is called Workload Identity Federation).
 
-1. Open <https://console.cloud.google.com/?project=waterloofounderweb> and click the
+1. Open <https://console.cloud.google.com/?project=waterlooroots> and click the
    **Activate Cloud Shell** icon (`>_`, top right). A terminal opens at the bottom.
 2. After the planning pull request is merged, paste this line and press Enter:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/DrMikeP/WaterlooFounderWeb/main/scripts/gcp/bootstrap-github-deploy.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/DrMikeP/WaterlooRoots/main/scripts/gcp/bootstrap-github-deploy.sh | bash
    ```
 
    (If you'd rather not pipe a script from the internet, open
@@ -103,7 +103,7 @@ This creates a deploy-only service account and lets **only** the GitHub reposito
 
    ```bash
    printf '%s' 'PASTE_KEY_HERE' | gcloud secrets create RESEND_API_KEY \
-     --project=waterloofounderweb --data-file=-
+     --project=waterlooroots --data-file=-
    ```
 
 ### I. Custom domain for the website (Phase 9)
@@ -131,12 +131,12 @@ Free for well over the number of members we expect.
 1. Create an account at <https://platform.claude.com> (the Claude Console; separate from a
    claude.ai subscription) and add a payment method.
 2. **Settings → Limits**: set a monthly spend limit (e.g. $30).
-3. **API Keys → Create key**, name it `waterloofounderweb-host`. Don't paste it in chat;
+3. **API Keys → Create key**, name it `waterlooroots-host`. Don't paste it in chat;
    store it from Cloud Shell:
 
    ```bash
    printf '%s' 'PASTE_KEY_HERE' | gcloud secrets create ANTHROPIC_API_KEY \
-     --project=waterloofounderweb --data-file=-
+     --project=waterlooroots --data-file=-
    ```
 
 ### M. LinkedIn developer app for "Connect LinkedIn" (Phase 6b)
@@ -152,14 +152,14 @@ LinkedIn requires every app to be linked to a LinkedIn **Company Page**, so firs
 4. **Products** tab → request **Sign In with LinkedIn using OpenID Connect** (approved
    instantly).
 5. **Auth** tab → **Authorized redirect URLs** → add the address Claude gives you (it will
-   look like `https://waterloofounderweb.web.app/api/linkedin/callback`, plus the custom
+   look like `https://waterlooroots.web.app/api/linkedin/callback`, plus the custom
    domain later).
 6. Still on **Auth**: copy the **Client ID** and paste it in the thread (it's public). Store
    the **Client Secret** from Cloud Shell, not in chat:
 
    ```bash
    printf '%s' 'PASTE_SECRET_HERE' | gcloud secrets create LINKEDIN_CLIENT_SECRET \
-     --project=waterloofounderweb --data-file=-
+     --project=waterlooroots --data-file=-
    ```
 
 ---

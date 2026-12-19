@@ -469,7 +469,7 @@ two members adding "Marc Morin" with the same URL become one node.
 | Q2 | Show unclaimed profiles (non-members) publicly? | **Decided:** yes, as name + LinkedIn only, with a removal link |
 | Q3 | Is one voucher's *yes* enough, or does an admin approve every request too? | **Decided:** voucher yes + admin approve (switchable to auto-approve later) |
 | Q4 | Can non-founders who were hired (e.g. early employees who never founded) appear? | **Decided:** yes, via the Network tier (§4.3) |
-| Q5 | Domain name? | Candidate: `waterlooroots.ca` (availability not yet checked). Use the free `waterloofounderweb.web.app` until a domain is bought |
+| Q5 | Domain name? | Candidate: `waterlooroots.ca` (availability not yet checked). Use the free `waterlooroots.web.app` until a domain is bought |
 | Q6 | Which address should emails come from? | **Decided:** `hello@<your domain>` once a domain exists |
 | Q7 | Site name for the header? | **Decided:** **Waterloo Roots** |
 | Q8 | Should Network members get anything social (their own board, see each other's emails)? | **Decided:** profile-only in v1 |
