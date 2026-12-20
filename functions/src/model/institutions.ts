@@ -8,7 +8,7 @@ import { normalizeCompanyName } from '../importer/companies.js'
 
 const INSTITUTION_NAMES = [
   'communitech', 'creative destruction lab', 'startx', 'mars investment accelerator fund', 'laurier launchpad',
-  'laurier startup fund', 'canadian robotics council', 'value ai institute', 'ietf administration', 'ietf', 'etsi',
+  'laurier startup fund', 'canadian robotics council', 'innovation hub', 'value ai institute', 'ietf administration', 'ietf', 'etsi',
   'freebsd foundation', 'the freebsd foundation', 'the freebsd project', 'freebsd project',
   'cira the canadian internet registration authority', 'conestoga college',
 ]

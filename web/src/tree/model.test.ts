@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import sample from '../../public/sample-graph.json'
+import type { GraphData } from '../graph/types'
+import { narrate, TreeModel } from './model'
+
+// The made-up sample snapshot (every person and company in it is fictional).
+const data = sample as unknown as GraphData
+const t = new TreeModel(data, 2026)
+
+describe('TreeModel', () => {
+  it('leaves institutions and outside employers out of the family tree', () => {
+    expect(t.local).not.toContain('lakeshore-university')
+    expect(t.local).not.toContain('globex')
+    expect(t.isInstitution('lakeshore-university')).toBe(true)
+  })
+
+  it('finds roots and branches, and puts outside employers in a separate list', () => {
+    expect(t.roots('kestrel-robotics').map((l) => l.from)).toContain('photon-labs')
+    expect(t.branches('photon-labs').map((l) => l.to).sort()).toEqual(expect.arrayContaining(['kestrel-robotics', 'maple-drones']))
+    expect(t.outsideRoots('kestrel-robotics').map((l) => l.from)).toContain('globex')
+    expect(t.roots('kestrel-robotics').map((l) => l.from)).not.toContain('globex')
+  })
+
+  it('labels siblings, cousins and family from the primary parent line', () => {
+    expect(t.kinship('kestrel-robotics', 'maple-drones')).toMatchObject({ kind: 'sibling' })
+    expect(t.kinship('kestrel-robotics', 'photon-labs')).toMatchObject({ kind: 'family', text: 'its parent' })
+    expect(t.kinship('photon-labs', 'kestrel-robotics')).toMatchObject({ kind: 'family', text: 'grew out of it' })
+    // tamarack (child of kestrel) and maple drones: tamarack's grandparent photon is maple's parent
+    const k = t.kinship('tamarack-ai', 'maple-drones')!
+    expect(k.kind).toBe('cousin')
+    expect(k.text).toContain('through Photon Labs')
+    expect(t.kinship('tamarack-ai', 'cobalt-health')).toMatchObject({ kind: 'cousin' })
+    expect(t.kinship('larkspur-software', 'cobalt-health')).toMatchObject({ kind: 'family' })
+  })
+
+  it('gives the exact degree in the hover text', () => {
+    expect(t.kinship('juniper-design', 'maple-drones')!.text).toBe('sibling of an ancestor through Photon Labs')
+    expect(t.kinship('quill-payments', 'kestrel-robotics')!.text).toMatch(/cousin.*through Brightwave Systems/)
+  })
+
+  it('relations only include companies active at the same time, and sort family first', () => {
+    const rel = t.relations('kestrel-robotics')
+    expect(rel[0].kind).toBe('family')
+    const sp = t.span('kestrel-robotics')!
+    for (const r of rel) {
+      const s = t.span(r.id)!
+      expect(s.from <= t.end(sp) && sp.from <= t.end(s)).toBe(true)
+    }
+    expect(rel.map((r) => r.id)).not.toContain('kestrel-robotics')
+  })
+
+  it('opens a person on their most recent founder role', () => {
+    expect(t.homeCompany('priya-venkataraman')).toBe('kestrel-robotics')
+    expect(t.homeCompany('ingrid-halvorsen')).toBe('brightwave-systems')
+  })
+
+  it('searches people and companies, prefix matches first', () => {
+    expect(t.search('kes')[0]).toMatchObject({ type: 'company', id: 'kestrel-robotics' })
+    expect(t.search('priya')[0]).toMatchObject({ type: 'person' })
+    expect(t.search('')).toEqual([])
+  })
+
+  it('narrates a company in one sentence', () => {
+    const s = narrate(t, 'kestrel-robotics')
+    expect(s).toMatch(/^Kestrel Robotics was founded in 2009 by .*Priya Venkataraman/)
+    expect(s).toContain('who came from')
+    expect(s).toContain('went on to found Tamarack AI')
+  })
+
+  it('lists the companies an institution connects', () => {
+    const c = t.connectedCompanies('lakeshore-university')
+    expect(c.length).toBeGreaterThan(3)
+    expect(c[0].people.length).toBeGreaterThanOrEqual(c[c.length - 1].people.length)
+  })
+})

@@ -1,0 +1,1789 @@
+{
+ "generatedAt": "2026-01-01T00:00:00.000Z",
+ "people": [
+  {
+   "id": "ingrid-halvorsen",
+   "name": "Ingrid Halvorsen",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "tomas-okafor",
+   "name": "Tomas Okafor",
+   "isFounder": true,
+   "stats": {
+    "connections": 2,
+    "cofounders": 2,
+    "companiesFounded": 2,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "priya-venkataraman",
+   "name": "Priya Venkataraman",
+   "isFounder": true,
+   "stats": {
+    "connections": 2,
+    "cofounders": 2,
+    "companiesFounded": 2,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "callum-reid",
+   "name": "Callum Reid",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "mei-ling-zhou",
+   "name": "Mei-Ling Zhou",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "dmitri-sokolov",
+   "name": "Dmitri Sokolov",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "aisha-rahman",
+   "name": "Aisha Rahman",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "henrik-lindqvist",
+   "name": "Henrik Lindqvist",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "naomi-fitzgerald",
+   "name": "Naomi Fitzgerald",
+   "isFounder": true,
+   "stats": {
+    "connections": 0,
+    "cofounders": 0,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "rafael-moreno",
+   "name": "Rafael Moreno",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "sunita-desai",
+   "name": "Sunita Desai",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "gabriel-tremblay",
+   "name": "Gabriel Tremblay",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "freya-lindgren",
+   "name": "Freya Lindgren",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "oluwaseun-adeyemi",
+   "name": "Oluwaseun Adeyemi",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "hannah-kowalski",
+   "name": "Hannah Kowalski",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "yusuf-karimi",
+   "name": "Yusuf Karimi",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "beatrice-laurent",
+   "name": "Beatrice Laurent",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "jonas-eriksen",
+   "name": "Jonas Eriksen",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "camille-duval",
+   "name": "Camille Duval",
+   "isFounder": true,
+   "stats": {
+    "connections": 1,
+    "cofounders": 1,
+    "companiesFounded": 1,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "elliot-brandt",
+   "name": "Elliot Brandt",
+   "isFounder": false,
+   "stats": {
+    "connections": 0,
+    "cofounders": 0,
+    "companiesFounded": 0,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "lucia-fernandez",
+   "name": "Lucia Fernandez",
+   "isFounder": false,
+   "stats": {
+    "connections": 0,
+    "cofounders": 0,
+    "companiesFounded": 0,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "marcus-obi",
+   "name": "Marcus Obi",
+   "isFounder": false,
+   "stats": {
+    "connections": 0,
+    "cofounders": 0,
+    "companiesFounded": 0,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "saoirse-gallagher",
+   "name": "Saoirse Gallagher",
+   "isFounder": false,
+   "stats": {
+    "connections": 0,
+    "cofounders": 0,
+    "companiesFounded": 0,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "viktor-novak",
+   "name": "Viktor Novak",
+   "isFounder": false,
+   "stats": {
+    "connections": 0,
+    "cofounders": 0,
+    "companiesFounded": 0,
+    "rootsOf": 0
+   }
+  }
+ ],
+ "companies": [
+  {
+   "id": "globex",
+   "name": "Globex",
+   "variants": [
+    "Globex",
+    "Globex Corporation"
+   ],
+   "type": "company",
+   "stats": {
+    "alumni": 2,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "initech",
+   "name": "Initech",
+   "variants": [
+    "Initech"
+   ],
+   "type": "company",
+   "stats": {
+    "alumni": 2,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "brightwave-systems",
+   "name": "Brightwave Systems",
+   "variants": [
+    "Brightwave Systems"
+   ],
+   "type": "company",
+   "foundedYear": 1999,
+   "stats": {
+    "alumni": 8,
+    "founderFactory": 3
+   }
+  },
+  {
+   "id": "cobalt-health",
+   "name": "Cobalt Health",
+   "variants": [
+    "Cobalt Health"
+   ],
+   "type": "company",
+   "foundedYear": 2012,
+   "stats": {
+    "alumni": 3,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "innovation-hub",
+   "name": "Innovation Hub",
+   "variants": [
+    "Innovation Hub"
+   ],
+   "type": "institution",
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "juniper-design",
+   "name": "Juniper Design",
+   "variants": [
+    "Juniper Design"
+   ],
+   "type": "company",
+   "foundedYear": 2018,
+   "stats": {
+    "alumni": 2,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "kestrel-robotics",
+   "name": "Kestrel Robotics",
+   "variants": [
+    "Kestrel Robotics"
+   ],
+   "type": "company",
+   "foundedYear": 2009,
+   "stats": {
+    "alumni": 5,
+    "founderFactory": 1
+   }
+  },
+  {
+   "id": "lakeshore-university",
+   "name": "Lakeshore University",
+   "variants": [
+    "Lakeshore University"
+   ],
+   "type": "institution",
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "larkspur-software",
+   "name": "Larkspur Software",
+   "variants": [
+    "Larkspur Software"
+   ],
+   "type": "company",
+   "foundedYear": 1999,
+   "stats": {
+    "alumni": 5,
+    "founderFactory": 2
+   }
+  },
+  {
+   "id": "maple-drones",
+   "name": "Maple Drones",
+   "variants": [
+    "Maple Drones"
+   ],
+   "type": "company",
+   "foundedYear": 2010,
+   "stats": {
+    "alumni": 5,
+    "founderFactory": 2
+   }
+  },
+  {
+   "id": "northfield-systems",
+   "name": "Northfield Systems",
+   "variants": [
+    "Northfield Systems"
+   ],
+   "type": "company",
+   "foundedYear": 2004,
+   "stats": {
+    "alumni": 4,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "photon-labs",
+   "name": "Photon Labs",
+   "variants": [
+    "Photon Labs"
+   ],
+   "type": "company",
+   "foundedYear": 2003,
+   "stats": {
+    "alumni": 6,
+    "founderFactory": 2
+   }
+  },
+  {
+   "id": "quill-payments",
+   "name": "Quill Payments",
+   "variants": [
+    "Quill Payments"
+   ],
+   "type": "company",
+   "foundedYear": 2016,
+   "stats": {
+    "alumni": 3,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "riverbend-analytics",
+   "name": "Riverbend Analytics",
+   "variants": [
+    "Riverbend Analytics"
+   ],
+   "type": "company",
+   "foundedYear": 2013,
+   "stats": {
+    "alumni": 5,
+    "founderFactory": 1
+   }
+  },
+  {
+   "id": "tamarack-ai",
+   "name": "Tamarack AI",
+   "variants": [
+    "Tamarack AI"
+   ],
+   "type": "company",
+   "foundedYear": 2015,
+   "stats": {
+    "alumni": 4,
+    "founderFactory": 1
+   }
+  },
+  {
+   "id": "grand-river-college",
+   "name": "Grand River College",
+   "variants": [
+    "Grand River College"
+   ],
+   "type": "institution",
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  }
+ ],
+ "memberships": [
+  {
+   "personId": "ingrid-halvorsen",
+   "companyId": "larkspur-software",
+   "kind": "employee",
+   "titles": [
+    "Developer"
+   ],
+   "startYear": 1997,
+   "endYear": 1999,
+   "current": false
+  },
+  {
+   "personId": "ingrid-halvorsen",
+   "companyId": "brightwave-systems",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 1999,
+   "endYear": 2008,
+   "current": false
+  },
+  {
+   "personId": "tomas-okafor",
+   "companyId": "larkspur-software",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 1996,
+   "endYear": 1999,
+   "current": false
+  },
+  {
+   "personId": "tomas-okafor",
+   "companyId": "brightwave-systems",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CTO"
+   ],
+   "startYear": 1999,
+   "endYear": 2007,
+   "current": false
+  },
+  {
+   "personId": "tomas-okafor",
+   "companyId": "photon-labs",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CTO"
+   ],
+   "startYear": 2003,
+   "endYear": 2012,
+   "current": false
+  },
+  {
+   "personId": "priya-venkataraman",
+   "companyId": "brightwave-systems",
+   "kind": "employee",
+   "titles": [
+    "Engineering Manager"
+   ],
+   "startYear": 2001,
+   "endYear": 2005,
+   "current": false
+  },
+  {
+   "personId": "priya-venkataraman",
+   "companyId": "photon-labs",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2005,
+   "endYear": 2014,
+   "current": false
+  },
+  {
+   "personId": "priya-venkataraman",
+   "companyId": "kestrel-robotics",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder"
+   ],
+   "startYear": 2009,
+   "current": true
+  },
+  {
+   "personId": "callum-reid",
+   "companyId": "globex",
+   "kind": "employee",
+   "titles": [
+    "Mechanical Engineer"
+   ],
+   "startYear": 2002,
+   "endYear": 2006,
+   "current": false
+  },
+  {
+   "personId": "callum-reid",
+   "companyId": "photon-labs",
+   "kind": "employee",
+   "titles": [
+    "Mechanical Lead"
+   ],
+   "startYear": 2006,
+   "endYear": 2009,
+   "current": false
+  },
+  {
+   "personId": "callum-reid",
+   "companyId": "kestrel-robotics",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2009,
+   "current": true
+  },
+  {
+   "personId": "mei-ling-zhou",
+   "companyId": "photon-labs",
+   "kind": "employee",
+   "titles": [
+    "Software Engineer"
+   ],
+   "startYear": 2006,
+   "endYear": 2010,
+   "current": false
+  },
+  {
+   "personId": "mei-ling-zhou",
+   "companyId": "maple-drones",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CTO"
+   ],
+   "startYear": 2010,
+   "endYear": 2019,
+   "current": false
+  },
+  {
+   "personId": "dmitri-sokolov",
+   "companyId": "initech",
+   "kind": "employee",
+   "titles": [
+    "Systems Engineer"
+   ],
+   "startYear": 2004,
+   "endYear": 2008,
+   "current": false
+  },
+  {
+   "personId": "dmitri-sokolov",
+   "companyId": "photon-labs",
+   "kind": "employee",
+   "titles": [
+    "Director of Engineering"
+   ],
+   "startYear": 2008,
+   "endYear": 2010,
+   "current": false
+  },
+  {
+   "personId": "dmitri-sokolov",
+   "companyId": "maple-drones",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2010,
+   "endYear": 2019,
+   "current": false
+  },
+  {
+   "personId": "aisha-rahman",
+   "companyId": "brightwave-systems",
+   "kind": "employee",
+   "titles": [
+    "Product Manager"
+   ],
+   "startYear": 2004,
+   "endYear": 2010,
+   "current": false
+  },
+  {
+   "personId": "aisha-rahman",
+   "companyId": "cobalt-health",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2012,
+   "current": true
+  },
+  {
+   "personId": "henrik-lindqvist",
+   "companyId": "brightwave-systems",
+   "kind": "employee",
+   "titles": [
+    "Senior Engineer"
+   ],
+   "startYear": 2003,
+   "endYear": 2011,
+   "current": false
+  },
+  {
+   "personId": "henrik-lindqvist",
+   "companyId": "cobalt-health",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CTO"
+   ],
+   "startYear": 2012,
+   "current": true
+  },
+  {
+   "personId": "naomi-fitzgerald",
+   "companyId": "larkspur-software",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 1999,
+   "endYear": 2012,
+   "current": false
+  },
+  {
+   "personId": "rafael-moreno",
+   "companyId": "larkspur-software",
+   "kind": "employee",
+   "titles": [
+    "Developer"
+   ],
+   "startYear": 2000,
+   "endYear": 2003,
+   "current": false
+  },
+  {
+   "personId": "rafael-moreno",
+   "companyId": "northfield-systems",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2004,
+   "endYear": 2016,
+   "current": false
+  },
+  {
+   "personId": "sunita-desai",
+   "companyId": "larkspur-software",
+   "kind": "employee",
+   "titles": [
+    "QA Lead"
+   ],
+   "startYear": 2001,
+   "endYear": 2004,
+   "current": false
+  },
+  {
+   "personId": "sunita-desai",
+   "companyId": "northfield-systems",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & COO"
+   ],
+   "startYear": 2004,
+   "endYear": 2016,
+   "current": false
+  },
+  {
+   "personId": "gabriel-tremblay",
+   "companyId": "northfield-systems",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2006,
+   "endYear": 2012,
+   "current": false
+  },
+  {
+   "personId": "gabriel-tremblay",
+   "companyId": "brightwave-systems",
+   "kind": "employee",
+   "titles": [
+    "Architect"
+   ],
+   "startYear": 2012,
+   "endYear": 2013,
+   "current": false
+  },
+  {
+   "personId": "gabriel-tremblay",
+   "companyId": "riverbend-analytics",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2013,
+   "current": true
+  },
+  {
+   "personId": "freya-lindgren",
+   "companyId": "brightwave-systems",
+   "kind": "employee",
+   "titles": [
+    "Data Scientist"
+   ],
+   "startYear": 2009,
+   "endYear": 2013,
+   "current": false
+  },
+  {
+   "personId": "freya-lindgren",
+   "companyId": "riverbend-analytics",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CTO"
+   ],
+   "startYear": 2013,
+   "current": true
+  },
+  {
+   "personId": "oluwaseun-adeyemi",
+   "companyId": "riverbend-analytics",
+   "kind": "employee",
+   "titles": [
+    "Head of Engineering"
+   ],
+   "startYear": 2013,
+   "endYear": 2016,
+   "current": false
+  },
+  {
+   "personId": "oluwaseun-adeyemi",
+   "companyId": "quill-payments",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2016,
+   "current": true
+  },
+  {
+   "personId": "hannah-kowalski",
+   "companyId": "riverbend-analytics",
+   "kind": "employee",
+   "titles": [
+    "Product Lead"
+   ],
+   "startYear": 2014,
+   "endYear": 2016,
+   "current": false
+  },
+  {
+   "personId": "hannah-kowalski",
+   "companyId": "quill-payments",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & COO"
+   ],
+   "startYear": 2016,
+   "current": true
+  },
+  {
+   "personId": "yusuf-karimi",
+   "companyId": "kestrel-robotics",
+   "kind": "employee",
+   "titles": [
+    "Perception Lead"
+   ],
+   "startYear": 2011,
+   "endYear": 2015,
+   "current": false
+  },
+  {
+   "personId": "yusuf-karimi",
+   "companyId": "tamarack-ai",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2015,
+   "current": true
+  },
+  {
+   "personId": "beatrice-laurent",
+   "companyId": "maple-drones",
+   "kind": "employee",
+   "titles": [
+    "Software Engineer"
+   ],
+   "startYear": 2011,
+   "endYear": 2015,
+   "current": false
+  },
+  {
+   "personId": "beatrice-laurent",
+   "companyId": "kestrel-robotics",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2015,
+   "endYear": 2016,
+   "current": false
+  },
+  {
+   "personId": "beatrice-laurent",
+   "companyId": "tamarack-ai",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CTO"
+   ],
+   "startYear": 2015,
+   "current": true
+  },
+  {
+   "personId": "jonas-eriksen",
+   "companyId": "photon-labs",
+   "kind": "employee",
+   "titles": [
+    "Intern"
+   ],
+   "startYear": 2007,
+   "endYear": 2008,
+   "current": false
+  },
+  {
+   "personId": "jonas-eriksen",
+   "companyId": "maple-drones",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2012,
+   "endYear": 2016,
+   "current": false
+  },
+  {
+   "personId": "jonas-eriksen",
+   "companyId": "juniper-design",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder & CEO"
+   ],
+   "startYear": 2018,
+   "current": true
+  },
+  {
+   "personId": "camille-duval",
+   "companyId": "tamarack-ai",
+   "kind": "employee",
+   "titles": [
+    "Designer"
+   ],
+   "startYear": 2016,
+   "endYear": 2018,
+   "current": false
+  },
+  {
+   "personId": "camille-duval",
+   "companyId": "juniper-design",
+   "kind": "founder",
+   "titles": [
+    "Co-Founder"
+   ],
+   "startYear": 2018,
+   "current": true
+  },
+  {
+   "personId": "elliot-brandt",
+   "companyId": "kestrel-robotics",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2010,
+   "endYear": 2014,
+   "current": false
+  },
+  {
+   "personId": "lucia-fernandez",
+   "companyId": "cobalt-health",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2013,
+   "endYear": 2018,
+   "current": false
+  },
+  {
+   "personId": "lucia-fernandez",
+   "companyId": "globex",
+   "kind": "employee",
+   "titles": [
+    "Staff Engineer"
+   ],
+   "startYear": 2018,
+   "current": true
+  },
+  {
+   "personId": "marcus-obi",
+   "companyId": "brightwave-systems",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2002,
+   "endYear": 2006,
+   "current": false
+  },
+  {
+   "personId": "marcus-obi",
+   "companyId": "initech",
+   "kind": "employee",
+   "titles": [
+    "Manager"
+   ],
+   "startYear": 2006,
+   "endYear": 2012,
+   "current": false
+  },
+  {
+   "personId": "marcus-obi",
+   "companyId": "maple-drones",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2012,
+   "endYear": 2019,
+   "current": false
+  },
+  {
+   "personId": "saoirse-gallagher",
+   "companyId": "northfield-systems",
+   "kind": "employee",
+   "titles": [
+    "Marketing Lead"
+   ],
+   "startYear": 2008,
+   "endYear": 2014,
+   "current": false
+  },
+  {
+   "personId": "saoirse-gallagher",
+   "companyId": "quill-payments",
+   "kind": "employee",
+   "titles": [
+    "Head of Growth"
+   ],
+   "startYear": 2016,
+   "current": true
+  },
+  {
+   "personId": "viktor-novak",
+   "companyId": "riverbend-analytics",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2015,
+   "endYear": 2019,
+   "current": false
+  },
+  {
+   "personId": "viktor-novak",
+   "companyId": "tamarack-ai",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2019,
+   "current": true
+  }
+ ],
+ "links": [
+  {
+   "source": "ingrid-halvorsen",
+   "target": "tomas-okafor",
+   "kind": "cofounder",
+   "companyId": "brightwave-systems",
+   "confirmed": true
+  },
+  {
+   "source": "tomas-okafor",
+   "target": "priya-venkataraman",
+   "kind": "cofounder",
+   "companyId": "photon-labs",
+   "confirmed": true
+  },
+  {
+   "source": "priya-venkataraman",
+   "target": "callum-reid",
+   "kind": "cofounder",
+   "companyId": "kestrel-robotics",
+   "confirmed": true
+  },
+  {
+   "source": "mei-ling-zhou",
+   "target": "dmitri-sokolov",
+   "kind": "cofounder",
+   "companyId": "maple-drones",
+   "confirmed": true
+  },
+  {
+   "source": "aisha-rahman",
+   "target": "henrik-lindqvist",
+   "kind": "cofounder",
+   "companyId": "cobalt-health",
+   "confirmed": true
+  },
+  {
+   "source": "rafael-moreno",
+   "target": "sunita-desai",
+   "kind": "cofounder",
+   "companyId": "northfield-systems",
+   "confirmed": true
+  },
+  {
+   "source": "gabriel-tremblay",
+   "target": "freya-lindgren",
+   "kind": "cofounder",
+   "companyId": "riverbend-analytics",
+   "confirmed": true
+  },
+  {
+   "source": "oluwaseun-adeyemi",
+   "target": "hannah-kowalski",
+   "kind": "cofounder",
+   "companyId": "quill-payments",
+   "confirmed": true
+  },
+  {
+   "source": "yusuf-karimi",
+   "target": "beatrice-laurent",
+   "kind": "cofounder",
+   "companyId": "tamarack-ai",
+   "confirmed": true
+  },
+  {
+   "source": "jonas-eriksen",
+   "target": "camille-duval",
+   "kind": "cofounder",
+   "companyId": "juniper-design",
+   "confirmed": true
+  }
+ ],
+ "spinouts": [
+  {
+   "from": "larkspur-software",
+   "to": "brightwave-systems",
+   "via": [
+    "ingrid-halvorsen",
+    "tomas-okafor"
+   ]
+  },
+  {
+   "from": "brightwave-systems",
+   "to": "photon-labs",
+   "via": [
+    "tomas-okafor",
+    "priya-venkataraman"
+   ]
+  },
+  {
+   "from": "photon-labs",
+   "to": "kestrel-robotics",
+   "via": [
+    "priya-venkataraman",
+    "callum-reid"
+   ]
+  },
+  {
+   "from": "photon-labs",
+   "to": "maple-drones",
+   "via": [
+    "mei-ling-zhou",
+    "dmitri-sokolov"
+   ]
+  },
+  {
+   "from": "brightwave-systems",
+   "to": "cobalt-health",
+   "via": [
+    "aisha-rahman",
+    "henrik-lindqvist"
+   ]
+  },
+  {
+   "from": "larkspur-software",
+   "to": "northfield-systems",
+   "via": [
+    "rafael-moreno",
+    "sunita-desai"
+   ]
+  },
+  {
+   "from": "brightwave-systems",
+   "to": "riverbend-analytics",
+   "via": [
+    "gabriel-tremblay",
+    "freya-lindgren"
+   ]
+  },
+  {
+   "from": "riverbend-analytics",
+   "to": "quill-payments",
+   "via": [
+    "oluwaseun-adeyemi",
+    "hannah-kowalski"
+   ]
+  },
+  {
+   "from": "kestrel-robotics",
+   "to": "tamarack-ai",
+   "via": [
+    "yusuf-karimi"
+   ]
+  },
+  {
+   "from": "maple-drones",
+   "to": "tamarack-ai",
+   "via": [
+    "beatrice-laurent"
+   ]
+  },
+  {
+   "from": "maple-drones",
+   "to": "juniper-design",
+   "via": [
+    "jonas-eriksen"
+   ]
+  },
+  {
+   "from": "tamarack-ai",
+   "to": "juniper-design",
+   "via": [
+    "camille-duval"
+   ]
+  }
+ ],
+ "otherRoles": [
+  {
+   "personId": "ingrid-halvorsen",
+   "companyId": "photon-labs",
+   "kind": "advisor",
+   "title": "Advisor"
+  },
+  {
+   "personId": "naomi-fitzgerald",
+   "companyId": "northfield-systems",
+   "kind": "board",
+   "title": "Board Member"
+  },
+  {
+   "personId": "elliot-brandt",
+   "companyId": "innovation-hub",
+   "kind": "advisor",
+   "title": "Mentor"
+  }
+ ],
+ "education": [
+  {
+   "personId": "ingrid-halvorsen",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "tomas-okafor",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "priya-venkataraman",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "callum-reid",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "mei-ling-zhou",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "dmitri-sokolov",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "aisha-rahman",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "aisha-rahman",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "henrik-lindqvist",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "naomi-fitzgerald",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "rafael-moreno",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "sunita-desai",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "gabriel-tremblay",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "freya-lindgren",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "oluwaseun-adeyemi",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "hannah-kowalski",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "yusuf-karimi",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "beatrice-laurent",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "jonas-eriksen",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "camille-duval",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "elliot-brandt",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "lucia-fernandez",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "marcus-obi",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "saoirse-gallagher",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "viktor-novak",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  }
+ ],
+ "lineage": [
+  {
+   "from": "brightwave-systems",
+   "to": "cobalt-health",
+   "via": [
+    "aisha-rahman",
+    "henrik-lindqvist"
+   ],
+   "direct": true
+  },
+  {
+   "from": "brightwave-systems",
+   "to": "kestrel-robotics",
+   "via": [
+    "priya-venkataraman"
+   ],
+   "direct": false
+  },
+  {
+   "from": "brightwave-systems",
+   "to": "photon-labs",
+   "via": [
+    "priya-venkataraman",
+    "tomas-okafor"
+   ],
+   "direct": true
+  },
+  {
+   "from": "brightwave-systems",
+   "to": "riverbend-analytics",
+   "via": [
+    "freya-lindgren",
+    "gabriel-tremblay"
+   ],
+   "direct": true
+  },
+  {
+   "from": "globex",
+   "to": "kestrel-robotics",
+   "via": [
+    "callum-reid"
+   ],
+   "direct": false
+  },
+  {
+   "from": "initech",
+   "to": "maple-drones",
+   "via": [
+    "dmitri-sokolov"
+   ],
+   "direct": false
+  },
+  {
+   "from": "kestrel-robotics",
+   "to": "tamarack-ai",
+   "via": [
+    "yusuf-karimi"
+   ],
+   "direct": true
+  },
+  {
+   "from": "larkspur-software",
+   "to": "brightwave-systems",
+   "via": [
+    "ingrid-halvorsen",
+    "tomas-okafor"
+   ],
+   "direct": true
+  },
+  {
+   "from": "larkspur-software",
+   "to": "northfield-systems",
+   "via": [
+    "rafael-moreno",
+    "sunita-desai"
+   ],
+   "direct": true
+  },
+  {
+   "from": "larkspur-software",
+   "to": "photon-labs",
+   "via": [
+    "tomas-okafor"
+   ],
+   "direct": false
+  },
+  {
+   "from": "maple-drones",
+   "to": "juniper-design",
+   "via": [
+    "jonas-eriksen"
+   ],
+   "direct": true
+  },
+  {
+   "from": "maple-drones",
+   "to": "tamarack-ai",
+   "via": [
+    "beatrice-laurent"
+   ],
+   "direct": true
+  },
+  {
+   "from": "northfield-systems",
+   "to": "riverbend-analytics",
+   "via": [
+    "gabriel-tremblay"
+   ],
+   "direct": false
+  },
+  {
+   "from": "photon-labs",
+   "to": "juniper-design",
+   "via": [
+    "jonas-eriksen"
+   ],
+   "direct": false
+  },
+  {
+   "from": "photon-labs",
+   "to": "kestrel-robotics",
+   "via": [
+    "callum-reid",
+    "priya-venkataraman"
+   ],
+   "direct": true
+  },
+  {
+   "from": "photon-labs",
+   "to": "maple-drones",
+   "via": [
+    "dmitri-sokolov",
+    "mei-ling-zhou"
+   ],
+   "direct": true
+  },
+  {
+   "from": "riverbend-analytics",
+   "to": "quill-payments",
+   "via": [
+    "hannah-kowalski",
+    "oluwaseun-adeyemi"
+   ],
+   "direct": true
+  },
+  {
+   "from": "tamarack-ai",
+   "to": "juniper-design",
+   "via": [
+    "camille-duval"
+   ],
+   "direct": true
+  }
+ ],
+ "primaryParent": {
+  "brightwave-systems": "larkspur-software",
+  "cobalt-health": "brightwave-systems",
+  "juniper-design": "tamarack-ai",
+  "kestrel-robotics": "photon-labs",
+  "maple-drones": "photon-labs",
+  "northfield-systems": "larkspur-software",
+  "photon-labs": "brightwave-systems",
+  "quill-payments": "riverbend-analytics",
+  "riverbend-analytics": "brightwave-systems",
+  "tamarack-ai": "kestrel-robotics"
+ },
+ "activeYears": {
+  "brightwave-systems": {
+   "from": 1999,
+   "to": 2013
+  },
+  "cobalt-health": {
+   "from": 2012,
+   "to": null
+  },
+  "juniper-design": {
+   "from": 2018,
+   "to": null
+  },
+  "kestrel-robotics": {
+   "from": 2009,
+   "to": null
+  },
+  "larkspur-software": {
+   "from": 1996,
+   "to": 2012
+  },
+  "maple-drones": {
+   "from": 2010,
+   "to": 2019
+  },
+  "northfield-systems": {
+   "from": 2004,
+   "to": 2016
+  },
+  "photon-labs": {
+   "from": 2003,
+   "to": 2014
+  },
+  "quill-payments": {
+   "from": 2016,
+   "to": null
+  },
+  "riverbend-analytics": {
+   "from": 2013,
+   "to": null
+  },
+  "tamarack-ai": {
+   "from": 2015,
+   "to": null
+  }
+ },
+ "connectors": {
+  "brightwave-systems": [
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "aisha-rahman",
+     "freya-lindgren",
+     "gabriel-tremblay",
+     "henrik-lindqvist",
+     "ingrid-halvorsen",
+     "priya-venkataraman",
+     "tomas-okafor"
+    ]
+   },
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "aisha-rahman",
+     "marcus-obi"
+    ]
+   }
+  ],
+  "cobalt-health": [
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "aisha-rahman",
+     "henrik-lindqvist",
+     "lucia-fernandez"
+    ]
+   },
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "aisha-rahman"
+    ]
+   }
+  ],
+  "juniper-design": [
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "camille-duval",
+     "jonas-eriksen"
+    ]
+   }
+  ],
+  "kestrel-robotics": [
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "beatrice-laurent",
+     "elliot-brandt",
+     "priya-venkataraman",
+     "yusuf-karimi"
+    ]
+   },
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "callum-reid"
+    ]
+   }
+  ],
+  "larkspur-software": [
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "ingrid-halvorsen",
+     "rafael-moreno",
+     "tomas-okafor"
+    ]
+   },
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "naomi-fitzgerald",
+     "sunita-desai"
+    ]
+   }
+  ],
+  "maple-drones": [
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "beatrice-laurent",
+     "dmitri-sokolov",
+     "mei-ling-zhou"
+    ]
+   },
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "jonas-eriksen",
+     "marcus-obi"
+    ]
+   }
+  ],
+  "northfield-systems": [
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "saoirse-gallagher",
+     "sunita-desai"
+    ]
+   },
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "gabriel-tremblay",
+     "rafael-moreno"
+    ]
+   }
+  ],
+  "photon-labs": [
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "dmitri-sokolov",
+     "mei-ling-zhou",
+     "priya-venkataraman",
+     "tomas-okafor"
+    ]
+   },
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "callum-reid",
+     "jonas-eriksen"
+    ]
+   }
+  ],
+  "quill-payments": [
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "hannah-kowalski",
+     "saoirse-gallagher"
+    ]
+   },
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "oluwaseun-adeyemi"
+    ]
+   }
+  ],
+  "riverbend-analytics": [
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "freya-lindgren",
+     "gabriel-tremblay",
+     "oluwaseun-adeyemi",
+     "viktor-novak"
+    ]
+   },
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "hannah-kowalski"
+    ]
+   }
+  ],
+  "tamarack-ai": [
+   {
+    "institutionId": "lakeshore-university",
+    "people": [
+     "beatrice-laurent",
+     "viktor-novak",
+     "yusuf-karimi"
+    ]
+   },
+   {
+    "institutionId": "grand-river-college",
+    "people": [
+     "camille-duval"
+    ]
+   }
+  ]
+ },
+ "featured": "northfield-systems",
+ "sample": true
+}

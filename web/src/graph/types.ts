@@ -15,6 +15,8 @@ export interface GraphData {
   activeYears: Record<string, { from: number; to: number | null }>
   connectors: Record<string, { institutionId: string; people: string[] }[]>
   featured?: string
+  /** True for the made-up sample data shown until real data is published. */
+  sample?: boolean
 }
 export interface GraphPerson {
   id: string

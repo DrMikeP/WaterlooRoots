@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import NetworkMap from './graph/NetworkMap'
+import { useRoute } from './lib/route'
+import Home from './tree/Home'
 import type { GraphData } from './graph/types'
 import { app } from './lib/firebase'
 
@@ -9,31 +11,36 @@ declare global {
   }
 }
 
-// Phase 2: the map renders from a graph built by the LinkedIn importer.
-// A private test build embeds it as window.__GRAPH__; later it will come from Firestore.
+// The front page is the company family tree (docs/PRODUCT_SPEC.md §4.1). It reads the public
+// snapshot at /graph.json; until real data is published it falls back to made-up sample data.
+// A private test build can embed a graph as window.__GRAPH__.
 async function loadGraph(): Promise<GraphData | null> {
   if (window.__GRAPH__) return window.__GRAPH__
-  try {
-    const res = await fetch('/graph.json')
-    if (!res.ok || !res.headers.get('content-type')?.includes('json')) return null
-    return (await res.json()) as GraphData
-  } catch {
-    return null
+  for (const url of ['/graph.json', '/sample-graph.json']) {
+    try {
+      const res = await fetch(url)
+      if (!res.ok || !res.headers.get('content-type')?.includes('json')) continue
+      return (await res.json()) as GraphData
+    } catch {
+      // try the next source
+    }
   }
+  return null
 }
 
 export default function App() {
   const [graph, setGraph] = useState<GraphData | null | undefined>(window.__GRAPH__)
+  const [route] = useRoute()
 
   useEffect(() => {
     if (graph === undefined) loadGraph().then(setGraph)
   }, [graph])
 
-  if (graph) {
+  if (graph && route.path === '/people') {
     return (
       <div className="app">
         <header className="topbar">
-          <b>Waterloo Roots</b>
+          <a href="/"><b>Waterloo Roots</b></a>
           <span className="muted small">
             {graph.people.length} people · {graph.companies.length} companies
           </span>
@@ -42,14 +49,16 @@ export default function App() {
       </div>
     )
   }
+  if (graph) return <Home data={graph} />
+  if (graph === undefined) return <p className="landing">Loading…</p>
 
   return (
     <main className="landing">
       <h1>Waterloo Roots</h1>
       <p className="tagline">Every company has a root node.</p>
       <p>
-        A map of how Waterloo tech founders are connected: who co-founded with whom, who
-        hired whom, and which companies grew out of which.
+        A map of how Waterloo tech companies grew out of each other: who founded what, and where
+        they came from.
       </p>
       <p className="status">Coming soon · project {app.options.projectId}</p>
     </main>
