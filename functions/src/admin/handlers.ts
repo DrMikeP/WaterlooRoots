@@ -1,0 +1,168 @@
+/**
+ * Admin operations, written as plain functions over Firestore so they can be tested on the
+ * emulator. `index.ts` wraps each one in an authenticated callable.
+ *
+ * Imported profiles are private by default: people are saved with `hiddenFromPublic: true`
+ * and the public snapshot leaves hidden people out, so nothing reaches the public map until
+ * an admin un-hides people and publishes on purpose.
+ */
+import type { Firestore } from 'firebase-admin/firestore'
+import { z } from 'zod'
+import { buildGraph, type FounderConfirmation } from '../importer/buildGraph.js'
+import { extractPdfText } from '../importer/extractPdfText.js'
+import { parseLinkedInProfile, type ParsedProfile } from '../importer/linkedinPdf.js'
+import { graphToRecords } from '../model/records.js'
+import { publishGraph, saveRecords } from '../model/store.js'
+
+export const MAX_FILES = 40
+export const MAX_FILE_BYTES = 5_000_000
+
+export class AdminError extends Error {
+  constructor(readonly code: 'invalid-argument' | 'permission-denied' | 'failed-precondition', message: string) {
+    super(message)
+  }
+}
+
+/** Admin allowlist: a document per lowercased email in `admins/` (written from the console or scripts/gcp/add-admin.sh). */
+export async function isAllowedAdmin(db: Firestore, email: string | undefined, verified: boolean | undefined): Promise<boolean> {
+  if (!email || !verified) return false
+  return (await db.doc(`admins/${email.toLowerCase()}`).get()).exists
+}
+
+export interface UploadedPdf {
+  name: string
+  /** base64 */
+  data: string
+}
+
+/**
+ * Reads LinkedIn PDFs in memory and returns what was found. The PDF bytes are never written
+ * anywhere. The profile's contact email is dropped: we never store it from an import.
+ */
+export async function parsePdfs(files: UploadedPdf[]): Promise<{ profiles: ParsedProfile[]; errors: { name: string; message: string }[] }> {
+  if (!Array.isArray(files) || files.length === 0) throw new AdminError('invalid-argument', 'No files were sent')
+  if (files.length > MAX_FILES) throw new AdminError('invalid-argument', `Send at most ${MAX_FILES} PDFs at a time`)
+  const profiles: ParsedProfile[] = []
+  const errors: { name: string; message: string }[] = []
+  for (const f of files) {
+    const bytes = Buffer.from(String(f.data ?? ''), 'base64')
+    if (bytes.length === 0 || bytes.length > MAX_FILE_BYTES || bytes.subarray(0, 5).toString() !== '%PDF-') {
+      errors.push({ name: f.name, message: 'Not a PDF, or larger than 5 MB' })
+      continue
+    }
+    try {
+      const { email: _email, ...profile } = parseLinkedInProfile(await extractPdfText(new Uint8Array(bytes)))
+      profiles.push(profile)
+    } catch (e) {
+      errors.push({ name: f.name, message: (e as Error).message })
+    }
+  }
+  return { profiles, errors }
+}
+
+const Year = z.object({ year: z.number().int(), month: z.number().int().optional() })
+const Profile = z.object({
+  name: z.string().min(1).max(200),
+  headline: z.string().max(500).optional(),
+  location: z.string().max(200).optional(),
+  linkedinUrl: z.string().max(300).optional(),
+  roles: z
+    .array(
+      z.object({
+        company: z.string().min(1).max(300),
+        title: z.string().max(300),
+        kind: z.enum(['founder', 'employee', 'board', 'advisor', 'investor']),
+        start: Year.optional(),
+        end: Year.optional(),
+        current: z.boolean(),
+        location: z.string().optional(),
+        description: z.string().optional(),
+      }),
+    )
+    .max(200),
+  education: z.array(z.object({ school: z.string().min(1).max(300), degree: z.string().max(300).optional(), startYear: z.number().optional(), endYear: z.number().optional() })).max(50),
+  warnings: z.array(z.string()).default([]),
+})
+export const ImportInput = z.object({
+  profiles: z.array(Profile).min(1).max(200),
+  confirmedFounders: z.array(z.object({ person: z.string(), company: z.string() })).max(500).default([]),
+})
+export type ImportInput = z.infer<typeof ImportInput>
+
+function build(input: unknown) {
+  const parsed = ImportInput.safeParse(input)
+  if (!parsed.success) throw new AdminError('invalid-argument', `Bad import data: ${parsed.error.issues[0]?.message}`)
+  const profiles = parsed.data.profiles as ParsedProfile[]
+  return buildGraph(profiles, { confirmedFounders: parsed.data.confirmedFounders as FounderConfirmation[] })
+}
+
+/** What an import would do, for the review screen. Writes nothing. */
+export function previewImport(input: unknown) {
+  const { graph, report } = build(input)
+  const name = new Map(graph.companies.map((c) => [c.id, c.name]))
+  const person = new Map(graph.people.map((p) => [p.id, p.name]))
+  return {
+    report,
+    counts: {
+      people: graph.people.length,
+      companies: graph.companies.filter((c) => c.type === 'company').length,
+      institutions: graph.companies.filter((c) => c.type === 'institution').length,
+      coFounderLinks: graph.links.filter((l) => l.kind === 'cofounder').length,
+      suggestedHires: graph.links.filter((l) => l.kind === 'possible-hire').length,
+      education: graph.education.length,
+    },
+    people: graph.people.map((p) => ({ id: p.id, name: p.name, roles: graph.memberships.filter((m) => m.personId === p.id).length })),
+    /** Someone in a top role who joined around the founding: a co-founder only a person can confirm. */
+    possibleFounders: [
+      ...new Map(
+        graph.links
+          .filter((l) => l.kind === 'possible-cofounder')
+          .map((l) => [`${l.target}|${l.companyId}`, { personId: l.target, personName: person.get(l.target) ?? l.target, companyId: l.companyId, companyName: name.get(l.companyId) ?? l.companyId }]),
+      ).values(),
+    ],
+  }
+}
+
+/** Saves an import as private records (people hidden from the public map). */
+export async function saveImport(db: Firestore, input: unknown, adminEmail: string) {
+  const { graph } = build(input)
+  const records = graphToRecords(graph, `admin:${adminEmail}`, new Date().toISOString(), { hidden: true })
+  const { written, skipped } = await saveRecords(db, records)
+  return { written, skipped, people: graph.people.length }
+}
+
+export async function overview(db: Firestore) {
+  const [people, companies, roles, hires, pub] = await Promise.all([
+    db.collection('people').get(),
+    db.collection('companies').get(),
+    db.collection('roles').count().get(),
+    db.collection('hires').count().get(),
+    db.doc('publicGraph/current').get(),
+  ])
+  return {
+    people: people.size,
+    hidden: people.docs.filter((d) => d.get('hiddenFromPublic') === true).length,
+    companies: companies.size,
+    roles: roles.data().count,
+    hires: hires.data().count,
+    published: pub.exists ? { generatedAt: pub.get('generatedAt') as string, people: pub.get('people') as number } : null,
+  }
+}
+
+export async function listPeople(db: Firestore) {
+  const snap = await db.collection('people').orderBy('name').get()
+  return snap.docs.map((d) => ({ id: d.id, name: d.get('name') as string, headline: (d.get('headline') as string | undefined) ?? '', status: d.get('status') as string, hidden: d.get('hiddenFromPublic') === true }))
+}
+
+export async function setPeopleHidden(db: Firestore, ids: string[], hidden: boolean) {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500) throw new AdminError('invalid-argument', 'Pick between 1 and 500 people')
+  const w = db.bulkWriter()
+  for (const id of ids) w.update(db.doc(`people/${String(id)}`), { hiddenFromPublic: hidden, updatedAt: new Date().toISOString() })
+  await w.close()
+  return { updated: ids.length }
+}
+
+/** Rebuilds the public snapshot. Hidden people are never included. */
+export async function publish(db: Firestore) {
+  return publishGraph(db)
+}

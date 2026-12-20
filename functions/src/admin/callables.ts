@@ -1,0 +1,37 @@
+import { getAuth } from 'firebase-admin/auth'
+import { getFirestore } from 'firebase-admin/firestore'
+import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
+import { AdminError, isAllowedAdmin, listPeople, overview, parsePdfs, previewImport, publish, saveImport, setPeopleHidden } from './handlers.js'
+
+/** Runs an admin operation; the caller must hold the `admin` claim (set by claimAdmin). */
+function admin<T, R>(fn: (data: T, email: string) => Promise<R> | R, opts: { memory?: '256MiB' | '512MiB' | '1GiB'; timeoutSeconds?: number } = {}) {
+  return onCall({ memory: opts.memory ?? '256MiB', timeoutSeconds: opts.timeoutSeconds ?? 60, maxInstances: 3 }, async (req: CallableRequest<T>) => {
+    if (req.auth?.token.admin !== true || !req.auth.token.email) throw new HttpsError('permission-denied', 'Admins only')
+    try {
+      return await fn(req.data, req.auth.token.email)
+    } catch (e) {
+      if (e instanceof AdminError) throw new HttpsError(e.code, e.message)
+      throw e
+    }
+  })
+}
+
+/**
+ * Signed-in users on the admin allowlist get the `admin` claim. Anyone else is told no.
+ * The client then refreshes its ID token to pick the claim up.
+ */
+export const claimAdmin = onCall({ maxInstances: 3 }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first')
+  const { email, email_verified } = req.auth.token
+  if (!(await isAllowedAdmin(getFirestore(), email, email_verified))) throw new HttpsError('permission-denied', 'This email is not on the admin list')
+  await getAuth().setCustomUserClaims(req.auth.uid, { ...(await getAuth().getUser(req.auth.uid)).customClaims, admin: true })
+  return { admin: true }
+})
+
+export const adminOverview = admin(() => overview(getFirestore()))
+export const adminListPeople = admin(() => listPeople(getFirestore()))
+export const adminParsePdfs = admin((d: { files: { name: string; data: string }[] }) => parsePdfs(d.files), { memory: '1GiB', timeoutSeconds: 120 })
+export const adminPreviewImport = admin((d: unknown) => previewImport(d))
+export const adminSaveImport = admin((d: unknown, email) => saveImport(getFirestore(), d, email), { timeoutSeconds: 120 })
+export const adminSetHidden = admin((d: { ids: string[]; hidden: boolean }) => setPeopleHidden(getFirestore(), d.ids, d.hidden === true))
+export const adminPublish = admin(() => publish(getFirestore()))

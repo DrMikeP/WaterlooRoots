@@ -1,0 +1,113 @@
+import { getAuth, isSignInWithEmailLink, onIdTokenChanged, sendSignInLinkToEmail, signInWithEmailLink, signOut, type User } from 'firebase/auth'
+import { getFunctions, httpsCallable } from 'firebase/functions'
+import { useCallback, useEffect, useState } from 'react'
+import { app } from './firebase'
+
+export const auth = getAuth(app)
+const functions = getFunctions(app, 'northamerica-northeast2')
+const call = <In, Out>(name: string) => httpsCallable<In, Out>(functions, name)
+
+const EMAIL_KEY = 'adminSignInEmail'
+const ADMIN_PATH = '/admin'
+
+export type AdminState =
+  | { status: 'loading' }
+  | { status: 'signed-out' }
+  | { status: 'checking'; user: User }
+  | { status: 'not-admin'; user: User }
+  | { status: 'admin'; user: User }
+
+/** Admin sign-in: email link, then `claimAdmin` turns an allowlisted email into the admin claim. */
+export function useAdmin() {
+  const [state, setState] = useState<AdminState>({ status: 'loading' })
+  const [message, setMessage] = useState<string | undefined>()
+
+  const check = useCallback(async (user: User) => {
+    setState({ status: 'checking', user })
+    let token = await user.getIdTokenResult()
+    if (token.claims.admin !== true) {
+      try {
+        await call<void, { admin: boolean }>('claimAdmin')()
+        token = await user.getIdTokenResult(true)
+      } catch {
+        setState({ status: 'not-admin', user })
+        return
+      }
+    }
+    setState(token.claims.admin === true ? { status: 'admin', user } : { status: 'not-admin', user })
+  }, [])
+
+  useEffect(() => {
+    // Finish sign-in when the visitor arrives from the emailed link.
+    if (isSignInWithEmailLink(auth, window.location.href)) {
+      const email = localStorage.getItem(EMAIL_KEY) ?? window.prompt('Confirm your email to finish signing in')
+      if (email) {
+        signInWithEmailLink(auth, email, window.location.href)
+          .then(() => {
+            localStorage.removeItem(EMAIL_KEY)
+            window.history.replaceState(null, '', ADMIN_PATH)
+          })
+          .catch((e: Error) => setMessage(`Sign-in failed: ${e.message}`))
+      }
+    }
+    return onIdTokenChanged(auth, (user) => {
+      if (!user) setState({ status: 'signed-out' })
+      else void check(user)
+    })
+  }, [check])
+
+  return {
+    state,
+    message,
+    sendLink: async (email: string) => {
+      await sendSignInLinkToEmail(auth, email, { url: `${window.location.origin}${ADMIN_PATH}`, handleCodeInApp: true })
+      localStorage.setItem(EMAIL_KEY, email)
+    },
+    signOut: () => signOut(auth),
+  }
+}
+
+export interface Overview {
+  people: number
+  hidden: number
+  companies: number
+  roles: number
+  hires: number
+  published: { generatedAt: string; people: number } | null
+}
+export interface PersonRow {
+  id: string
+  name: string
+  headline: string
+  status: string
+  hidden: boolean
+}
+export interface ParsedProfileJson {
+  name: string
+  linkedinUrl?: string
+  roles: { company: string; title: string; kind: string; start?: { year: number }; end?: { year: number }; current: boolean }[]
+  education: { school: string; degree?: string; startYear?: number; endYear?: number }[]
+  warnings: string[]
+  [k: string]: unknown
+}
+export interface ImportPreview {
+  report: string[]
+  counts: { people: number; companies: number; institutions: number; coFounderLinks: number; suggestedHires: number; education: number }
+  people: { id: string; name: string; roles: number }[]
+  possibleFounders: { personId: string; personName: string; companyId: string; companyName: string }[]
+}
+export interface ImportInput {
+  profiles: ParsedProfileJson[]
+  confirmedFounders: { person: string; company: string }[]
+}
+
+export const api = {
+  overview: () => call<void, Overview>('adminOverview')().then((r) => r.data),
+  people: () => call<void, PersonRow[]>('adminListPeople')().then((r) => r.data),
+  parsePdfs: (files: { name: string; data: string }[]) =>
+    call<{ files: { name: string; data: string }[] }, { profiles: ParsedProfileJson[]; errors: { name: string; message: string }[] }>('adminParsePdfs')({ files }).then((r) => r.data),
+  preview: (input: ImportInput) => call<ImportInput, ImportPreview>('adminPreviewImport')(input).then((r) => r.data),
+  save: (input: ImportInput) => call<ImportInput, { written: number; skipped: string[]; people: number }>('adminSaveImport')(input).then((r) => r.data),
+  setHidden: (ids: string[], hidden: boolean) => call<{ ids: string[]; hidden: boolean }, { updated: number }>('adminSetHidden')({ ids, hidden }).then((r) => r.data),
+  publish: () => call<void, { people: number; companies: number; links: number }>('adminPublish')().then((r) => r.data),
+}

@@ -25,7 +25,8 @@ export async function saveRecords(db: Firestore, r: Records): Promise<{ written:
       skipped.push(`people/${id} (claimed by its owner)`)
       continue
     }
-    writer.set(db.doc(`people/${id}`), PersonPublic.parse({ ...p, createdAt: prev?.createdAt ?? p.createdAt }))
+    // Re-importing never changes whether an admin has shown or hidden someone.
+    writer.set(db.doc(`people/${id}`), PersonPublic.parse({ ...p, createdAt: prev?.createdAt ?? p.createdAt, hiddenFromPublic: prev?.hiddenFromPublic ?? p.hiddenFromPublic }))
     written++
   }
   const companies = await existing('companies', [...r.companies.keys()])

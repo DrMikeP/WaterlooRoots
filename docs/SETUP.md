@@ -164,6 +164,28 @@ LinkedIn requires every app to be linked to a LinkedIn **Company Page**, so firs
 
 ---
 
+## N. Make yourself an admin (one command)
+
+The admin pages live at `/admin`. Anyone can request a sign-in link, but only emails on the
+admin list get in. The list is a Firestore collection that nothing outside Google Cloud can
+read or write, so you add the first admin yourself from Cloud Shell:
+
+```bash
+git clone https://github.com/DrMikeP/WaterlooRoots && cd WaterlooRoots
+scripts/gcp/add-admin.sh your-email@example.com
+```
+
+Then open `https://waterlooroots.web.app/admin`, enter that email, open the link we email
+you, and you are in. (If you see "Not an admin yet", the email you signed in with is not the
+one on the list.)
+
+What admins can do today: import LinkedIn PDFs (read once on the server and discarded,
+never stored), review and confirm what was read, save people **hidden** from the public
+map, choose who is shown, and publish the public map. Nothing real reaches the live site
+until you show people and press Publish.
+
+---
+
 ## What Claude can't do for you, and why
 
 - **Billing, project ownership, and plan upgrades** need your Google account.

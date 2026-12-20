@@ -71,3 +71,32 @@ html[data-theme='dark'] { --panel: #1e293b; --border: #334155; --muted: #94a3b8;
 .tip-list b { font-weight: 700; }
 .tip-list li { display: flex; gap: 0.3rem; line-height: 1.5; }
 .tip-list .bolt { flex: 0 0 1.1em; text-align: center; }
+
+/* ---------- Admin ---------- */
+.admin { min-height: 100vh; background: #f9f7f3; color: #1b1b1b; font-size: 16px; line-height: 1.5; }
+.admin-bar { display: flex; gap: 1rem; align-items: center; padding: 0.7rem 1.5rem; background: #fff; border-bottom: 1px solid #e4dfd5; flex-wrap: wrap; }
+.admin-bar .brand { font-weight: 700; color: inherit; text-decoration: none; }
+.admin-bar .brand span { color: #8a5a00; }
+.admin-bar nav { display: flex; gap: 0.3rem; flex: 1; }
+.admin button { font: inherit; cursor: pointer; }
+.admin nav button { border: 0; background: none; padding: 0.4rem 0.8rem; border-radius: 999px; }
+.admin nav button.on { background: #1b1b1b; color: #fff; }
+.admin .pill { border: 1px solid #e4dfd5; background: #fff; border-radius: 999px; padding: 0.45rem 0.9rem; }
+.admin .pill.danger { border-color: #b3261e; color: #b3261e; }
+.admin .pill:disabled, .admin .cta:disabled { opacity: 0.5; cursor: not-allowed; }
+.admin .cta { border: 0; background: #1b1b1b; color: #fff; border-radius: 999px; padding: 0.6rem 1.2rem; font-weight: 600; }
+.admin-main { max-width: 64rem; margin: 0 auto; padding: 1.5rem; }
+.admin .muted { color: #5b5b57; }
+.admin .alert { background: #fdecea; border: 1px solid #f3b8b2; border-radius: 8px; padding: 0.5rem 0.8rem; color: #7a1a13; }
+.admin .ok { color: #1f6a35; }
+.signin { max-width: 24rem; display: grid; gap: 1rem; }
+.signin input, .admin input[type='search'] { width: 100%; padding: 0.55rem 0.8rem; border: 1px solid #cfc9bd; border-radius: 8px; font: inherit; }
+.stats-row { list-style: none; display: flex; gap: 1.5rem; flex-wrap: wrap; padding: 0; }
+.stats-row b { font-size: 1.6rem; display: block; }
+.actions { display: flex; gap: 0.6rem; margin: 1rem 0; flex-wrap: wrap; align-items: center; }
+.drop { display: inline-block; border: 2px dashed #cfc9bd; border-radius: 12px; padding: 1.5rem 2rem; background: #fff; }
+.check { display: block; margin: 0.3rem 0; }
+.admin-table { width: 100%; border-collapse: collapse; background: #fff; }
+.admin-table th, .admin-table td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #eee8dc; }
+.review-people { list-style: none; padding: 0; }
+.admin fieldset { border: 1px solid #e4dfd5; border-radius: 10px; background: #fff; margin: 1rem 0; }
