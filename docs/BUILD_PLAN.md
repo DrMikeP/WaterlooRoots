@@ -182,6 +182,13 @@ Goal: the map looks full and accurate on the day the first invitations go out.
 - [ ] Welcome posts, weekly conversation starter, long-thread summaries, digest intro
 - [ ] `@goose` answers with read-only graph tools
 - [ ] Usage/cost tally and budget stop; "AI" badge; members can mute Goose
+- [ ] **Company enrichment** (`enrichCompany` function, Claude API with web search and
+      fetch): links (website, LinkedIn, Wikipedia, Crunchbase), logo copied from the
+      company site or Wikipedia into Storage, founded/end years, status, acquisitions and
+      renames; Wikipedia and the Wayback Machine for defunct companies. Runs on new
+      companies, on request, and as a monthly sweep. Results go to `companySuggestions`
+      for a founder or admin to accept; review screen on the company profile and in admin.
+      Can start earlier than the board duties, since it doesn't need the board
 - [ ] Privacy page update
 
 ## Phase 8b: Admin analytics

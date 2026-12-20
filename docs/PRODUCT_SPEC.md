@@ -588,11 +588,32 @@ except obvious spam, and a moderator can undo that with one click.
 | Screening | Every new post and reply | Checks against the code of conduct. Clear spam is hidden at once and flagged; anything borderline is left visible and flagged for a moderator with a one-line reason |
 | Digest | Daily, with the email digest | Writes the short intro paragraph for the digest email |
 
+**Company profile enrichment** (a Goose duty that works on company data, not the board)
+
+Goose fills in company profiles so founders don't have to start from a blank page. It
+runs when a company is added (including by the importer), on request from a company
+profile ("Ask Goose to fill this in"), and as a monthly sweep of profiles with gaps.
+
+| Finds | How |
+|---|---|
+| Website, LinkedIn page, Wikipedia, Crunchbase links | Web search, then checks that each page is really this company (name, city, founders, years) |
+| Logo | Taken from the company's own website or its Wikipedia page, copied into our Storage (never hot-linked), resized like photos |
+| Founded and end years, status | Company site, Wikipedia, Crunchbase, news |
+| Acquisitions and renames | The same sources, adding to the importer's suggestions (§4.1) |
+| Defunct companies | Wikipedia and the Wayback Machine (archived copies of the old website) |
+
+- Every finding is a **suggestion**, shown with its source link to a founder of that company
+  or an admin, who accepts, edits or rejects it. Nothing goes on the public map until then.
+  When no founder is on the site, admins review.
+- Goose says how sure it is and never guesses: if two companies share a name, it asks.
+- Uses web search and fetch tools through the Claude API, under the same monthly budget.
+
 **Guardrails**
 
 - Clearly labeled as AI everywhere; members can mute it.
 - Read-only access to public graph data and board posts. It never sees email addresses,
-  join requests, or admin data.
+  join requests, or admin data. For company enrichment it can also search and read the
+  public web, and it only writes suggestions, never live profile data.
 - Admins can turn each duty on or off, and edit its instructions, from the admin console.
 - Spending cap: a monthly budget in the function (and a billing alert on the Anthropic
   account); if reached, it pauses and tells the admins.

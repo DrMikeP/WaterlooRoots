@@ -160,6 +160,11 @@ roles/{roleId}                    PUBLIC read (confirmed only, via graph snapsho
 hires/{hireId}                    PUBLIC read (confirmed only, via graph snapshot)
   hirerId, hireeId, companyId, year?, addedBy, confirmed, disputed
 
+companySuggestions/{suggestionId} founders of the company + ADMIN read/write; Functions create
+  companyId, field ("website" | "linkedin" | "wikipedia" | "crunchbase" | "logo" |
+  "foundedYear" | "endYear" | "status" | "event"), value, sourceUrl, confidence,
+  suggestedBy: "goose" | "importer", state: "pending" | "accepted" | "rejected", decidedBy?
+
 companyEvents/{eventId}           PUBLIC read once confirmed; founders of the company + ADMIN write
   kind: "acquisition" | "rename" | "merger", companyId (acquired or renamed),
   intoCompanyId?, newName?, year, source: "importer-pattern" | "importer-wording" |
