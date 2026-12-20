@@ -1,6 +1,6 @@
 # Product spec: Waterloo Roots
 
-Tagline idea: *"Every company has a root node."*
+Tagline (chosen by DrMike): *"The family tree of Waterloo tech."* Use only that line, no subline.
 
 Status: draft for review · Owner: DrMike
 

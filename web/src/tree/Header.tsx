@@ -22,7 +22,7 @@ export default function Header({
         }}>
         Waterloo <span>Roots</span>
       </a>
-      <span className="tagline-inline">How Waterloo's tech companies grew out of each other</span>
+      <span className="tagline-inline">The family tree of Waterloo tech.</span>
       <div className="search" role="search">
         <input
           type="search"

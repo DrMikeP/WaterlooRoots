@@ -57,11 +57,7 @@ export default function App() {
   return (
     <main className="landing">
       <h1>Waterloo Roots</h1>
-      <p className="tagline">Every company has a root node.</p>
-      <p>
-        A map of how Waterloo tech companies grew out of each other: who founded what, and where
-        they came from.
-      </p>
+      <p className="tagline">The family tree of Waterloo tech.</p>
       <p className="status">Coming soon · project {app.options.projectId}</p>
     </main>
   )
