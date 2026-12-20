@@ -3,13 +3,16 @@
  * snapshot (`graph.json`) from records. Kept free of Firestore calls so it is easy to test.
  */
 import { deriveFor, finishGraph, findSpinouts, type GraphData, type GraphEducation, type GraphLink, type GraphMembership, type GraphPerson } from '../importer/buildGraph.js'
-import { type Company, type Hire, hireId, type PersonPublic, type Role, roleId } from './schema.js'
+import { foldAcquisitions } from './lineage.js'
+import { type Company, type CompanyEvent, eventId, type Hire, hireId, type PersonPublic, type Role, roleId } from './schema.js'
 
 export interface Records {
   people: Map<string, PersonPublic>
   companies: Map<string, Company>
   roles: Map<string, Role>
   hires: Map<string, Hire>
+  /** Acquisitions and renames; only confirmed ones affect the public map. */
+  events: Map<string, CompanyEvent>
 }
 
 const safeId = (s: string) =>
@@ -24,7 +27,7 @@ const safeId = (s: string) =>
 export function graphToRecords(g: GraphData, by: string, now = new Date().toISOString(), opts: { hidden?: boolean } = {}): Records {
   const pid = new Map(g.people.map((p) => [p.id, safeId(p.id)]))
   const cid = new Map(g.companies.map((c) => [c.id, safeId(c.id)]))
-  const r: Records = { people: new Map(), companies: new Map(), roles: new Map(), hires: new Map() }
+  const r: Records = { people: new Map(), companies: new Map(), roles: new Map(), hires: new Map(), events: new Map() }
   for (const p of g.people) {
     r.people.set(pid.get(p.id)!, {
       slug: pid.get(p.id)!,
@@ -56,7 +59,7 @@ export function graphToRecords(g: GraphData, by: string, now = new Date().toISOS
     })
   }
   const roles = [
-    ...g.memberships.map((m) => ({ ...m })),
+    ...(g.rawMemberships ?? g.memberships).map((m) => ({ ...m })),
     ...g.otherRoles.map((o) => ({ personId: o.personId, companyId: o.companyId, kind: o.kind, titles: [o.title], current: false })),
   ] as (Omit<GraphMembership, 'kind'> & { kind: Role['kind'] })[]
   for (const m of roles) {
@@ -74,6 +77,23 @@ export function graphToRecords(g: GraphData, by: string, now = new Date().toISOS
       confirmed: true,
       addedBy: by,
     })
+  }
+  for (const [companyId, list] of Object.entries(g.events)) {
+    for (const e of list) {
+      const id = cid.get(companyId)!
+      const into = e.intoCompanyId ? cid.get(e.intoCompanyId) : undefined
+      r.events.set(eventId(e.kind, id, e.year), {
+        kind: e.kind,
+        companyId: id,
+        ...(into && { intoCompanyId: into }),
+        ...(e.intoName && { intoName: e.intoName }),
+        ...(e.newName && { newName: e.newName }),
+        year: e.year,
+        source: 'manual',
+        confirmed: true,
+        confirmedBy: by,
+      })
+    }
   }
   for (const e of g.education) {
     const personId = pid.get(e.personId)!, companyId = cid.get(e.institutionId)!
@@ -119,7 +139,8 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; 
     }))
   const visible = new Set(people.map((p) => p.id))
   const roles = [...r.roles.values()].filter((x) => x.confirmed && visible.has(x.personId) && r.companies.has(x.companyId))
-  const memberships: GraphMembership[] = roles
+  const confirmedEvents = [...r.events.values()].filter((e) => e.confirmed && r.companies.has(e.companyId))
+  const raw: GraphMembership[] = roles
     .filter((x) => x.kind === 'founder' || x.kind === 'employee')
     .map((x) => ({
       personId: x.personId,
@@ -130,6 +151,10 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; 
       ...(x.endYear && { endYear: x.endYear }),
       current: x.current,
     }))
+  const memberships = foldAcquisitions(raw, confirmedEvents)
+  const events: GraphData['events'] = {}
+  for (const e of confirmedEvents)
+    events[e.companyId] = [...(events[e.companyId] ?? []), { kind: e.kind, ...(e.intoCompanyId && { intoCompanyId: e.intoCompanyId }), ...(e.intoName && { intoName: e.intoName }), ...(e.newName && { newName: e.newName }), year: e.year }].sort((a, b) => a.year - b.year)
   const education: GraphEducation[] = roles
     .filter((x) => x.kind === 'education')
     .map((x) => ({ personId: x.personId, institutionId: x.companyId, ...(x.titles[0] && { degree: x.titles[0] }), ...(x.startYear && { startYear: x.startYear }), ...(x.endYear && { endYear: x.endYear }) }))
@@ -165,6 +190,7 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; 
     spinouts: findSpinouts(people, memberships),
     otherRoles,
     education,
+    events,
     ...deriveFor(companies, memberships, education, { pinned: opts.pinned }),
   }
 }

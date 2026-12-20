@@ -116,6 +116,28 @@ export const Hire = z.object({
 })
 export type Hire = z.infer<typeof Hire>
 
+/**
+ * companyEvents/{eventId}: an acquisition, rename or merger. The importer only suggests these;
+ * a person confirms each one, and only confirmed events change the public map.
+ */
+export const CompanyEvent = z.object({
+  kind: z.enum(['acquisition', 'rename', 'merger']),
+  /** The acquired or renamed company. */
+  companyId: id,
+  /** The acquirer, when it is on the map. */
+  intoCompanyId: id.optional(),
+  /** The acquirer's name, when it is not on the map (Intel, Geotab...). */
+  intoName: z.string().max(120).optional(),
+  newName: z.string().max(120).optional(),
+  year: year,
+  source: z.enum(['importer-pattern', 'importer-wording', 'public-source', 'manual']),
+  evidence: z.string().max(300).optional(),
+  confirmed: z.boolean(),
+  confirmedBy: z.string().optional(),
+})
+export type CompanyEvent = z.infer<typeof CompanyEvent>
+
 /** Deterministic ids, so re-importing the same profile updates instead of duplicating. */
 export const roleId = (personId: string, companyId: string) => `${personId}--${companyId}`
 export const hireId = (hirerId: string, hireeId: string, companyId: string) => `${hirerId}--${hireeId}--${companyId}`
+export const eventId = (kind: string, companyId: string, year: number) => `${kind}--${companyId}--${year}`

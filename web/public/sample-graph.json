@@ -255,6 +255,28 @@
    }
   },
   {
+   "id": "linnea-berg",
+   "name": "Linnea Berg",
+   "isFounder": false,
+   "stats": {
+    "connections": 0,
+    "cofounders": 0,
+    "companiesFounded": 0,
+    "rootsOf": 0
+   }
+  },
+  {
+   "id": "ravi-patel",
+   "name": "Ravi Patel",
+   "isFounder": false,
+   "stats": {
+    "connections": 0,
+    "cofounders": 0,
+    "companiesFounded": 0,
+    "rootsOf": 0
+   }
+  },
+  {
    "id": "viktor-novak",
    "name": "Viktor Novak",
    "isFounder": false,
@@ -416,7 +438,7 @@
    "type": "company",
    "foundedYear": 2003,
    "stats": {
-    "alumni": 6,
+    "alumni": 8,
     "founderFactory": 2
    }
   },
@@ -429,7 +451,7 @@
    "type": "company",
    "foundedYear": 2016,
    "stats": {
-    "alumni": 3,
+    "alumni": 4,
     "founderFactory": 0
    }
   },
@@ -1032,6 +1054,42 @@
    "current": true
   },
   {
+   "personId": "linnea-berg",
+   "companyId": "photon-labs",
+   "kind": "employee",
+   "titles": [
+    "Software Engineer",
+    "Senior Engineer"
+   ],
+   "startYear": 2008,
+   "endYear": 2018,
+   "current": false,
+   "afterAcquisition": "globex"
+  },
+  {
+   "personId": "linnea-berg",
+   "companyId": "quill-payments",
+   "kind": "employee",
+   "titles": [
+    "Engineer"
+   ],
+   "startYear": 2018,
+   "current": true
+  },
+  {
+   "personId": "ravi-patel",
+   "companyId": "photon-labs",
+   "kind": "employee",
+   "titles": [
+    "Hardware Engineer",
+    "Hardware Lead"
+   ],
+   "startYear": 2009,
+   "endYear": 2017,
+   "current": false,
+   "afterAcquisition": "globex"
+  },
+  {
    "personId": "viktor-novak",
    "companyId": "riverbend-analytics",
    "kind": "employee",
@@ -1385,12 +1443,33 @@
    "endYear": 1995
   },
   {
+   "personId": "linnea-berg",
+   "institutionId": "lakeshore-university",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
+   "personId": "ravi-patel",
+   "institutionId": "grand-river-college",
+   "startYear": 1990,
+   "endYear": 1995
+  },
+  {
    "personId": "viktor-novak",
    "institutionId": "lakeshore-university",
    "startYear": 1990,
    "endYear": 1995
   }
  ],
+ "events": {
+  "photon-labs": [
+   {
+    "kind": "acquisition",
+    "intoCompanyId": "globex",
+    "year": 2014
+   }
+  ]
+ },
  "lineage": [
   {
    "from": "brightwave-systems",
@@ -1588,7 +1667,7 @@
   },
   "photon-labs": {
    "from": 2003,
-   "to": 2014
+   "to": 2018
   },
   "quill-payments": {
    "from": 2016,
@@ -1722,6 +1801,7 @@
     "institutionId": "lakeshore-university",
     "people": [
      "dmitri-sokolov",
+     "linnea-berg",
      "mei-ling-zhou",
      "priya-venkataraman",
      "tomas-okafor"
@@ -1731,7 +1811,8 @@
     "institutionId": "grand-river-college",
     "people": [
      "callum-reid",
-     "jonas-eriksen"
+     "jonas-eriksen",
+     "ravi-patel"
     ]
    }
   ],
@@ -1746,6 +1827,7 @@
    {
     "institutionId": "lakeshore-university",
     "people": [
+     "linnea-berg",
      "oluwaseun-adeyemi"
     ]
    }

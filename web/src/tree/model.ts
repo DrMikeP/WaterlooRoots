@@ -72,6 +72,20 @@ export class TreeModel {
   }
   companiesOf = (personId: string) => this.byPerson.get(personId) ?? []
 
+  /** Confirmed acquisitions and renames of a company, oldest first. */
+  events = (id: string) => this.data.events[id] ?? []
+  /** "Exit: acquired by FLIR (2019), renamed Teledyne FLIR (2021)", or '' when there is none. */
+  exitText(id: string): string {
+    const parts = this.events(id).map((e, i) =>
+      e.kind === 'rename' ? `renamed ${e.newName ?? ''} (${e.year})`.replace('  ', ' ') : `${i ? 'then ' : ''}${e.kind === 'merger' ? 'merged into' : 'acquired by'} ${e.intoCompanyId ? this.name(e.intoCompanyId) : (e.intoName ?? 'another company')} (${e.year})`,
+    )
+    return parts.join(', ')
+  }
+  hasExit = (id: string) => this.events(id).some((e) => e.kind !== 'rename')
+  /** Companies an acquirer bought, with the year. */
+  acquiredBy = (id: string) =>
+    Object.entries(this.data.events).flatMap(([companyId, list]) => list.filter((e) => e.kind !== 'rename' && e.intoCompanyId === id).map((e) => ({ companyId, year: e.year })))
+
   /** Companies this one's founders came from (Waterloo-area family-tree companies only). */
   roots = (id: string) => this.data.lineage.filter((l) => l.to === id && this.isLocal(l.from))
   branches = (id: string) => this.data.lineage.filter((l) => l.from === id && this.isLocal(l.to))
@@ -199,11 +213,12 @@ export class TreeModel {
         titles: m.titles,
         from: m.startYear,
         to: m.current ? ('now' as const) : m.endYear,
+        afterAcquisition: m.afterAcquisition,
         cofounders: m.kind === 'founder' ? this.founders(m.companyId).filter((p) => p.id !== personId) : [],
       }))
     const studied = this.data.education
       .filter((e) => e.personId === personId)
-      .map((e) => ({ companyId: e.institutionId, kind: 'studied' as const, titles: e.degree ? [e.degree] : [], from: e.startYear, to: e.endYear, cofounders: [] as GraphPerson[] }))
+      .map((e) => ({ companyId: e.institutionId, kind: 'studied' as const, titles: e.degree ? [e.degree] : [], from: e.startYear, to: e.endYear, cofounders: [] as GraphPerson[], afterAcquisition: undefined as string | undefined }))
     const key = (x: { from?: number; to?: number | 'now' }) => (x.to === 'now' ? 9999 : (x.to ?? x.from ?? 0))
     return [...jobs, ...studied].sort((a, b) => key(b) - key(a))
   }

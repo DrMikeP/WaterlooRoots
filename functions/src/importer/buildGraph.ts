@@ -1,6 +1,6 @@
 import { clusterCompanies, normalizeCompanyName } from './companies.js'
 import { isInstitutionName, isKnownWaterlooArea, isPlaceholderName } from '../model/institutions.js'
-import { deriveGraph, type ActiveYears, type Connector, type LineageLink } from '../model/lineage.js'
+import { deriveGraph, foldAcquisitions, suggestAcquisitions, type ActiveYears, type Connector, type LineageLink, type SuggestedEvent } from '../model/lineage.js'
 import type { ParsedProfile, RoleKind } from './linkedinPdf.js'
 
 /** The public graph snapshot the map renders (see docs/ARCHITECTURE.md §3, `graph.json`). */
@@ -21,7 +21,24 @@ export interface GraphData {
   primaryParent: Record<string, string>
   activeYears: Record<string, ActiveYears>
   connectors: Record<string, Connector[]>
+  /** Confirmed acquisitions and renames by company id, for badges and timeline markers. */
+  events: Record<string, GraphEvent[]>
   featured?: string
+  /** Importer output only: roles before acquisition folding, which is what gets stored. */
+  rawMemberships?: GraphMembership[]
+}
+
+export interface GraphEvent {
+  kind: 'acquisition' | 'rename' | 'merger'
+  intoCompanyId?: string
+  intoName?: string
+  newName?: string
+  year: number
+}
+
+/** A confirmed acquisition, rename or merger given to the importer. */
+export interface EventInput extends GraphEvent {
+  companyId: string
 }
 
 export interface GraphEducation {
@@ -64,6 +81,8 @@ export interface GraphMembership {
   startYear?: number
   endYear?: number
   current: boolean
+  /** The acquirer's company id when this tenure carried on there after an acquisition. */
+  afterAcquisition?: string
 }
 
 export interface GraphLink {
@@ -92,9 +111,11 @@ export interface FounderConfirmation {
 
 export interface BuildOptions {
   confirmedFounders?: FounderConfirmation[]
+  /** Confirmed acquisitions and renames; folded into tenures before lineage is derived. */
+  events?: EventInput[]
 }
 
-export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): { graph: GraphData; report: string[] } {
+export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): { graph: GraphData; report: string[]; suggestedEvents: SuggestedEvent[] } {
   const report: string[] = []
   const allCompanyNames = profiles.flatMap((p) => [...p.roles.map((r) => r.company), ...p.education.map((e) => e.school)])
   const { clusters, byName, merges } = clusterCompanies(allCompanyNames)
@@ -164,6 +185,24 @@ export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): 
     report.push(`Founder confirmed: ${person.name} @ ${c.company}`)
   }
 
+  // --- Acquisition folding: people who stayed through a deal did not change jobs
+  const rawMems = mems.map((m) => ({ ...m, titles: [...m.titles] }))
+  const validIds = new Set(clusters.map((c) => c.key))
+  const events = (opts.events ?? []).filter((e) => validIds.has(e.companyId))
+  const foldedMems = foldAcquisitions(mems, events)
+  const clusterInfo = clusters.map((c) => ({ id: c.key, name: c.name, type: (isInstitutionName(c.name) ? 'institution' : 'company') as 'company' | 'institution', placeholder: isPlaceholderName(c.name) }))
+  const suggestedEvents = suggestAcquisitions(
+    rawMems,
+    clusterInfo,
+    profiles.flatMap((p) =>
+      p.roles.flatMap((r) => {
+        const companyId = byName.get(r.company)
+        return companyId ? [{ companyId, text: `${r.company} ${r.title}`, year: r.end?.year ?? r.start?.year }] : []
+      }),
+    ),
+    events,
+  )
+
   // --- Links
   const links: GraphLink[] = []
   const byCompany = new Map<string, GraphMembership[]>()
@@ -205,24 +244,28 @@ export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): 
   const companies = finishGraph(
     people,
     clusters.map((c) => ({ id: c.key, name: c.name, variants: c.variants })),
-    mems,
+    foldedMems,
     links,
     otherRoles,
     education,
   )
-  const spinouts = findSpinouts(people, mems)
-  const graph = {
+  const spinouts = findSpinouts(people, foldedMems)
+  const eventsByCompany: Record<string, GraphEvent[]> = {}
+  for (const { companyId, ...e } of events) eventsByCompany[companyId] = [...(eventsByCompany[companyId] ?? []), e].sort((a, b) => a.year - b.year)
+  const graph: GraphData = {
     generatedAt: new Date().toISOString(),
     people,
     companies,
-    memberships: mems,
+    memberships: foldedMems,
+    rawMemberships: rawMems,
     links,
     spinouts,
     otherRoles,
     education,
-    ...deriveFor(companies, mems, education),
+    events: eventsByCompany,
+    ...deriveFor(companies, foldedMems, education),
   }
-  return { graph, report }
+  return { graph, report, suggestedEvents }
 }
 
 const thisYearNow = () => new Date().getFullYear()

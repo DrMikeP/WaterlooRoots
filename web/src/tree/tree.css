@@ -129,3 +129,8 @@ html[data-theme='dark'] .views button.on { background: #f2efe8; color: #14130f; 
 @media (max-width: 52rem) {
   .person-card { top: auto; width: 100vw; max-height: 70vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; }
 }
+
+/* Exits */
+.exit-badge { display: inline-block; margin: 0.3rem 0 0.2rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--accent-bg); color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+.exit-dot { color: var(--accent); }
+.marker { position: absolute; top: 15%; bottom: 15%; width: 3px; background: var(--ink); z-index: 2; border-radius: 2px; }

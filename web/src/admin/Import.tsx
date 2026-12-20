@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, type ImportInput, type ImportPreview, type ParsedProfileJson } from '../lib/admin'
+import { api, type EventInput, type ImportInput, type ImportPreview, type ParsedProfileJson, type SuggestedEvent } from '../lib/admin'
 
 const BATCH_BYTES = 6_000_000 // stays under the 10 MB request limit once base64-encoded
 
@@ -15,21 +15,32 @@ export default function Import() {
   const [profiles, setProfiles] = useState<ParsedProfileJson[]>([])
   const [errors, setErrors] = useState<{ name: string; message: string }[]>([])
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set())
+  const [events, setEvents] = useState<Map<string, EventInput>>(new Map())
   const [preview, setPreview] = useState<ImportPreview>()
   const [busy, setBusy] = useState<string>()
   const [error, setError] = useState<string>()
   const [saved, setSaved] = useState<string>()
 
-  const input = (conf = confirmed): ImportInput => ({
+  const input = (conf = confirmed, ev = events): ImportInput => ({
     profiles,
     confirmedFounders: [...conf].map((k) => {
       const [person, company] = k.split('|')
       return { person, company }
     }),
+    events: [...ev.values()],
   })
-  const refresh = async (p = profiles, conf = confirmed) => {
+  const refresh = async (p = profiles) => {
     if (!p.length) return setPreview(undefined)
-    setPreview(await api.preview({ profiles: p, confirmedFounders: [...conf].map((k) => ({ person: k.split('|')[0], company: k.split('|')[1] })) }))
+    setPreview(await api.preview({ ...input(), profiles: p }))
+  }
+  const eventKey = (e: SuggestedEvent) => `${e.companyId}|${e.intoCompanyId ?? e.intoName ?? ''}|${e.year}`
+  const toggleEvent = async (e: SuggestedEvent) => {
+    const next = new Map(events)
+    const k = eventKey(e)
+    if (next.has(k)) next.delete(k)
+    else next.set(k, { kind: 'acquisition', companyId: e.companyId, ...(e.intoCompanyId && { intoCompanyId: e.intoCompanyId }), ...(!e.intoCompanyId && e.intoName && { intoName: e.intoName }), year: e.year })
+    setEvents(next)
+    setPreview(await api.preview(input(confirmed, next)))
   }
 
   const onFiles = async (files: FileList | null) => {
@@ -85,6 +96,7 @@ export default function Import() {
       setProfiles([])
       setPreview(undefined)
       setConfirmed(new Set())
+      setEvents(new Map())
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -132,6 +144,21 @@ export default function Import() {
                   </label>
                 )
               })}
+            </fieldset>
+          )}
+
+          {(preview.suggestedEvents.length > 0 || events.size > 0) && (
+            <fieldset>
+              <legend>Were these companies acquired?</legend>
+              <p className="muted small">
+                The profiles suggest these deals. When confirmed, people who stayed on count as one continuous tenure and the buyer is not treated as a root of what they founded later. Nothing changes until you tick it.
+              </p>
+              {[...preview.suggestedEvents, ...[...events.values()].filter((v) => !preview.suggestedEvents.some((s) => eventKey(s) === `${v.companyId}|${v.intoCompanyId ?? v.intoName ?? ''}|${v.year}`)).map((v) => ({ ...v, kind: 'acquisition' as const, companyName: v.companyId, intoCompanyName: v.intoCompanyId ?? v.intoName ?? '', source: '', evidence: '' }))].map((e) => (
+                <label key={eventKey(e)} className="check">
+                  <input type="checkbox" checked={events.has(eventKey(e))} onChange={() => void toggleEvent(e)} /> {e.companyName} was acquired by {e.intoCompanyName} in {e.year}
+                  {e.evidence && <span className="muted small"> ({e.evidence})</span>}
+                </label>
+              ))}
             </fieldset>
           )}
 

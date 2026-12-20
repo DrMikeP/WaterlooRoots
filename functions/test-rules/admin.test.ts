@@ -16,7 +16,7 @@ beforeAll(() => {
   db = getFirestore()
 })
 beforeEach(async () => {
-  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'admins']) await db.recursiveDelete(db.collection(c))
+  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'admins', 'companyEvents']) await db.recursiveDelete(db.collection(c))
 })
 
 const people = [
@@ -76,6 +76,25 @@ describe('previewImport and saveImport', () => {
     await saveImport(db, { profiles: people, confirmedFounders: [{ person: 'cy-test', company: 'Maple Robotics' }] }, 'boss@example.com')
     const cy = await db.doc('roles/cy-test--maple-robotics').get()
     expect(cy.get('kind')).toBe('founder')
+  })
+})
+
+describe('acquisitions in an import', () => {
+  const acq = [
+    profile('Ada Example', 'ada-example', [['Pixel Video Inc.', 'Co-Founder & CEO', '1996 - 2000 (4 years)'], ['Cisco Systems', 'Director', '2000 - 2004 (4 years)']]),
+    profile('Bo Sample', 'bo-sample', [['Pixel Video Inc.', 'Engineer', '1997 - 2000 (3 years)'], ['Cisco Systems', 'Engineer', '2000 - 2002 (2 years)']]),
+    profile('Cy Test', 'cy-test', [['Cisco Systems', 'Engineer', '1990 - Present (36 years)']]),
+  ].map((items) => parseLinkedInProfile(items))
+  const ev = { kind: 'acquisition', companyId: 'pixel-video', intoCompanyId: 'cisco-systems', year: 2000 }
+
+  it('suggests the deal in the preview and saves it only when confirmed', async () => {
+    const p = previewImport({ profiles: acq })
+    expect(p.suggestedEvents[0]).toMatchObject({ companyName: 'Pixel Video', intoCompanyName: 'Cisco Systems', year: 2000 })
+    await saveImport(db, { profiles: acq }, 'boss@example.com')
+    expect((await db.collection('companyEvents').get()).size).toBe(0)
+    await saveImport(db, { profiles: acq, events: [ev] }, 'boss@example.com')
+    const saved = await db.doc('companyEvents/acquisition--pixel-video--2000').get()
+    expect(saved.data()).toMatchObject({ confirmed: true, confirmedBy: 'admin:boss@example.com', intoCompanyId: 'cisco-systems' })
   })
 })
 

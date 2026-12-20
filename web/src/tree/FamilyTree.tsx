@@ -27,7 +27,7 @@ export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onP
   const link = (to: string, via: string[], side: 'root' | 'branch', fromId: string, toId: string) => (
     <li key={`${side}-${to}`} className={`tree-row ${side}`}>
       <button type="button" className="mini" onClick={() => onCompany(to, side === 'root' ? -1 : 1)}>
-        <b>{t.name(to)}</b>
+        <b>{t.name(to)}{t.hasExit(to) && <span className="exit-dot" title={`Exit: ${t.exitText(to)}`}> ★</span>}</b>
         <span className="muted small">
           {t.years(to)} · {t.peopleAt(to).length} people on the map
         </span>
@@ -70,6 +70,7 @@ export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onP
 
         <article className="focus-card" aria-label={t.name(id)}>
           <h1>{t.name(id)}</h1>
+          {t.hasExit(id) && <p className="exit-badge">Exit: {t.exitText(id)}</p>}
           <p className="muted">
             {span ? `${founders.length ? `Founded ${span.from}` : `Active ${t.years(id)}`} · ` : ''}
             {t.peopleAt(id).length} people on the map · {branches.length} {branches.length === 1 ? 'company' : 'companies'} grew from here
@@ -87,6 +88,18 @@ export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onP
                 {others.slice(0, 8).map((p) => <PersonChip key={p.id} person={p} onOpen={onPerson} />)}
                 {others.length > 8 && <span className="muted">+{others.length - 8} more</span>}
               </div>
+            </>
+          )}
+          {t.acquiredBy(id).length > 0 && (
+            <>
+              <h3 className="card-sub">Acquired</h3>
+              <p className="tags">
+                {t.acquiredBy(id).map((a) => (
+                  <button key={a.companyId} type="button" className="tag connector" onClick={() => onCompany(a.companyId, -1)}>
+                    {t.name(a.companyId)} ({a.year})
+                  </button>
+                ))}
+              </p>
             </>
           )}
           {connectors.length > 0 && (

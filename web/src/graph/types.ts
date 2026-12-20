@@ -14,9 +14,18 @@ export interface GraphData {
   /** `to: null` = still active */
   activeYears: Record<string, { from: number; to: number | null }>
   connectors: Record<string, { institutionId: string; people: string[] }[]>
+  /** Confirmed acquisitions and renames by company id. */
+  events: Record<string, GraphEvent[]>
   featured?: string
   /** True for the made-up sample data shown until real data is published. */
   sample?: boolean
+}
+export interface GraphEvent {
+  kind: 'acquisition' | 'rename' | 'merger'
+  intoCompanyId?: string
+  intoName?: string
+  newName?: string
+  year: number
 }
 export interface GraphPerson {
   id: string
@@ -46,6 +55,8 @@ export interface GraphMembership {
   startYear?: number
   endYear?: number
   current: boolean
+  /** The acquirer's company id when this tenure carried on there after an acquisition. */
+  afterAcquisition?: string
 }
 export interface GraphLink {
   source: string

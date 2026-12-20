@@ -49,7 +49,12 @@ export default function Timeline({
     const s = t.span(cid)!
     const to = t.end(s)
     return (
+      <>
+        {t.events(cid).filter((e) => e.kind !== 'rename').map((e) => (
+          <i key={`${e.kind}${e.year}`} className="marker" style={{ left: `${pct(e.year)}%` }} title={t.exitText(cid)} />
+        ))}
       <span className={`bar${selected ? ' selected' : ''}${s.to === null ? ' open' : ''}`} style={{ left: `${pct(s.from)}%`, width: `${Math.max(pct(to + 1) - pct(s.from), 1)}%` }} title={`${t.name(cid)}: ${t.years(cid)}`} />
+      </>
     )
   }
   const shade = picked ? t.span(picked) : undefined
