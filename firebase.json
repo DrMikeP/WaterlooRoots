@@ -11,6 +11,14 @@
         "source": "/graph.json",
         "function": { "functionId": "graph", "region": "northamerica-northeast2" }
       },
+      {
+        "source": "/share/**",
+        "function": { "functionId": "share", "region": "northamerica-northeast2" }
+      },
+      {
+        "source": "/og/**",
+        "function": { "functionId": "og", "region": "northamerica-northeast2" }
+      },
       { "source": "**", "destination": "/index.html" }
     ],
     "headers": [

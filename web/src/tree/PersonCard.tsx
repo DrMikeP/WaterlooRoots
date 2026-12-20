@@ -1,3 +1,4 @@
+import ShareButton from './ShareButton'
 import { Face } from './Face'
 import type { TreeModel } from './model'
 
@@ -33,7 +34,8 @@ export default function PersonCard({
         </div>
       </div>
       <p>
-        <button type="button" className="pill" onClick={() => onShowInTree(id)}>Show {p.name.split(' ')[0]} in the family tree</button>
+        <button type="button" className="pill" onClick={() => onShowInTree(id)}>Show {p.name.split(' ')[0]} in the family tree</button>{' '}
+        <ShareButton slug={id} title={p.name} />
       </p>
       <h3 className="card-sub">Career</h3>
       <ul className="career">

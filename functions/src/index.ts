@@ -24,3 +24,4 @@ export const graph = onRequest(async (_req, res) => {
 })
 
 export * from './admin/callables.js'
+export { og, share } from './share/handlers.js'
