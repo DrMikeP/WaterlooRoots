@@ -380,3 +380,8 @@ in the link. Clients cannot read or write the collection (deny-all). Callables `
 the person's fixes, sets `status: network` and `claimedAt`, and uses the invite up. New jobs are saved
 `confirmed: false`. Importer re-runs skip claimed people and their roles. Nothing becomes public until
 an admin shows the person and publishes.
+
+Member accounts: after claiming, `claimLink` (callable, signed in with a verified email link) ties the
+account to the profile within 7 days: custom claims `personId` and `tier` (`founder` if the person's
+status is founder, else `network`), email stored in `people_private/{personId}`, `linkedUid` on the
+invite. `meDraft` and `meSubmit` use the `personId` claim, so a member can only edit their own profile.

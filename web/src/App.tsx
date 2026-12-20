@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import NetworkMap from './graph/NetworkMap'
 import { useRoute } from './lib/route'
 import Claim from './claim/Claim'
+import Me from './claim/Me'
 import AdminApp from './admin/AdminApp'
 import Home from './tree/Home'
 import type { GraphData } from './graph/types'
@@ -38,6 +39,7 @@ export default function App() {
     if (graph === undefined) loadGraph().then(setGraph)
   }, [graph])
 
+  if (route.path === '/me') return <Me />
   if (route.path.startsWith('/claim/')) return <Claim token={route.path.slice('/claim/'.length).replace(/\/+$/, '')} />
   if (route.path === '/admin' || route.path.startsWith('/admin/')) return <AdminApp />
   if (graph && route.path === '/people') {

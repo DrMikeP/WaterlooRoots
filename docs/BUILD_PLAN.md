@@ -134,6 +134,7 @@ named in non-LinkedIn public sources. Real profiles are not on the live site unt
       share, or the founder enters an email and we send **one** CASL referral email in the
       founder's name (no follow-ups). Existing members see an in-site notice and confirm in one tap
 - [x] Public headcount-only view of unclaimed people (launch mode is the publish default; companies carry `stats.unclaimed`); names only for claimed people and founders an admin ties to a non-LinkedIn public source (People tab)
+- [x] Member sign-in: after confirming, the person can email themselves a sign-in link (`/me`); presenting the claim token within 7 days ties the verified email to the profile (`personId` and `tier` claims, email in `people_private`). `/me` edits their own career with the same editor.
 - [ ] LinkedIn data export / Save-to-PDF upload stays optional, as one way to fill the draft
 
 ## Phase 4: Profile editing and relationships
