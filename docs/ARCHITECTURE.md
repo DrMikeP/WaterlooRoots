@@ -47,16 +47,17 @@ frontend talks to a thin data layer (`src/data/*`) rather than to Firestore all 
 | Concern | Choice | Notes |
 |---|---|---|
 | Build | Vite + React 19 + TypeScript | `npm create vite@latest` template `react-ts` |
-| Routing | React Router | `/`, `/p/:slug`, `/c/:slug`, `/join`, `/signin`, `/members`, `/board`, `/board/:id`, `/me`, `/admin` |
+| Routing | React Router | `/`, `/:slug` (short person/company links; `/p/:slug`, `/c/:slug`, `?s=` redirect), `/people` (whole-network map), `/join`, `/signin`, `/members`, `/board`, `/board/:id`, `/me`, `/admin` |
 | Server state | TanStack Query | Caching around Firestore reads |
-| Graph rendering | **d3-force** for layout + **Canvas** for drawing (via a small custom React component) | Full control over hulls, link styles, hover. Canvas stays smooth at 1,000+ nodes. Hulls via `d3.polygonHull` padded and smoothed with a Catmull-Rom curve. |
+| Front page (family tree, timeline) | Plain React + HTML cards, with one SVG layer for the connecting curves | Accessible by default (real buttons, focus order, screen-reader text); no physics, so it is stable and fast |
+| People map (`/people`) | **d3-force** for layout + **Canvas** for drawing (via a small custom React component) | Full control over hulls, link styles, hover. Canvas stays smooth at 1,000+ nodes. Hulls via `d3.polygonHull` padded and smoothed with a Catmull-Rom curve. |
 | Graph data | **graphology** | Graph model, shortest path ("how are we connected"), neighbor lookups |
 | UI | Tailwind CSS + Radix UI primitives | Light, accessible, no heavy component kit |
 | Forms | React Hook Form + Zod | Same Zod schemas validate in Functions |
 | Images | Browser-side crop/resize to 400×400 WebP before upload | |
 | Tests | Vitest + React Testing Library; Playwright for a few end-to-end flows | Run against the Firebase Emulator Suite |
 
-### 2.1 Layout: placing people so company bubbles stay clean
+### 2.1 Layout of the people map (`/people`): placing people so company bubbles stay clean
 
 This is a known hard problem: drawing overlapping sets on top of a network (an "Euler
 diagram" or "set visualization" over a graph). Finding the *optimal* placement is NP-hard
@@ -144,14 +145,15 @@ companies/{companyId}             PUBLIC read
   slug, name, formerNames: [string], logoUrl, tagline, about (Markdown), story,
   links: { website?, linkedin?, wikipedia?, crunchbase?, x?, github?, press?,
            custom: [{ label, url }] },
-  foundedYear, hqCity, sectors: [string], headcountRange?,
+  type: "company" | "institution", isWaterlooArea: bool,
+  foundedYear, endYear?, hqCity, sectors: [string], headcountRange?,
   status: "active" | "acquired" | "ipo" | "closed", exitYear?, acquirerCompanyId?,
   createdBy, updatedBy, updatedAt
 companies/{companyId}/history/{editId}   FOUNDERS of the company + ADMIN read; Functions write
   editorId, at, changes (field → before/after)
 
 roles/{roleId}                    PUBLIC read (confirmed only, via graph snapshot)
-  personId, companyId, kind: "founder" | "employee",
+  personId, companyId, kind: "founder" | "employee" | "education",
   title?, startYear?, endYear?, addedBy, confirmed: bool, disputed: bool,
   confirmedBy?, confirmRequestedAt?   (Network members' jobs start unconfirmed)
 
@@ -208,6 +210,20 @@ Members load the same snapshot plus a members-only overlay (unconfirmed links).
 The snapshot also carries each person's precomputed connection stats (connections,
 co-founders, hired, companies founded, "roots of" descendant count), so the browser never
 has to walk the whole graph to show them.
+
+It also carries the company lineage the front page needs (PRODUCT_SPEC §4.1), so the
+browser never recomputes it:
+
+- `lineage[]`: `{ from, to, via: [personId], direct: bool }`, one entry per company a
+  founder of `to` worked at before founding it (`direct` = that founder's last stop).
+  Institutions (`type: "institution"`) and placeholder employers ("Self employed") are
+  excluded. Confirmed roles only.
+- `primaryParent[companyId]`: chosen from the `direct` entries (most founders; ties go to
+  the most recent), used for kinship (sibling / cousin with degree and "removed").
+- `activeYears[companyId]`: founded year to end year, falling back to the span of its
+  people's role dates when those are missing.
+- `connectors[companyId]`: Waterloo institutions its people passed through, with counts.
+- `featured`: today's featured company (rotates daily; admin can pin).
 
 ## 4. Backend (Cloud Functions, Node 22, TypeScript)
 
