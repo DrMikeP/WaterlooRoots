@@ -5,7 +5,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { AdminError, isAllowedAdmin, listPeople, overview, parsePdfs, previewImport, publish, saveImport, setPeopleHidden } from '../src/admin/handlers.js'
+import { AdminError, deleteEvent, isAllowedAdmin, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, saveEvent, saveImport, setPeopleHidden } from '../src/admin/handlers.js'
 import { parseLinkedInProfile } from '../src/importer/linkedinPdf.js'
 import { profile, toPdf } from '../test/fixtures.js'
 
@@ -113,5 +113,20 @@ describe('showing and hiding people', () => {
   })
   it('refuses an empty or huge selection', async () => {
     await expect(setPeopleHidden(db, [], true)).rejects.toBeInstanceOf(AdminError)
+  })
+})
+
+describe('editing company events', () => {
+  it('adds, lists and removes a confirmed acquisition, and rejects bad input', async () => {
+    await db.doc('companies/maple').set({ name: 'Maple Robotics' })
+    await db.doc('companies/oak').set({ name: 'Oak Systems' })
+    await saveEvent(db, { kind: 'acquisition', companyId: 'maple', intoCompanyId: 'oak', year: 2016 }, 'boss@example.com')
+    const { events } = await listCompanies(db)
+    expect(events).toMatchObject([{ companyName: 'Maple Robotics', intoCompanyName: 'Oak Systems', confirmed: true, confirmedBy: 'boss@example.com', source: 'manual' }])
+    await expect(saveEvent(db, { kind: 'acquisition', companyId: 'maple', year: 2016 }, 'x')).rejects.toBeInstanceOf(AdminError)
+    await expect(saveEvent(db, { kind: 'acquisition', companyId: 'nope', intoName: 'Y', year: 2016 }, 'x')).rejects.toBeInstanceOf(AdminError)
+    await expect(saveEvent(db, { kind: 'acquisition', companyId: 'maple', intoCompanyId: 'maple', year: 2016 }, 'x')).rejects.toBeInstanceOf(AdminError)
+    await deleteEvent(db, events[0].id)
+    expect((await listCompanies(db)).events).toEqual([])
   })
 })

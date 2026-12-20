@@ -2,7 +2,7 @@ import '../config.js'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
-import { AdminError, isAllowedAdmin, listPeople, overview, parsePdfs, previewImport, publish, saveImport, setPeopleHidden } from './handlers.js'
+import { AdminError, deleteEvent, isAllowedAdmin, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
 
 /** Runs an admin operation; the caller must hold the `admin` claim (set by claimAdmin). */
 function admin<T, R>(fn: (data: T, email: string) => Promise<R> | R, opts: { memory?: '256MiB' | '512MiB' | '1GiB'; timeoutSeconds?: number } = {}) {
@@ -36,3 +36,6 @@ export const adminPreviewImport = admin((d: unknown) => previewImport(d))
 export const adminSaveImport = admin((d: unknown, email) => saveImport(getFirestore(), d, email), { timeoutSeconds: 120 })
 export const adminSetHidden = admin((d: { ids: string[]; hidden: boolean }) => setPeopleHidden(getFirestore(), d.ids, d.hidden === true))
 export const adminPublish = admin(() => publish(getFirestore()))
+export const adminListCompanies = admin(() => listCompanies(getFirestore()))
+export const adminSaveEvent = admin((d: unknown, email) => saveEvent(getFirestore(), d, email))
+export const adminDeleteEvent = admin((d: { id: string }) => deleteEvent(getFirestore(), d.id))

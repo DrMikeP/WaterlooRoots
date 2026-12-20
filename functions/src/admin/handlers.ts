@@ -11,6 +11,7 @@ import { z } from 'zod'
 import { buildGraph, type EventInput, type FounderConfirmation } from '../importer/buildGraph.js'
 import { extractPdfText } from '../importer/extractPdfText.js'
 import { parseLinkedInProfile, type ParsedProfile } from '../importer/linkedinPdf.js'
+import { CompanyEvent, eventId } from '../model/schema.js'
 import { graphToRecords } from '../model/records.js'
 import { publishGraph, saveRecords } from '../model/store.js'
 
@@ -185,4 +186,37 @@ export async function setPeopleHidden(db: Firestore, ids: string[], hidden: bool
 /** Rebuilds the public snapshot. Hidden people are never included. */
 export async function publish(db: Firestore) {
   return publishGraph(db)
+}
+
+export async function listCompanies(db: Firestore) {
+  const [companies, events] = await Promise.all([db.collection('companies').orderBy('name').get(), db.collection('companyEvents').get()])
+  const names = new Map(companies.docs.map((d) => [d.id, d.get('name') as string]))
+  return {
+    companies: companies.docs.map((d) => ({ id: d.id, name: d.get('name') as string })),
+    events: events.docs.map((d) => {
+      const e = CompanyEvent.parse(d.data())
+      return { id: d.id, ...e, companyName: names.get(e.companyId) ?? e.companyId, intoCompanyName: e.intoCompanyId ? (names.get(e.intoCompanyId) ?? e.intoCompanyId) : (e.intoName ?? '') }
+    }),
+  }
+}
+
+/** Adds or edits a confirmed event (acquisition, rename or merger). Applies to the public map after publishing. */
+export async function saveEvent(db: Firestore, input: unknown, by: string) {
+  const parsed = CompanyEvent.pick({ kind: true, companyId: true, intoCompanyId: true, intoName: true, newName: true, year: true, evidence: true }).safeParse(input)
+  if (!parsed.success) throw new AdminError('invalid-argument', 'That event is not valid')
+  const e = parsed.data
+  if (e.kind !== 'rename' && !e.intoCompanyId && !e.intoName) throw new AdminError('invalid-argument', 'Say who acquired or merged with the company')
+  if (e.kind === 'rename' && !e.newName) throw new AdminError('invalid-argument', 'Give the new name')
+  if (!(await db.doc(`companies/${e.companyId}`).get()).exists) throw new AdminError('invalid-argument', 'Unknown company')
+  if (e.intoCompanyId === e.companyId) throw new AdminError('invalid-argument', 'A company cannot acquire itself')
+  const id = eventId(e.kind, e.companyId, e.year)
+  const record = CompanyEvent.parse({ ...e, source: 'manual', confirmed: true, confirmedBy: by })
+  await db.doc(`companyEvents/${id}`).set(record)
+  return { id }
+}
+
+export async function deleteEvent(db: Firestore, id: string) {
+  if (typeof id !== 'string' || !id) throw new AdminError('invalid-argument', 'Missing event')
+  await db.doc(`companyEvents/${id}`).delete()
+  return { deleted: id }
 }

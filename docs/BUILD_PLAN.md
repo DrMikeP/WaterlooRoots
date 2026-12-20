@@ -77,7 +77,7 @@ filters now apply to the separate `/people` page.
       employers excluded
 - [x] Importer: read the **Education** section of LinkedIn PDFs as `education` roles, so
       universities show as community connectors
-- [x] Acquisitions and renames (editable list on the company profile still to do): `companyEvents` collection; importer suggestions (same jump
+- [x] Acquisitions and renames (editable on the admin Companies tab): `companyEvents` collection; importer suggestions (same jump
       by 2+ people with no gap into an existing company; "acquired by" wording); founder/admin
       review and an editable list on the company profile (pre-filled from public sources);
       fold acquisition-era roles into the original company before computing lineage; Exit
