@@ -1,10 +1,8 @@
+import './config.js'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { setGlobalOptions } from 'firebase-functions/v2'
 import { onRequest } from 'firebase-functions/v2/https'
 
-// Keep compute next to Firestore in Toronto, and cap scale so a traffic spike can't run up costs.
-setGlobalOptions({ region: 'northamerica-northeast2', maxInstances: 5 })
 initializeApp()
 
 /** Liveness check used to verify deploys: GET /api/health */
