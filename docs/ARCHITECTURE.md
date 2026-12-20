@@ -385,3 +385,10 @@ Member accounts: after claiming, `claimLink` (callable, signed in with a verifie
 account to the profile within 7 days: custom claims `personId` and `tier` (`founder` if the person's
 status is founder, else `network`), email stored in `people_private/{personId}`, `linkedUid` on the
 invite. `meDraft` and `meSubmit` use the `personId` claim, so a member can only edit their own profile.
+
+Team tagging: `teamTag` (confirmed founders only) creates unclaimed people with a confirmed role
+(`addedBy: founder:<id>`) and a `via: founder` claim invite. With an email it writes
+`outbox/{id}` (`kind: claim-referral`, `state: queued`) and `referralLog/{sha256(email)}`, which
+guarantees one referral per address ever; `founderQuota/{personId}` caps 20 emails a day. A sender
+function (Resend) will send queued outbox docs and mark them `sent`. Members already on the site get
+`notices/{personId}--{companyId}` instead, answered on `/me`. All of these collections are deny-all to clients.

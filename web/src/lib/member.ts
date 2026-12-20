@@ -75,3 +75,33 @@ export function useMember() {
 
   return { state, message, signOut: () => signOut(auth) }
 }
+
+export interface TagPerson {
+  name: string
+  email?: string
+  title?: string
+  startYear?: number
+  endYear?: number
+  current?: boolean
+}
+export interface TagResult {
+  name: string
+  personId: string
+  outcome: 'link' | 'email-queued' | 'notified' | 'already-tagged'
+  link?: string
+}
+export interface Notice {
+  id: string
+  kind: string
+  companyName: string
+  byName: string
+}
+
+export const teamApi = {
+  companies: () => call<void, { id: string; name: string }[]>('teamCompanies')().then((r) => r.data),
+  tag: (companyId: string, people: TagPerson[]) => call<{ companyId: string; people: TagPerson[] }, TagResult[]>('teamTag')({ companyId, people }).then((r) => r.data),
+  tagged: (companyId: string) => call<{ companyId: string }, { personId: string; name: string; claimed: boolean }[]>('teamTagged')({ companyId }).then((r) => r.data),
+  newLink: (personId: string) => call<{ personId: string }, { link: string }>('teamNewLink')({ personId }).then((r) => r.data),
+  notices: () => call<void, Notice[]>('meNotices')().then((r) => r.data),
+  answer: (id: string, accept: boolean) => call<{ id: string; accept: boolean }, { ok: boolean }>('meAnswerNotice')({ id, accept }).then((r) => r.data),
+}
