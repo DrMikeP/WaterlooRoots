@@ -62,6 +62,12 @@ Throughout this doc, "member" with no qualifier means **founder member**.
   not only at their last job. Each company also has one **primary parent line**: the
   Waterloo-area company most of its founders worked at *last* before founding it (ties go
   to the most recent), which drives the kinship words (§4.1). The other roots are listed as "also has roots in".
+- **Acquisition or rename.** When a company is acquired (PixStream by Cisco; Aeryon Labs by
+  FLIR, later renamed Teledyne FLIR) or renamed, the people who stayed did not change jobs.
+  Their roles under the new owner fold back into the original company as one continuous
+  tenure ("Stayed at PixStream after Cisco acquired it"). The acquirer is never a root or
+  branch through those people, and the original company stays on the map, active for as long
+  as people stayed. A company is still a root of anything its people founded after the deal.
 - **Institution (community connector).** Universities, colleges, accelerators and community
   organisations (University of Waterloo, Laurier, Communitech, Conestoga...) are never roots
   or branches. They show as connectors: who passed through them and which companies they link.
@@ -150,6 +156,32 @@ screen; the exact degree is in the hover text for those who enjoy it.
 - With nothing picked: a year slider lists every company active that year
   ("14 companies active in 2010").
 - Institutions are not shown.
+
+**Acquisitions and renames on screen**
+
+- Company card and focus card: an "Exit" badge, e.g. "Exit: acquired by FLIR Systems (2019),
+  renamed Teledyne FLIR (2021)". Exits are something founders are proud of, so the badge
+  is prominent.
+- An acquirer's card lists "Acquired: <company> (year)" with links.
+- Timeline: the bar keeps going after the deal, with a thin marker at each acquisition or
+  rename year, labelled with the new owner.
+- Person card: one entry for the whole tenure ("Stayed at Aeryon Labs after FLIR acquired
+  it"), not separate jobs.
+- Renames are one company with `formerNames`; the card shows the best-known name and
+  "formerly …" or "now …".
+
+**How acquisitions are found** (the importer suggests, a person confirms once)
+
+1. **The same jump by several people at once:** two or more people end their role at A and
+   start at B within a year of each other, with no gap, and B already existed (they did not
+   found it). This is a spin-out if they became B's founders, so that case is excluded.
+2. **Wording on the profile:** company names or titles such as "PixStream (later acquired
+   by Cisco)" or "CEO - company acquired by Geotab".
+3. **A curated list:** founders and admins can add or edit acquisitions on the company
+   profile, pre-filled from public sources (Wikipedia, Crunchbase) where available.
+
+Suggestions from 1 and 2 go to an admin or a founder of the acquired company, who confirms
+the acquirer and year once. Until then nothing changes on the public map.
 
 **Cards**
 
@@ -469,7 +501,7 @@ side panel when a company is clicked on the map).
 |---|---|
 | Identity | Name, former names, logo, one-line description, longer "about" (Markdown) |
 | Links | Website, LinkedIn company page, Wikipedia page, Crunchbase, X/Twitter, GitHub, press kit, plus up to 5 custom labeled links. Each shows with its icon; URLs are validated and normalized |
-| Facts | Type (company or institution), founded year, end year (closed or acquired; blank = active), HQ city (default Waterloo Region) and a Waterloo-area flag, sectors, status (active / acquired / IPO / closed), exit year, acquirer (link to another company on the map if it's there), peak headcount range. The timeline and kinship need founded and end years, so the importer and profile editing nudge for them |
+| Facts | Type (company or institution), acquisitions and renames (acquirer, year; editable list, §4.1), founded year, end year (closed or acquired; blank = active), HQ city (default Waterloo Region) and a Waterloo-area flag, sectors, status (active / acquired / IPO / closed), exit year, acquirer (link to another company on the map if it's there), peak headcount range. The timeline and kinship need founded and end years, so the importer and profile editing nudge for them |
 | Story | "How it started": a short origin story written by its founders |
 | People (derived) | Founders, alumni on the map, who hired whom there, and spin-outs (companies its alumni founded), with company stats (§4.1) |
 

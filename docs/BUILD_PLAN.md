@@ -77,6 +77,11 @@ filters now apply to the separate `/people` page.
       employers excluded
 - [x] Importer: read the **Education** section of LinkedIn PDFs as `education` roles, so
       universities show as community connectors
+- [ ] Acquisitions and renames: `companyEvents` collection; importer suggestions (same jump
+      by 2+ people with no gap into an existing company; "acquired by" wording); founder/admin
+      review and an editable list on the company profile (pre-filled from public sources);
+      fold acquisition-era roles into the original company before computing lineage; Exit
+      badges, acquirer lists, timeline markers, single-tenure person entries
 - [ ] Company `type` (company / institution), `isWaterlooArea`, `endYear`; admin screen to
       set them, with a starter list of known Waterloo institutions
 - [x] Snapshot: `lineage`, `primaryParent`, `activeYears`, `connectors`, `featured`

@@ -160,6 +160,11 @@ roles/{roleId}                    PUBLIC read (confirmed only, via graph snapsho
 hires/{hireId}                    PUBLIC read (confirmed only, via graph snapshot)
   hirerId, hireeId, companyId, year?, addedBy, confirmed, disputed
 
+companyEvents/{eventId}           PUBLIC read once confirmed; founders of the company + ADMIN write
+  kind: "acquisition" | "rename" | "merger", companyId (acquired or renamed),
+  intoCompanyId?, newName?, year, source: "importer-pattern" | "importer-wording" |
+  "public-source" | "manual", evidence?, confirmed: bool, confirmedBy?
+
 joinRequests/{requestId}          ADMIN read; created only by a Function
   name, linkedinUrl, email, voucherPersonId, note,
   state: "pending" | "vouched" | "approved" | "rejected" | "expired",
@@ -223,6 +228,11 @@ browser never recomputes it:
   Used for kinship (sibling / cousin with degree and "removed").
 - `activeYears[companyId]`: founded year to end year, falling back to the span of its
   people's role dates when those are missing.
+- Acquisition folding (before lineage): a person's role at an acquirer that starts within
+  a year of a confirmed acquisition, right after their role at the acquired company ended,
+  is treated as the same tenure at the acquired company (`afterAcquisition` noted for the
+  person card). Applied repeatedly so chains (Aeryon → FLIR → Teledyne FLIR) fold fully.
+- `events[companyId]`: confirmed acquisitions and renames for badges and timeline markers.
 - `connectors[companyId]`: Waterloo institutions its people passed through, with counts.
 - `featured`: today's featured company (rotates daily; admin can pin).
 
