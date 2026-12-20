@@ -83,9 +83,9 @@ filters now apply to the separate `/people` page.
 - [x] Hide unconfirmed links from the public snapshot (members-only overlay)
 - [x] Family tree view: Roots / focus / Branches columns, faces on links, outside employers
       as grey tags, "+N more", narration line, breadcrumb, slide transitions
-- [ ] "Around the same time" strip; kinship (Family, Sibling, Cousin with degree on hover,
+- [x] "Around the same time" strip; kinship (Family, Sibling, Cousin with degree on hover,
       Friend, Same time)
-- [ ] Timeline view: grouped Gantt for a picked company; year slider listing all active
+- [x] Timeline view: grouped Gantt for a picked company; year slider listing all active
       companies
 - [x] List view (text version of every view)
 - [ ] Person card, compact company card, community connector view; every name opens in

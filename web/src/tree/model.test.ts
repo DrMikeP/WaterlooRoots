@@ -73,3 +73,12 @@ describe('TreeModel', () => {
     expect(c[0].people.length).toBeGreaterThanOrEqual(c[c.length - 1].people.length)
   })
 })
+
+describe('activeIn', () => {
+  it('lists companies active in a year, including still-active ones', () => {
+    const ids = t.activeIn(2010)
+    expect(ids).toContain('kestrel-robotics')
+    expect(ids).not.toContain('quill-payments') // founded 2016
+    expect(t.activeIn(2024)).toContain('quill-payments')
+  })
+})
