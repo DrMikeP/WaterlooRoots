@@ -74,6 +74,18 @@ Throughout this doc, "member" with no qualifier means **founder member**.
   tenure ("Stayed at PixStream after Cisco acquired it"). The acquirer is never a root or
   branch through those people, and the original company stays on the map, active for as long
   as people stayed. A company is still a root of anything its people founded after the deal.
+- **Waterloo connection.** A company belongs on the map when it is in Waterloo Region, or
+  when one of its founders studied or worked here first. For example, Wattpad is a Toronto
+  company, but co-founder Ivan Yuen is a UW engineering grad. The `isWaterlooArea` flag
+  (§4.5c) is set by an admin; this rule only suggests it.
+- **Capital (the rain).** Venture funds, angel networks, public capital programs (MaRS IAF,
+  Communitech's capital programs) and founder collectives. Like institutions, they are never
+  roots or branches: Garage Capital is not a branch of Vidyard, it is where Vidyard's
+  founders give back. A role at a capital organization, or a capital-titled role at a
+  connector ("Director, Start & Scale Capital" at Communitech), counts as **investing**.
+- **Investment.** "Fund F (or angel A) backed company C", with an optional year. No amounts,
+  rounds or valuations, ever. A founder of C confirms it. Angel investments are opt-in only
+  (§4.1d).
 - **Institution (community connector).** Universities, colleges, accelerators and community
   organisations (University of Waterloo, Laurier, Communitech, Conestoga...) are never roots
   or branches. They show as connectors: who passed through them and which companies they link.
@@ -439,6 +451,65 @@ LinkedIn PDFs don't contain them. So members get two short prompts:
 Both prompts can be answered later from `/me` and from the person's own people view
 ("Help complete your view"), and they never block anything.
 
+### 4.1d Investors and funds: the rain
+
+Decided 2026-12-20. Many investors are founders who sold a company and now back the next
+ones. On the map they are the rain that lets the forest grow. The words *rain*, *Rain from*
+and *Falls on* are used in the interface, with a drop and cloud icon. Blue is the colour of
+capital and is used for nothing else.
+
+**Which capital appears.** Waterloo funds, angel networks and programs always appear.
+**Outside capital** (Felicis, HarbourVest, Toronto funds) appears only when it backs a
+Waterloo-connected company (§3) *and* has someone from the Waterloo network as a partner.
+It is labelled with its city, like outside employers.
+
+**On the family tree**
+
+- **Rain band:** a light blue band above the focus card, titled "Rain: who backed X".
+  Confirmed backers are solid chips with the year. Members also see dashed chips for
+  investors who sit on the board or advise the company (for example, "Randall Howard ·
+  board"). The hover text names the funds they invest through and asks a founder which one
+  backed the company. A board seat is never shown publicly as an investment.
+- **Exits start the cycle:** a company with an exit shows "After the exit, N people went on
+  to invest" under its Exit badge, linking to their funds.
+- **"Its people now invest through":** drop chips on the company card (Vidyard → Garage
+  Capital · 2).
+
+**Fund page** (`/<fund-slug>`), using the same grammar as a company:
+
+| Column | Shows |
+|---|---|
+| **Rain from ↑** | The Waterloo companies its people built (solid) or worked at |
+| **Fund (centre)** | Type, city, partners as faces, "Who backed you?" call to action, links and logo from Goose enrichment (§4.9) |
+| **Falls on ↓** | Confirmed investments; members also see dashed board-seat suggestions |
+
+**Investors view.** It is a fifth tab, *Investors*, with a cloud icon.
+
+- **The water cycle:** four counts (Build, Exit, Connect, Invest) with an arrow back to
+  Build, plus a sentence such as "16 of the 17 investors here built companies first."
+- **Funds and angel networks:** cards grouped by type. Each card shows city, faces and "Rain
+  from Vidyard, BufferBox…".
+- **Career seasons:** one row per person and three thin lanes over the years: amber for
+  building, green for connecting, blue for investing.
+
+**Person card.** It gets the same three-lane season strip and "Invests through" chips.
+
+**Collecting investments.** LinkedIn shows who works at a fund, not what it backed, so:
+
+1. **Founders, once:** a "Who backed you?" picker on the company page, listing funds on the
+   map and allowing new ones. This is the main source.
+2. **Fund partners:** a partner pastes or confirms the fund's public portfolio. Each entry
+   becomes a suggestion for that company's founders to confirm.
+3. **Goose:** Goose suggests investments from the fund's portfolio page, Crunchbase and news,
+   as part of company enrichment (§4.9).
+4. **The importer:** it flags capital roles from titles (General Partner, Managing Partner,
+   Venture Partner, Principal, Investment Director, Angel, or "Capital", "Ventures" or "Fund"
+   in the employer's name). It also suggests the capital type for an admin to confirm.
+5. **Board and advisor seats:** members-only suggestions, never investments.
+
+**Angels are opt-in.** A personal angel investment is stored only when the angel turns it on
+and a founder confirms it. Until then nothing about it is shown to anyone, including members.
+
 ### 4.2 Invitation requests
 
 A public form at `/join`:
@@ -565,7 +636,7 @@ side panel when a company is clicked on the map).
 |---|---|
 | Identity | Name, former names, logo, one-line description, longer "about" (Markdown) |
 | Links | Website, LinkedIn company page, Wikipedia page, Crunchbase, X/Twitter, GitHub, press kit, plus up to 5 custom labeled links. Each shows with its icon; URLs are validated and normalized |
-| Facts | Type (company or institution), acquisitions and renames (acquirer, year; editable list, §4.1), founded year, end year (closed or acquired; blank = active), HQ city (default Waterloo Region) and a Waterloo-area flag, sectors, status (active / acquired / IPO / closed), exit year, acquirer (link to another company on the map if it's there), peak headcount range. The timeline and kinship need founded and end years, so the importer and profile editing nudge for them |
+| Facts | Type (company, institution, fund, angel network, capital program or collective), acquisitions and renames (acquirer, year; editable list, §4.1), founded year, end year (closed or acquired; blank = active), HQ city (default Waterloo Region) and a Waterloo-area flag, sectors, status (active / acquired / IPO / closed), exit year, acquirer (link to another company on the map if it's there), peak headcount range. The timeline and kinship need founded and end years, so the importer and profile editing nudge for them |
 | Story | "How it started": a short origin story written by its founders |
 | People (derived) | Founders, alumni on the map, who hired whom there, and spin-outs (companies its alumni founded), with company stats (§4.1) |
 
@@ -738,6 +809,8 @@ two members adding "Marc Morin" with the same URL become one node.
 - Unclaimed profiles are of people who have not consented. Default: show them publicly as
   **name + LinkedIn link + initials avatar only**, and give anyone a "This is me, remove /
   claim" link. (See Q2.)
+- Investments never show amounts, rounds or valuations. Personal angel investments are
+  stored and shown only when the angel opts in and a founder confirms (§4.1d).
 - A member can hide themselves from the public graph (they still appear to members).
 - Account deletion removes the profile; links they appear in are kept but anonymized to
   "A Waterloo founder" unless the other party is also gone.

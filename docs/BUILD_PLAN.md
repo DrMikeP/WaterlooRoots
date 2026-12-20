@@ -151,6 +151,26 @@ there are real hire and team links to show.
 - [ ] Narration sentence, list-view text version, phone layout, members-only dashed suggestions
 - [ ] Snapshot adds confirmed `collaborations`; tests for overlap, generations and path
 
+## Phase 4b: Investors and funds, the rain (decided 2026-12-20; PRODUCT_SPEC §4.1d)
+
+Starts after the people view.
+
+- [ ] Company types `fund`, `angel-network`, `capital-program` and `collective`; the importer
+      flags capital roles from titles and suggests types; admin confirms. Lineage skips capital
+- [ ] `investments` collection and rules tests: no amounts; angel entries need opt-in and a
+      founder's confirmation; suggestions are members-only
+- [ ] "Who backed you?" picker on the company page; partner portfolio paste with suggestions
+      to founders; Goose investment suggestions (with Phase 8 enrichment)
+- [ ] Snapshot: `capital`, `givesBack` and `seasons`; outside-capital rule (backs a
+      Waterloo-connected company and has a network partner)
+- [ ] Rain band on the company card; "Its people now invest through"; "After the exit, N
+      people went on to invest"
+- [ ] Fund page (Rain from ↑ | fund | Falls on ↓) at `/<fund-slug>`
+- [ ] Investors tab: water cycle, fund cards by type, career seasons; season strip and
+      "Invests through" on the person card; list-view text version; phone layout
+- [ ] Waterloo-connection suggestion for `isWaterlooArea` (a founder studied or worked in
+      Waterloo first)
+
 ## Phase 5: Invitations
 
 - [ ] Email provider set up (Resend) with key in Secret Manager **(DrMike creates account/key)**
