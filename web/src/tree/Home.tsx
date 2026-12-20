@@ -5,9 +5,10 @@ import Around from './Around'
 import FamilyTree from './FamilyTree'
 import Header from './Header'
 import ListView from './ListView'
+import Timeline from './Timeline'
 import { TreeModel } from './model'
 
-type View = 'tree' | 'list'
+type View = 'tree' | 'timeline' | 'list'
 
 export default function Home({ data }: { data: GraphData }) {
   const t = useMemo(() => new TreeModel(data), [data])
@@ -22,12 +23,14 @@ export default function Home({ data }: { data: GraphData }) {
     localStorage.setItem('theme', theme)
   }, [theme])
 
-  const view: View = route.params.get('v') === 'list' ? 'list' : 'tree'
+  const v = route.params.get('v')
+  const view: View = v === 'list' ? 'list' : v === 'timeline' ? 'timeline' : 'tree'
+  const year = Number(route.params.get('year')) || undefined
   const requested = route.params.get('c') ?? undefined
   const id = requested && t.isLocal(requested) ? requested : t.featured()
   const isFeatured = !requested || !t.isLocal(requested)
 
-  const url = (company: string, v: View = view) => `/?c=${company}${v === 'list' ? '&v=list' : ''}`
+  const url = (company: string, v: View = view, y?: number) => `/?c=${company}${v === 'tree' ? '' : `&v=${v}`}${y ? `&year=${y}` : ''}`
   const open = (company: string, d: -1 | 1 = 1) => {
     setDir(prefersReducedMotion() ? 0 : d)
     if (id) setTrail((x) => [...x.filter((c) => c !== id), id].slice(-4))
@@ -80,17 +83,29 @@ export default function Home({ data }: { data: GraphData }) {
           )}
         </nav>
         <div className="views" role="tablist" aria-label="View">
-          {(['tree', 'list'] as const).map((v) => (
+          {(['tree', 'timeline', 'list'] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => go(url(id, v))}>
-              {v === 'tree' ? 'Family tree' : 'List'}
+              {v === 'tree' ? 'Family tree' : v === 'timeline' ? 'Timeline' : 'List'}
             </button>
           ))}
         </div>
         {view === 'tree' ? (
           <>
             <FamilyTree t={t} id={id} dir={dir} highlightPerson={person} onCompany={open} onPerson={openPerson} />
-            <Around t={t} id={id} onCompany={open} />
+            <Around t={t} id={id} onCompany={open} onTimeline={() => go(url(id, 'timeline'))} />
           </>
+        ) : view === 'timeline' ? (
+          <Timeline
+            t={t}
+            id={id}
+            year={year}
+            onCompany={(c) => {
+              setPerson(undefined)
+              go(url(c, 'timeline'))
+            }}
+            onYear={(y) => go(url(id, 'timeline', y))}
+            onFamilyTree={(c) => go(url(c, 'tree'))}
+          />
         ) : (
           <ListView t={t} id={id} onCompany={open} />
         )}
