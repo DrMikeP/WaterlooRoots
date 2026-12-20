@@ -1,0 +1,19 @@
+.claim { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; line-height: 1.45; }
+.claim h1 { margin: 0.2rem 0 0.6rem; }
+.claim h2 { font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
+.claim-roles { list-style: none; padding: 0; margin: 0; }
+.claim-roles li { border-bottom: 1px solid #e5decd; padding: 0.6rem 0; }
+.claim-role { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.claim-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+.claim-edit { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin: 0.6rem 0; }
+.claim-edit label, .claim-field { display: grid; gap: 0.2rem; font-size: 0.85rem; }
+.claim-edit label.inline { display: flex; align-items: center; gap: 0.3rem; }
+.claim input, .claim select { font: inherit; padding: 0.4rem 0.5rem; min-height: 40px; box-sizing: border-box; }
+.claim-edit input[inputmode] { width: 5rem; }
+.claim-field { margin: 0.6rem 0; }
+.claim-field input { width: 100%; }
+.claim .pill { border: 1px solid #cfc7b2; background: #fff; border-radius: 999px; padding: 0.35rem 0.9rem; font: inherit; font-size: 0.85rem; cursor: pointer; min-height: 36px; }
+.claim .cta { display: inline-block; border: 0; background: #2f6b3a; color: #fff; border-radius: 999px; padding: 0.7rem 1.4rem; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+.claim .cta:disabled { opacity: 0.6; }
+.claim .tag { font-size: 0.7rem; background: #fef3c7; color: #92400e; border-radius: 4px; padding: 0 0.35rem; margin-left: 0.3rem; }
+.claim .link { background: none; border: 0; color: #2f6b3a; text-decoration: underline; cursor: pointer; font: inherit; }

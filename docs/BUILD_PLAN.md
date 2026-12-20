@@ -126,10 +126,10 @@ named in non-LinkedIn public sources. Real profiles are not on the live site unt
 - [x] Share preview cards (Open Graph, 1200x630) per company and person: `/share/<slug>` serves
       the preview tags and sends people on to the page; `/og/<slug>.png` draws the card (a small
       family tree). Share button on company and person pages. Site card in `og-default.png`.
-- [ ] Claim links: an admin-imported profile gets a personal claim link; opening it shows a
+- [x] Claim links (admin creates them on the People tab; `/claim/<token>`; token hashed, 30 days, single use; claimed profiles are never overwritten by re-imports): an admin-imported profile gets a personal claim link; opening it shows a
       pre-filled career draft, visible only to that person, to confirm or fix before anything
       is public
-- [ ] Quick-add jobs with company autocomplete for people with no draft
+- [x] Quick-add jobs with company autocomplete (on the claim page; new jobs wait for confirmation). A claimed person with no draft still needs a way in: comes with founder tagging
 - [ ] Founders tag team members; each tagged person gets a personal claim link the founder can
       share, or the founder enters an email and we send **one** CASL referral email in the
       founder's name (no follow-ups). Existing members see an in-site notice and confirm in one tap

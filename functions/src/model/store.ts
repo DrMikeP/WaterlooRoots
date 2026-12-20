@@ -19,10 +19,12 @@ export async function saveRecords(db: Firestore, r: Records): Promise<{ written:
     new Map((ids.length ? await db.getAll(...ids.map((id) => db.doc(`${path}/${id}`))) : []).filter((d) => d.exists).map((d) => [d.id, d.data()!]))
 
   const people = await existing('people', [...r.people.keys()])
+  const claimed = new Set<string>()
   for (const [id, p] of r.people) {
     const prev = people.get(id)
     if (prev && prev.status !== 'unclaimed') {
       skipped.push(`people/${id} (claimed by its owner)`)
+      claimed.add(id)
       continue
     }
     // Re-importing never changes whether an admin has shown or hidden someone.
@@ -37,6 +39,7 @@ export async function saveRecords(db: Firestore, r: Records): Promise<{ written:
     written++
   }
   for (const [id, role] of r.roles) {
+    if (claimed.has(role.personId)) continue // their own edits win
     writer.set(db.doc(`roles/${id}`), Role.parse(role), { merge: true })
     written++
   }

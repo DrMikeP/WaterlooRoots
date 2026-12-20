@@ -370,3 +370,13 @@ long-lived keys stored in GitHub).
 ├─ docs/
 └─ .github/workflows/      ci.yml, deploy.yml
 ```
+
+## Claim links (built 2026-12-20)
+
+`claimInvites/{sha256(token)}`: `personId`, `createdBy`, `via` (admin | founder), `createdAt`,
+`expiresAt` (30 days), `claimedAt`. Only the hash is stored; the token (32 random bytes) appears once,
+in the link. Clients cannot read or write the collection (deny-all). Callables `claimDraft` and
+`claimSubmit` take the token as the credential; `adminCreateClaim` mints one. Submitting applies
+the person's fixes, sets `status: network` and `claimedAt`, and uses the invite up. New jobs are saved
+`confirmed: false`. Importer re-runs skip claimed people and their roles. Nothing becomes public until
+an admin shows the person and publishes.
