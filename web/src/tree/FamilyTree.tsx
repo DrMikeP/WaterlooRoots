@@ -11,9 +11,10 @@ interface Props {
   highlightPerson?: string
   onCompany: (id: string, dir: -1 | 1) => void
   onPerson: (id: string) => void
+  onConnector: (id: string) => void
 }
 
-export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onPerson }: Props) {
+export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onPerson, onConnector }: Props) {
   const roots = t.roots(id)
   const branches = t.branches(id)
   const outside = [...new Set(t.outsideRoots(id).map((l) => l.from))]
@@ -93,9 +94,9 @@ export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onP
               <h3 className="card-sub">Connected through</h3>
               <p className="tags">
                 {connectors.map((c) => (
-                  <span key={c.institutionId} className="tag connector" title={`${c.people.length} people passed through ${t.name(c.institutionId)}`}>
+                  <button key={c.institutionId} type="button" className="tag connector" onClick={() => onConnector(c.institutionId)} title={`${c.people.length} people passed through ${t.name(c.institutionId)}`}>
                     {t.name(c.institutionId)} · {c.people.length}
-                  </span>
+                  </button>
                 ))}
               </p>
             </>

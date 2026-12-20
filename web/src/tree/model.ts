@@ -177,6 +177,37 @@ export class TreeModel {
     return (best(ms.filter((m) => m.kind === 'founder')) ?? best(ms))?.companyId
   }
 
+  /**
+   * Short links share one namespace for companies, institutions and people (PRODUCT_SPEC §4.1).
+   * Companies win a clash, then institutions, then people.
+   */
+  resolve(slug: string): { type: 'company' | 'institution' | 'person'; id: string } | undefined {
+    const s = slug.toLowerCase()
+    const c = this.companies.get(s)
+    if (c && this.isLocal(s)) return { type: 'company', id: s }
+    if (c && c.type === 'institution') return { type: 'institution', id: s }
+    if (this.people.has(s)) return { type: 'person', id: s }
+    return undefined
+  }
+
+  /** What a person did, newest first: founded, worked at, studied at. */
+  career(personId: string) {
+    const jobs = this.companiesOf(personId)
+      .map((m) => ({
+        companyId: m.companyId,
+        kind: m.kind === 'founder' ? ('founded' as const) : this.isInstitution(m.companyId) ? ('worked-at-institution' as const) : ('worked' as const),
+        titles: m.titles,
+        from: m.startYear,
+        to: m.current ? ('now' as const) : m.endYear,
+        cofounders: m.kind === 'founder' ? this.founders(m.companyId).filter((p) => p.id !== personId) : [],
+      }))
+    const studied = this.data.education
+      .filter((e) => e.personId === personId)
+      .map((e) => ({ companyId: e.institutionId, kind: 'studied' as const, titles: e.degree ? [e.degree] : [], from: e.startYear, to: e.endYear, cofounders: [] as GraphPerson[] }))
+    const key = (x: { from?: number; to?: number | 'now' }) => (x.to === 'now' ? 9999 : (x.to ?? x.from ?? 0))
+    return [...jobs, ...studied].sort((a, b) => key(b) - key(a))
+  }
+
   /** Kinds of lookups for the search box. */
   search(q: string, limit = 8): { type: 'company' | 'person'; id: string; label: string }[] {
     const s = q.trim().toLowerCase()

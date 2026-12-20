@@ -25,3 +25,15 @@ export function useRoute(): [Route, (to: string, opts?: { replace?: boolean }) =
 }
 
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export type View = 'tree' | 'timeline' | 'list'
+
+/** Short links: `/aeryon-labs` opens a company, `/jane-doe` opens a person's company with their card. */
+export const shortPath = (slug: string, v: View = 'tree', year?: number) => {
+  const q = new URLSearchParams()
+  if (v !== 'tree') q.set('v', v)
+  if (year) q.set('year', String(year))
+  const s = q.toString()
+  return `/${slug}${s ? `?${s}` : ''}`
+}
+
