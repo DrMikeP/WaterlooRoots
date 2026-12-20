@@ -99,3 +99,19 @@ describe('short links and cards', () => {
     expect(c.some((x) => x.kind === 'studied' && x.companyId === 'lakeshore-university')).toBe(true)
   })
 })
+
+describe('acquisitions', () => {
+  it('shows an exit and the acquirer, and one continuous tenure for people who stayed', () => {
+    expect(t.hasExit('photon-labs')).toBe(true)
+    expect(t.exitText('photon-labs')).toBe('acquired by Globex (2014)')
+    expect(t.acquiredBy('globex')).toEqual([{ companyId: 'photon-labs', year: 2014 }])
+    const stay = t.career('linnea-berg').find((c) => c.companyId === 'photon-labs')!
+    expect(stay).toMatchObject({ from: 2008, to: 2018, afterAcquisition: 'globex' })
+    expect(t.career('linnea-berg').some((c) => c.companyId === 'globex')).toBe(false)
+  })
+  it('keeps the acquired company active as long as its people stayed, and leaves the acquirer out of the tree', () => {
+    expect(t.span('photon-labs')!.to).toBe(2018)
+    expect(t.isLocal('globex')).toBe(false)
+    expect(t.roots('quill-payments').map((l) => l.from)).not.toContain('globex')
+  })
+})

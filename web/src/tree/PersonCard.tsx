@@ -42,6 +42,7 @@ export default function PersonCard({
             <span className="yrs">{c.from ?? '?'}–{c.to ?? '?'}</span>
             <div>
               <b>{verb[c.kind]}</b> {nameBtn(c.companyId)}
+              {c.afterAcquisition && <div className="muted small">Stayed after {t.name(c.afterAcquisition)} acquired it</div>}
               {c.cofounders.length > 0 && (
                 <span className="muted small">
                   {' '}with{' '}

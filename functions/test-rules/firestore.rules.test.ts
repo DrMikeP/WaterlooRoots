@@ -26,6 +26,8 @@ beforeAll(async () => {
     await setDoc(doc(db, 'roles/bo--acme'), { personId: 'bo', companyId: 'acme', confirmed: false })
     await setDoc(doc(db, 'hires/ada--bo--acme'), { hirerId: 'ada', hireeId: 'bo', confirmed: false })
     await setDoc(doc(db, 'publicGraph/current'), { json: '{}' })
+    await setDoc(doc(db, 'companyEvents/e1'), { companyId: 'acme', confirmed: true })
+    await setDoc(doc(db, 'companyEvents/e2'), { companyId: 'acme', confirmed: false })
     await setDoc(doc(db, 'joinRequests/r1'), { email: 'someone@example.com' })
   })
 })
@@ -63,6 +65,15 @@ describe('the public (signed out)', () => {
     await assertFails(getDoc(doc(as.public(), 'joinRequests/r1')))
     await assertFails(setDoc(doc(as.public(), 'people/ada'), { name: 'Defaced' }))
     await assertFails(setDoc(doc(as.public(), 'publicGraph/current'), { json: '{}' }))
+  })
+})
+
+describe('acquisitions and renames', () => {
+  it('the public can read confirmed events only, and nobody writes from the browser', async () => {
+    await assertSucceeds(getDoc(doc(as.public(), 'companyEvents/e1')))
+    await assertFails(getDoc(doc(as.public(), 'companyEvents/e2')))
+    await assertSucceeds(getDoc(doc(as.founder(), 'companyEvents/e2')))
+    await assertFails(setDoc(doc(as.admin(), 'companyEvents/e3'), { confirmed: true }))
   })
 })
 

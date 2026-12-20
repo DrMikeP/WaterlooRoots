@@ -33,6 +33,8 @@ const PEOPLE: [name: string, jobs: Job[], schools: string[]][] = [
   ['Lucia Fernandez', [['Cobalt Health', 'Engineer', 2013, 2018], ['Globex Corporation', 'Staff Engineer', 2018, null]], ['Lakeshore University']],
   ['Marcus Obi', [['Brightwave Systems', 'Engineer', 2002, 2006], ['Initech', 'Manager', 2006, 2012], ['Maple Drones', 'Engineer', 2012, 2019]], ['Grand River College']],
   ['Saoirse Gallagher', [['Northfield Systems', 'Marketing Lead', 2008, 2014], ['Quill Payments', 'Head of Growth', 2016, null]], ['Grand River College']],
+  ['Linnea Berg', [['Photon Labs', 'Software Engineer', 2008, 2014], ['Globex Corporation', 'Senior Engineer', 2014, 2018], ['Quill Payments', 'Engineer', 2018, null]], ['Lakeshore University']],
+  ['Ravi Patel', [['Photon Labs', 'Hardware Engineer', 2009, 2014], ['Globex Corporation', 'Hardware Lead', 2014, 2017]], ['Grand River College']],
   ['Viktor Novak', [['Riverbend Analytics', 'Engineer', 2015, 2019], ['Tamarack AI', 'Engineer', 2019, null]], ['Lakeshore University']],
 ]
 const WATERLOO_AREA_OUTSIDERS = ['Innovation Hub']
@@ -57,7 +59,8 @@ if (!out) {
   console.error('usage: makeSample <out.json>')
   process.exit(2)
 }
-const { graph } = buildGraph(profiles)
+// Photon Labs was acquired by Globex in 2014; the people who stayed did not change jobs.
+const { graph } = buildGraph(profiles, { events: [{ kind: 'acquisition', companyId: 'photon-labs', intoCompanyId: 'globex', year: 2014 }] })
 const records = graphToRecords(graph, 'sample')
 // Fixed date, so the sample file only changes when the data does.
 const snap = buildSnapshot(records, {}, '2026-01-01T00:00:00.000Z')

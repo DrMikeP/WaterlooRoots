@@ -170,3 +170,121 @@ export function deriveGraph(
   }
   return { lineage, primaryParent, activeYears, connectors, ...(featured && { featured }) }
 }
+
+/** A confirmed acquisition, rename or merger (see `CompanyEvent`). */
+export interface FoldEvent {
+  kind: 'acquisition' | 'rename' | 'merger'
+  companyId: string
+  intoCompanyId?: string
+  year: number
+}
+
+export interface FoldMembership {
+  personId: string
+  companyId: string
+  kind: 'founder' | 'employee'
+  titles: string[]
+  startYear?: number
+  endYear?: number
+  current: boolean
+  /** Set when this tenure continued at the acquirer: the acquirer's company id. */
+  afterAcquisition?: string
+}
+
+/**
+ * Acquisition folding (ARCHITECTURE §3), applied before lineage. People who stayed through a
+ * deal did not change jobs: a role at the acquirer that starts within a year of the deal,
+ * right after the same person's role at the acquired company ended, becomes part of that
+ * tenure at the acquired company (kind employee, never founder). Repeated so chains
+ * (Aeryon Labs, FLIR, Teledyne FLIR) fold fully. Pure: returns new memberships.
+ */
+export function foldAcquisitions<M extends FoldMembership>(mems: M[], events: FoldEvent[]): M[] {
+  let out = mems.map((m) => ({ ...m, titles: [...m.titles] }))
+  const deals = events.map((e) => ({ ...e })).filter((e) => (e.kind === 'acquisition' || e.kind === 'merger') && e.intoCompanyId && e.intoCompanyId !== e.companyId)
+  for (let pass = 0; pass < 5; pass++) {
+    let changed = false
+    for (const ev of deals) {
+      for (const m of out.filter((x) => x.companyId === ev.intoCompanyId && x.startYear !== undefined && Math.abs(x.startYear - ev.year) <= 1)) {
+        if (m.kind === 'founder') continue // someone who founded the acquirer did not just stay on
+        const prev = out.find((x) => x.personId === m.personId && x.companyId === ev.companyId && x.endYear !== undefined && Math.abs(x.endYear - m.startYear!) <= 1)
+        if (!prev) continue
+        prev.titles = [...new Set([...prev.titles, ...m.titles])]
+        prev.endYear = m.endYear
+        prev.current = m.current
+        prev.afterAcquisition = ev.intoCompanyId
+        out = out.filter((x) => x !== m)
+        changed = true
+        // The acquirer is now part of the acquired company's tenure, so a later deal for it applies to that tenure.
+        for (const d of deals) if (d !== ev && d.companyId === ev.intoCompanyId) d.companyId = ev.companyId
+      }
+    }
+    if (!changed) break
+  }
+  return out
+}
+
+export interface SuggestedEvent {
+  kind: 'acquisition'
+  companyId: string
+  intoCompanyId?: string
+  intoName?: string
+  year: number
+  source: 'importer-pattern' | 'importer-wording'
+  evidence: string
+}
+
+/**
+ * Acquisitions the importer can only suggest; a person confirms each one.
+ * Pattern: two or more people end at A and start at B within a year of each other with no
+ * gap, and B already existed (they did not found it). Wording: "(acquired by X)" in a
+ * company name or title.
+ */
+export function suggestAcquisitions(
+  mems: FoldMembership[],
+  companies: { id: string; name: string; type: 'company' | 'institution'; placeholder?: boolean }[],
+  roleTexts: { companyId: string; text: string; year?: number }[],
+  known: FoldEvent[] = [],
+): SuggestedEvent[] {
+  const co = new Map(companies.map((c) => [c.id, c]))
+  const ok = (id: string) => co.get(id)?.type === 'company' && !co.get(id)?.placeholder
+  const have = new Set(known.map((e) => `${e.companyId}>${e.intoCompanyId}`))
+  const out: SuggestedEvent[] = []
+  const byPerson = new Map<string, FoldMembership[]>()
+  for (const m of mems) byPerson.set(m.personId, [...(byPerson.get(m.personId) ?? []), m])
+  const firstStart = new Map<string, number>()
+  for (const m of mems) if (m.startYear !== undefined) firstStart.set(m.companyId, Math.min(firstStart.get(m.companyId) ?? Infinity, m.startYear))
+  const jumps = new Map<string, { people: Set<string>; years: number[] }>()
+  for (const ms of byPerson.values()) {
+    for (const a of ms) {
+      if (a.endYear === undefined || !ok(a.companyId)) continue
+      for (const b of ms) {
+        if (b === a || b.kind === 'founder' || !ok(b.companyId) || b.startYear === undefined || a.companyId === b.companyId) continue
+        if (Math.abs(b.startYear - a.endYear) > 1) continue
+        // B must have existed before they arrived
+        const earlier = mems.some((x) => x.companyId === b.companyId && x.personId !== a.personId && x.startYear !== undefined && x.startYear < b.startYear!)
+        if (!earlier && (firstStart.get(b.companyId) ?? Infinity) >= b.startYear) continue
+        const k = `${a.companyId}>${b.companyId}`
+        const j = jumps.get(k) ?? { people: new Set<string>(), years: [] }
+        j.people.add(a.personId)
+        j.years.push(a.endYear)
+        jumps.set(k, j)
+      }
+    }
+  }
+  for (const [k, j] of jumps) {
+    if (j.people.size < 2 || have.has(k)) continue
+    const [companyId, intoCompanyId] = k.split('>')
+    const years = j.years.sort((x, y) => x - y)
+    out.push({ kind: 'acquisition', companyId, intoCompanyId, year: years[Math.floor(years.length / 2)], source: 'importer-pattern', evidence: `${j.people.size} people moved from one to the other within a year` })
+  }
+  for (const r of roleTexts) {
+    const m = r.text.match(/\b(?:later |was |been )?acquired by\s+([A-Z][A-Za-z0-9&.' -]{1,40}?)(?:\s+in\s+((?:19|20)\d{2}))?(?:\)|,|;|\.|$)/)
+    if (!m || !ok(r.companyId)) continue
+    const target = companies.find((c) => c.id !== r.companyId && c.name.toLowerCase() === m[1].trim().toLowerCase())
+    const year = m[2] ? Number(m[2]) : r.year
+    if (year === undefined) continue
+    if (out.some((e) => e.companyId === r.companyId && (e.intoCompanyId === target?.id || !target))) continue
+    out.push({ kind: 'acquisition', companyId: r.companyId, ...(target ? { intoCompanyId: target.id } : { intoName: m[1].trim() }), year, source: 'importer-wording', evidence: r.text.slice(0, 200) })
+  }
+  return out
+}

@@ -8,7 +8,7 @@
  */
 import type { Firestore } from 'firebase-admin/firestore'
 import { z } from 'zod'
-import { buildGraph, type FounderConfirmation } from '../importer/buildGraph.js'
+import { buildGraph, type EventInput, type FounderConfirmation } from '../importer/buildGraph.js'
 import { extractPdfText } from '../importer/extractPdfText.js'
 import { parseLinkedInProfile, type ParsedProfile } from '../importer/linkedinPdf.js'
 import { graphToRecords } from '../model/records.js'
@@ -86,6 +86,20 @@ const Profile = z.object({
 export const ImportInput = z.object({
   profiles: z.array(Profile).min(1).max(200),
   confirmedFounders: z.array(z.object({ person: z.string(), company: z.string() })).max(500).default([]),
+  /** Acquisitions and renames a person has confirmed. */
+  events: z
+    .array(
+      z.object({
+        kind: z.enum(['acquisition', 'rename', 'merger']),
+        companyId: z.string().max(100),
+        intoCompanyId: z.string().max(100).optional(),
+        intoName: z.string().max(120).optional(),
+        newName: z.string().max(120).optional(),
+        year: z.number().int().min(1900).max(2100),
+      }),
+    )
+    .max(200)
+    .default([]),
 })
 export type ImportInput = z.infer<typeof ImportInput>
 
@@ -93,16 +107,22 @@ function build(input: unknown) {
   const parsed = ImportInput.safeParse(input)
   if (!parsed.success) throw new AdminError('invalid-argument', `Bad import data: ${parsed.error.issues[0]?.message}`)
   const profiles = parsed.data.profiles as ParsedProfile[]
-  return buildGraph(profiles, { confirmedFounders: parsed.data.confirmedFounders as FounderConfirmation[] })
+  return buildGraph(profiles, { confirmedFounders: parsed.data.confirmedFounders as FounderConfirmation[], events: parsed.data.events as EventInput[] })
 }
 
 /** What an import would do, for the review screen. Writes nothing. */
 export function previewImport(input: unknown) {
-  const { graph, report } = build(input)
+  const { graph, report, suggestedEvents } = build(input)
   const name = new Map(graph.companies.map((c) => [c.id, c.name]))
   const person = new Map(graph.people.map((p) => [p.id, p.name]))
   return {
     report,
+    /** Acquisitions found in the profiles. They change nothing until a person confirms them. */
+    suggestedEvents: suggestedEvents.map((e) => ({
+      ...e,
+      companyName: name.get(e.companyId) ?? e.companyId,
+      intoCompanyName: e.intoCompanyId ? (name.get(e.intoCompanyId) ?? e.intoCompanyId) : (e.intoName ?? 'unknown'),
+    })),
     counts: {
       people: graph.people.length,
       companies: graph.companies.filter((c) => c.type === 'company').length,

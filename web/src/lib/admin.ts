@@ -95,10 +95,31 @@ export interface ImportPreview {
   counts: { people: number; companies: number; institutions: number; coFounderLinks: number; suggestedHires: number; education: number }
   people: { id: string; name: string; roles: number }[]
   possibleFounders: { personId: string; personName: string; companyId: string; companyName: string }[]
+  suggestedEvents: SuggestedEvent[]
+}
+export interface SuggestedEvent {
+  kind: 'acquisition'
+  companyId: string
+  companyName: string
+  intoCompanyId?: string
+  intoName?: string
+  intoCompanyName: string
+  year: number
+  source: string
+  evidence: string
+}
+export interface EventInput {
+  kind: 'acquisition' | 'rename' | 'merger'
+  companyId: string
+  intoCompanyId?: string
+  intoName?: string
+  newName?: string
+  year: number
 }
 export interface ImportInput {
   profiles: ParsedProfileJson[]
   confirmedFounders: { person: string; company: string }[]
+  events: EventInput[]
 }
 
 export const api = {

@@ -43,6 +43,11 @@ service cloud.firestore {
       allow read: if isFounder();
       allow write: if false;
     }
+    // Acquisitions and renames: public once a person has confirmed them.
+    match /companyEvents/{eventId} {
+      allow read: if resource.data.confirmed == true || isFounder();
+      allow write: if false;
+    }
     match /publicGraph/{doc} {
       allow read: if true;
       allow write: if false;
