@@ -132,6 +132,24 @@ files (not in this repo, since it contains real profile data).
 - [ ] Nudge for start/end years on roles (feeds the time-lapse)
 - [ ] "Open to" tags on profiles
 - [ ] Graph rebuild on change; members see unconfirmed links dashed
+- [ ] "Who hired you at <company>?" prompt on each role (added, imported or claimed), with
+      importer possible-hires offered first; hirer confirms (PRODUCT_SPEC §4.1c)
+- [ ] "Who did you work closely with at <company>?" prompt listing people whose years
+      overlapped; `collaborations` collection + rules tests; one-tap confirm
+- [ ] `promptAnswers` so answered or skipped prompts aren't repeated; "Help complete your
+      view" on `/me`
+
+**People view (added 2026-12-20; PRODUCT_SPEC §4.1c).** Built after the prompts above, so
+there are real hire and team links to show.
+
+- [ ] Route `/people/:slug` and a People tab; person card button "<Name>'s people view"
+- [ ] Three columns: Hired by ← person → Hired (grouped by company), re-centre on any face,
+      breadcrumb and back button
+- [ ] Career lanes: worked-closely faces first, then overlapping colleagues (+N more)
+- [ ] Hiring family generations; "How are we connected?" shortest path (hires, co-founders,
+      worked-closely; colleague overlap only as a last resort)
+- [ ] Narration sentence, list-view text version, phone layout, members-only dashed suggestions
+- [ ] Snapshot adds confirmed `collaborations`; tests for overlap, generations and path
 
 ## Phase 5: Invitations
 

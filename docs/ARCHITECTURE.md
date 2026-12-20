@@ -47,7 +47,7 @@ frontend talks to a thin data layer (`src/data/*`) rather than to Firestore all 
 | Concern | Choice | Notes |
 |---|---|---|
 | Build | Vite + React 19 + TypeScript | `npm create vite@latest` template `react-ts` |
-| Routing | React Router | `/`, `/:slug` (short person/company links; `/p/:slug`, `/c/:slug`, `?s=` redirect), `/people` (whole-network map), `/join`, `/signin`, `/members`, `/board`, `/board/:id`, `/me`, `/admin` |
+| Routing | React Router | `/`, `/:slug` (short person/company links; `/p/:slug`, `/c/:slug`, `?s=` redirect), `/people` (whole-network map), `/people/:slug` (people view for one person), `/join`, `/signin`, `/members`, `/board`, `/board/:id`, `/me`, `/admin` |
 | Server state | TanStack Query | Caching around Firestore reads |
 | Front page (family tree, timeline) | Plain React + HTML cards, with one SVG layer for the connecting curves | Accessible by default (real buttons, focus order, screen-reader text); no physics, so it is stable and fast |
 | People map (`/people`) | **d3-force** for layout + **Canvas** for drawing (via a small custom React component) | Full control over hulls, link styles, hover. Canvas stays smooth at 1,000+ nodes. Hulls via `d3.polygonHull` padded and smoothed with a Catmull-Rom curve. |
@@ -160,6 +160,14 @@ roles/{roleId}                    PUBLIC read (confirmed only, via graph snapsho
 hires/{hireId}                    PUBLIC read (confirmed only, via graph snapshot)
   hirerId, hireeId, companyId, year?, addedBy, confirmed, disputed
 
+collaborations/{collabId}         PUBLIC read (confirmed only, via graph snapshot)
+  personA, personB (sorted ids), companyId, startYear?, endYear?, addedBy,
+  confirmed, disputed      ("worked closely with", PRODUCT_SPEC §4.1c)
+
+promptAnswers/{personId}           owner + ADMIN read/write
+  byRole: { [roleId]: { hiredAsked: "answered" | "skipped", closeAsked: "answered" | "skipped" } }
+  (so the "Who hired you?" / "Who did you work closely with?" prompts aren't repeated)
+
 companySuggestions/{suggestionId} founders of the company + ADMIN read/write; Functions create
   companyId, field ("website" | "linkedin" | "wikipedia" | "crunchbase" | "logo" |
   "foundedYear" | "endYear" | "status" | "event"), value, sourceUrl, confidence,
@@ -238,6 +246,11 @@ browser never recomputes it:
   is treated as the same tenure at the acquired company (`afterAcquisition` noted for the
   person card). Applied repeatedly so chains (Aeryon → FLIR → Teledyne FLIR) fold fully.
 - `events[companyId]`: confirmed acquisitions and renames for badges and timeline markers.
+- `collaborations[]`: confirmed worked-closely links `{ a, b, companyId, years? }` for the
+  people view (PRODUCT_SPEC §4.1c). Hires are already in the snapshot. Colleague overlap
+  (same company, overlapping years) and hiring-family generations are computed in the
+  browser for the focused person only, from the roles already in the snapshot, so the
+  snapshot doesn't grow with every pair of colleagues.
 - `connectors[companyId]`: Waterloo institutions its people passed through, with counts.
 - `featured`: today's featured company (rotates daily; admin can pin).
 
@@ -249,7 +262,7 @@ browser never recomputes it:
 | `respondToVouch` | HTTPS (signed one-time token) | Record voucher's yes/no |
 | `decideJoinRequest` | Callable, admin only | Approve: create/claim person, private doc, Auth user, custom claims, send invite link |
 | `beforeUserSignedIn` | Auth blocking function | Reject sign-in for emails that are not approved members |
-| `onLinkWrite` | Firestore trigger on roles/hires | Notify the other party to confirm; mark confirmed when they do; rebuild graph |
+| `onLinkWrite` | Firestore trigger on roles/hires/collaborations | Notify the other party to confirm; mark confirmed when they do; rebuild graph |
 | `onPostWrite` | Firestore trigger on posts/replies | Send instant notifications to "all" subscribers |
 | `dailyDigest` | Scheduler, 8:00 America/Toronto | Digest email of new posts |
 | `buildPublicGraph` | Called by triggers, debounced | Write `graph.json` |

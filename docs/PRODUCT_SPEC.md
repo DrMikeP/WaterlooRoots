@@ -57,6 +57,12 @@ Throughout this doc, "member" with no qualifier means **founder member**.
   the same company. This avoids storing co-founder links separately.
 - **Hire.** "Person A hired person B at company C." This is the directed, weaker link.
   Hiring at a company implies B had an `employee` role at C.
+- **Worked closely with.** "A and B worked closely together at company C" (same team or
+  project), with optional years. Undirected, and added by one and confirmed by the other.
+  This is the people view's strongest colleague link (§4.1c).
+- **Colleagues (derived).** Two people whose roles at the same company overlap in years.
+  Nobody enters this; it is shown as "at <company> at the same time", never as "worked
+  together", because overlap alone doesn't mean they knew each other.
 - **Spin-out / lineage (derived).** Nobody enters this by hand; it falls out of the roles.
   Company X is a **root** of company Y when any founder of Y worked at X before founding Y,
   not only at their last job. Each company also has one **primary parent line**: the
@@ -377,6 +383,62 @@ Companies, unlike people, do get ranked; they enjoy it and it's the most shareab
 **What visitors see about each person:** name, photo, headline (optional), companies and
 roles, connections, LinkedIn link. **Never** email or private fields.
 
+### 4.1c People view (one person at a time)
+
+The company family tree answers "where did this company come from?". The people view
+answers the same question for a person: who brought them in, who they brought in, and who
+they worked beside. It uses the same grammar as the tree (one focus in the middle, history
+on the left, what grew from it on the right), so nothing new has to be learned.
+
+**Opening it.** "<Name>'s people view" on every person card, a **People** tab next to Family
+tree / Timeline / List, and its own link: `/people/<person-slug>` (`/people` on its own is
+still the whole-network map, §4.1b). Clicking any face re-centres on that person, with the
+same breadcrumb and back-button behaviour as the tree.
+
+**Layout**
+
+| Column | Shows |
+|---|---|
+| **Hired by ←** | The people who hired this person, one card per company ("Hired at Aeryon Labs by DrMike, 2010"). |
+| **Person (centre)** | Photo, headline, current company, and stats: hired N, co-founders N, colleagues N. "Show in the family tree" button. |
+| **→ Hired** | The people this person hired, grouped by company, with faces and years. |
+
+Below the three columns:
+
+- **Career lanes.** One row per job (company, years). On each row sit the people who were
+  there at the same time: first the ones they **worked closely with** (solid faces), then
+  other colleagues whose years overlap (smaller faces, "+N more"). Hovering a face says how
+  long they overlapped.
+- **Hiring family.** Generations of hires down the line ("hired 4 people, who hired 9 more,
+  who founded 2 companies"), shown as stacked rows of faces. This is the people version of
+  Branches and feeds the "Roots of" stat (§4.1, stats).
+- **How are we connected?** Pick another person and the shortest chain lights up, through
+  hires, co-founders and worked-closely links ("You → hired by DrMike at Aeryon → worked
+  closely with Ryan at Clearpath"). Colleague overlap is used only when no stronger link exists.
+- **Narration sentence** at the top, like the tree ("Ryan was hired at Aeryon by DrMike, hired
+  6 people at Clearpath, and worked closely with 4 people there.").
+
+**Public vs members.** The public sees only confirmed hires and confirmed worked-closely
+links, plus colleague overlap from public roles. Members also see suggestions dashed
+(possible hires from the importer, unanswered prompts). Unclaimed profiles show name only.
+The list view has a text version of the people view too, so it works with a screen reader.
+
+**Two questions that fill it in.** The view is only as good as the hire and team links, and
+LinkedIn PDFs don't contain them. So members get two short prompts:
+
+1. **"Who hired you at <company>?"** It is asked on each role when it is added or imported,
+   and again when a profile is claimed. The picker lists people who were at that company
+   before the role started (founders first) and includes "add someone new" and "skip". The
+   answer creates a hire, which the hirer is asked to confirm (§3). Importer possible-hire
+   guesses are offered as the first choice but never saved without the answer.
+2. **"Who did you work closely with at <company>?"** It is asked after the hire question.
+   The picker lists the people whose years overlapped, so you can pick several or skip. Each
+   pick is a worked-closely link that the other person confirms with one tap (in their
+   notifications or the weekly email). Nobody is told that someone declined.
+
+Both prompts can be answered later from `/me` and from the person's own people view
+("Help complete your view"), and they never block anything.
+
 ### 4.2 Invitation requests
 
 A public form at `/join`:
@@ -471,7 +533,9 @@ Every member (founder or Network) edits their own profile at `/me`.
   title.
 - **People I hired**: pick a person (existing member, unclaimed profile, or add new by name
   + LinkedIn URL), at which company, year.
-- **People who hired me**: same, reversed.
+- **People who hired me**: same, reversed. Each role shows the "Who hired you here?"
+  prompt until it is answered or skipped (§4.1c).
+- **Worked closely with**: per role, pick people whose years overlapped (§4.1c); they confirm.
 - **My co-founders**: implied by founder roles; shown and editable from the company page.
 - **Open to**: optional tags (advising, investing, co-founding, being hired, hiring).
 - **Company tags** (on company pages, editable by its founders): sector(s) and status.
