@@ -33,6 +33,8 @@ export const PersonPublic = z.object({
   hiddenFromPublic: z.boolean().default(false),
   /** Set when the person confirmed their draft through a claim link. */
   claimedAt: z.string().optional(),
+  /** A non-LinkedIn public page that names this person (set by an admin). Lets an unclaimed founder be named at launch. */
+  publicSource: url.optional(),
   source: z.enum(['linkedin-pdf', 'manual', 'signup']),
   createdBy: z.string(),
   createdAt: z.string(),

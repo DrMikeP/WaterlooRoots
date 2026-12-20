@@ -81,6 +81,7 @@ export interface PersonRow {
   headline: string
   status: string
   hidden: boolean
+  publicSource: string
 }
 export interface ParsedProfileJson {
   name: string
@@ -135,6 +136,7 @@ export interface CompanyList {
 }
 
 export const api = {
+  setPublicSource: (personId: string, url: string | null) => call<{ personId: string; url: string | null }, { personId: string }>('adminSetPublicSource')({ personId, url }).then((r) => r.data),
   createClaim: (personId: string) => call<{ personId: string }, { token: string; expiresAt: string }>('adminCreateClaim')({ personId }).then((r) => r.data),
   admins: () => call<void, string[]>('adminListAdmins')().then((r) => r.data),
   removeAdmin: (email: string) => call<{ email: string }, { removed: string }>('adminRemoveAdmin')({ email }).then((r) => r.data),

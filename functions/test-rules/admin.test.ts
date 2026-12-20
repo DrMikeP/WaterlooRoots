@@ -5,7 +5,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { AdminError, deleteEvent, isAllowedAdmin, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, saveEvent, saveImport, setPeopleHidden } from '../src/admin/handlers.js'
+import { AdminError, deleteEvent, isAllowedAdmin, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, saveEvent, setPublicSource, saveImport, setPeopleHidden } from '../src/admin/handlers.js'
 import { parseLinkedInProfile } from '../src/importer/linkedinPdf.js'
 import { profile, toPdf } from '../test/fixtures.js'
 
@@ -102,6 +102,9 @@ describe('showing and hiding people', () => {
   it('publishes only people an admin has shown, and re-importing keeps that choice', async () => {
     await saveImport(db, { profiles: people }, 'boss@example.com')
     await setPeopleHidden(db, ['ada-example', 'bo-sample'], false)
+    // Launch posture: shown but unclaimed people are not named. Once claimed they are.
+    expect((await publish(db)).people).toBe(0)
+    for (const id of ['ada-example', 'bo-sample']) await db.doc(`people/${id}`).update({ status: 'network' })
     const pub = await publish(db)
     expect(pub.people).toBe(2)
     const list = await listPeople(db)
@@ -113,6 +116,21 @@ describe('showing and hiding people', () => {
   })
   it('refuses an empty or huge selection', async () => {
     await expect(setPeopleHidden(db, [], true)).rejects.toBeInstanceOf(AdminError)
+  })
+})
+
+describe('public source', () => {
+  it('names an unclaimed person at launch only when tied to a non-LinkedIn https source', async () => {
+    await saveImport(db, { profiles: people }, 'boss@example.com')
+    await setPeopleHidden(db, ['ada-example'], false)
+    await expect(setPublicSource(db, 'ada-example', 'http://example.com/x')).rejects.toBeInstanceOf(AdminError)
+    await expect(setPublicSource(db, 'ada-example', 'https://www.linkedin.com/in/ada')).rejects.toBeInstanceOf(AdminError)
+    await setPublicSource(db, 'ada-example', 'https://news.example.com/maple-robotics-founders')
+    expect((await publish(db)).people).toBe(1)
+    const snap = JSON.parse((await db.doc('publicGraph/current').get()).get('json'))
+    expect(snap.people.map((p: { id: string }) => p.id)).toEqual(['ada-example'])
+    await setPublicSource(db, 'ada-example', null)
+    expect((await publish(db)).people).toBe(0)
   })
 })
 

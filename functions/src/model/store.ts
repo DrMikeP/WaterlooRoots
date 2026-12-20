@@ -1,6 +1,6 @@
 /** Firestore reads and writes for the graph records (Admin SDK; bypasses security rules). */
 import type { Firestore } from 'firebase-admin/firestore'
-import { buildSnapshot, type Records } from './records.js'
+import { buildSnapshot, isNameable, redactUnclaimed, type Records } from './records.js'
 import { Company, CompanyEvent, Hire, PersonPublic, Role } from './schema.js'
 
 /** Firestore documents are capped at 1 MiB; past this, move the snapshot to Cloud Storage. */
@@ -71,8 +71,11 @@ export async function loadRecords(db: Firestore): Promise<Records> {
 }
 
 /** Rebuilds the public snapshot (confirmed data only) and stores it at publicGraph/current. */
-export async function publishGraph(db: Firestore): Promise<{ people: number; companies: number; links: number; bytes: number }> {
-  const graph = buildSnapshot(await loadRecords(db))
+export async function publishGraph(db: Firestore, opts: { mode?: 'launch' | 'all' } = {}): Promise<{ people: number; companies: number; links: number; bytes: number }> {
+  const records = await loadRecords(db)
+  const full = buildSnapshot(records)
+  // Launch mode (the default): unclaimed people are counted, never named.
+  const graph = opts.mode === 'all' ? full : redactUnclaimed(full, (id) => { const p = records.people.get(id); return !!p && isNameable(p) })
   const json = JSON.stringify(graph)
   const bytes = Buffer.byteLength(json)
   if (bytes > MAX_SNAPSHOT_BYTES) throw new Error(`Graph snapshot is ${bytes} bytes; move it to Cloud Storage (ARCHITECTURE §3)`)

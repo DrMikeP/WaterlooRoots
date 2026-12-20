@@ -6,7 +6,7 @@
  * and the public snapshot leaves hidden people out, so nothing reaches the public map until
  * an admin un-hides people and publishes on purpose.
  */
-import type { Firestore } from 'firebase-admin/firestore'
+import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 import { z } from 'zod'
 import { buildGraph, type EventInput, type FounderConfirmation } from '../importer/buildGraph.js'
 import { extractPdfText } from '../importer/extractPdfText.js'
@@ -172,7 +172,7 @@ export async function overview(db: Firestore) {
 
 export async function listPeople(db: Firestore) {
   const snap = await db.collection('people').orderBy('name').get()
-  return snap.docs.map((d) => ({ id: d.id, name: d.get('name') as string, headline: (d.get('headline') as string | undefined) ?? '', status: d.get('status') as string, hidden: d.get('hiddenFromPublic') === true }))
+  return snap.docs.map((d) => ({ id: d.id, name: d.get('name') as string, headline: (d.get('headline') as string | undefined) ?? '', status: d.get('status') as string, hidden: d.get('hiddenFromPublic') === true, publicSource: (d.get('publicSource') as string | undefined) ?? '' }))
 }
 
 export async function setPeopleHidden(db: Firestore, ids: string[], hidden: boolean) {
@@ -255,4 +255,15 @@ export async function removeAdmin(db: Firestore, auth: AuthLike, email: string, 
     if ((e as { code?: string }).code !== 'auth/user-not-found') throw e
   }
   return { removed: target }
+}
+
+/** Ties an unclaimed person to a public (non-LinkedIn) page that names them, so they can be named at launch. Empty clears it. */
+export async function setPublicSource(db: Firestore, personId: string, url: string | null) {
+  const parsed = url ? z.url({ protocol: /^https$/ }).safeParse(url) : { success: true as const, data: null }
+  if (!parsed.success) throw new AdminError('invalid-argument', 'Give an https link, for example a news story or the company site')
+  if (parsed.data && /linkedin\.com/i.test(parsed.data)) throw new AdminError('invalid-argument', 'LinkedIn does not count as a public source')
+  const ref = db.doc(`people/${String(personId)}`)
+  if (!(await ref.get()).exists) throw new AdminError('invalid-argument', 'Unknown person')
+  await ref.update({ publicSource: parsed.data ?? FieldValue.delete(), updatedAt: new Date().toISOString() })
+  return { personId }
 }

@@ -125,6 +125,33 @@ export function graphToRecords(g: GraphData, by: string, now = new Date().toISOS
  * hidden from the public, confirmed roles and confirmed hires. Members (later) also get
  * unconfirmed hires as suggestions.
  */
+/** Who may be named publicly in launch mode: people who claimed their profile, and founders an admin has tied to a public source. */
+export const isNameable = (p: { status: string; publicSource?: string }) => p.status !== 'unclaimed' || !!p.publicSource
+
+/**
+ * Launch posture: unclaimed people are never named. Their companies and the family tree stay,
+ * and each company carries a headcount (`stats.unclaimed`). Everything that points at a person
+ * (memberships, links, education, board seats, `via` lists, connector lists) is filtered to the
+ * people who may be named.
+ */
+export function redactUnclaimed(g: GraphData, nameable: (personId: string) => boolean): GraphData {
+  const keep = (id: string) => nameable(id)
+  const unclaimed = new Map<string, Set<string>>()
+  for (const m of g.memberships) if (!keep(m.personId)) unclaimed.set(m.companyId, (unclaimed.get(m.companyId) ?? new Set()).add(m.personId))
+  return {
+    ...g,
+    people: g.people.filter((p) => keep(p.id)),
+    memberships: g.memberships.filter((m) => keep(m.personId)),
+    links: g.links.filter((l) => keep(l.source) && keep(l.target)),
+    spinouts: g.spinouts.map((s) => ({ ...s, via: s.via.filter(keep) })),
+    otherRoles: g.otherRoles.filter((o) => keep(o.personId)),
+    education: g.education.filter((e) => keep(e.personId)),
+    lineage: g.lineage.map((l) => ({ ...l, via: l.via.filter(keep) })),
+    connectors: Object.fromEntries(Object.entries(g.connectors).map(([k, cs]) => [k, cs.map((c) => ({ ...c, people: c.people.filter(keep) }))])),
+    companies: g.companies.map((c) => ({ ...c, stats: { ...c.stats, unclaimed: unclaimed.get(c.id)?.size ?? 0 } })),
+  }
+}
+
 export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; pinned?: string } = {}, now = new Date().toISOString()): GraphData {
   const people: GraphPerson[] = [...r.people]
     .filter(([, p]) => !p.hiddenFromPublic)

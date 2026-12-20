@@ -77,13 +77,13 @@ describe('publishGraph', () => {
   it('publishes confirmed data only; a hire appears after it is confirmed', async () => {
     const r = records()
     await saveRecords(db, r)
-    const first = await publishGraph(db)
+    const first = await publishGraph(db, { mode: 'all' })
     expect(first).toMatchObject({ people: 3, companies: 1 })
     let snap = JSON.parse((await db.doc('publicGraph/current').get()).get('json'))
     expect(snap.links.some((l: { kind: string }) => l.kind === 'hire' || l.kind === 'possible-hire')).toBe(false)
 
     await db.doc(`hires/${[...r.hires.keys()][0]}`).update({ confirmed: true })
-    await publishGraph(db)
+    await publishGraph(db, { mode: 'all' })
     snap = JSON.parse((await db.doc('publicGraph/current').get()).get('json'))
     expect(snap.links.filter((l: { kind: string }) => l.kind === 'hire')).toHaveLength(1)
   })
@@ -91,8 +91,22 @@ describe('publishGraph', () => {
   it('drops people hidden from the public', async () => {
     await saveRecords(db, records())
     await db.doc('people/bo-sample').update({ hiddenFromPublic: true })
-    await publishGraph(db)
+    await publishGraph(db, { mode: 'all' })
     const snap = JSON.parse((await db.doc('publicGraph/current').get()).get('json'))
     expect(snap.people.map((p: { id: string }) => p.id)).not.toContain('bo-sample')
+  })
+})
+
+describe('publishGraph in launch mode', () => {
+  it('counts unclaimed people per company but never names them', async () => {
+    await saveRecords(db, records())
+    await db.doc('people/bo-sample').update({ status: 'network' })
+    await publishGraph(db)
+    const raw = (await db.doc('publicGraph/current').get()).get('json') as string
+    const snap = JSON.parse(raw)
+    expect(snap.people.map((p: { id: string }) => p.id)).toEqual(['bo-sample'])
+    expect(snap.companies[0].stats.unclaimed).toBe(2)
+    for (const name of ['Ada Example', 'Cy Test']) expect(raw).not.toContain(name)
+    expect(snap.memberships.every((m: { personId: string }) => m.personId === 'bo-sample')).toBe(true)
   })
 })
