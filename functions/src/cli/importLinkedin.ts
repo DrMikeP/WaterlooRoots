@@ -1,17 +1,22 @@
 /**
  * Admin CLI: turn LinkedIn "Save to PDF" files into graph data.
- *   node lib/cli/importLinkedin.js out.json a.pdf b.pdf ...
+ *   node lib/cli/importLinkedin.js [--confirm confirmations.json] out.json a.pdf b.pdf ...
+ * confirmations.json: { "confirmedFounders": [{ "person": "<handle or name>", "company": "<name>" }] }
  * Prints a review report (parsed roles, company matches, warnings) to stderr.
  * Profile data is personal: write output outside the repo, or under the gitignored .data/.
  */
 import fs from 'node:fs'
-import { buildGraph } from '../importer/buildGraph.js'
+import { buildGraph, type BuildOptions } from '../importer/buildGraph.js'
 import { extractPdfText } from '../importer/extractPdfText.js'
 import { parseLinkedInProfile, type ParsedProfile } from '../importer/linkedinPdf.js'
 
-const [out, ...files] = process.argv.slice(2)
+const args = process.argv.slice(2)
+let opts: BuildOptions = {}
+const ci = args.indexOf('--confirm')
+if (ci >= 0) opts = JSON.parse(fs.readFileSync(args.splice(ci, 2)[1], 'utf8')) as BuildOptions
+const [out, ...files] = args
 if (!out || files.length === 0) {
-  console.error('usage: importLinkedin <out.json> <profile.pdf>...')
+  console.error('usage: importLinkedin [--confirm confirmations.json] <out.json> <profile.pdf>...')
   process.exit(2)
 }
 
@@ -31,7 +36,7 @@ for (const f of files) {
   }
 }
 
-const { graph, report } = buildGraph(profiles)
+const { graph, report } = buildGraph(profiles, opts)
 console.error('\n## Review')
 for (const r of report) console.error(`  - ${r}`)
 console.error(

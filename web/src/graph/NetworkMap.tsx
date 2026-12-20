@@ -7,7 +7,8 @@ import { bubbleCompanies, computeLayout } from './layout'
 import type { GraphData, GraphPerson } from './types'
 
 // Colorblind-safe categorical palette (Okabe-Ito plus extras), assigned to bubble companies.
-const PALETTE = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442', '#7F3C8D', '#11A579', '#3969AC', '#E73F74', '#80BA5A']
+// Every hue is distinct (no two greens or blues), so arcs and bubbles stay tellable apart.
+const PALETTE = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442', '#7F3C8D', '#8C564B', '#E73F74', '#7F7F7F', '#1B1B1B']
 const R = 22
 
 const initials = (name: string) =>
@@ -29,7 +30,20 @@ export default function NetworkMap({ data }: { data: GraphData }) {
 
   const pos = useMemo(() => computeLayout(data), [data])
   const bubbleIds = useMemo(() => bubbleCompanies(data), [data])
-  const color = useMemo(() => new Map(bubbleIds.map((id, i) => [id, PALETTE[i % PALETTE.length]])), [bubbleIds])
+  // Colour companies so that two companies sharing a person never share a colour
+  // (a founder's ring arcs must be distinguishable). Greedy colouring, most-connected first.
+  const color = useMemo(() => {
+    const peopleOf = new Map<string, Set<string>>()
+    for (const m of data.memberships) peopleOf.set(m.companyId, (peopleOf.get(m.companyId) ?? new Set()).add(m.personId))
+    const ids = [...new Set([...bubbleIds, ...data.memberships.filter((m) => m.kind === 'founder').map((m) => m.companyId)])]
+    ids.sort((a, b) => peopleOf.get(b)!.size - peopleOf.get(a)!.size)
+    const out = new Map<string, string>()
+    for (const id of ids) {
+      const used = new Set(ids.filter((o) => out.has(o) && [...peopleOf.get(id)!].some((p) => peopleOf.get(o)!.has(p))).map((o) => out.get(o)))
+      out.set(id, PALETTE.find((c) => !used.has(c)) ?? PALETTE[out.size % PALETTE.length])
+    }
+    return out
+  }, [bubbleIds, data])
   const company = useMemo(() => new Map(data.companies.map((c) => [c.id, c])), [data])
   const person = useMemo(() => new Map(data.people.map((p) => [p.id, p])), [data])
 

@@ -84,4 +84,15 @@ describe('buildGraph', () => {
     expect(graph.spinouts).toEqual([{ from: 'acme-video', to: 'maple-robotics', via: ['cy'] }])
     expect(graph.people.find((p) => p.id === 'ada')!.stats.rootsOf).toBe(1)
   })
+
+  it('applies founder confirmations for titles that do not say founder', () => {
+    const a = parseLinkedInProfile(profile('Ada Example', 'ada', [['Maple Robotics Inc.', 'Cofounder', '2009 - Present (17 years)']]))
+    const d = parseLinkedInProfile(profile('Di Demo', 'di', [['Maple Robotics', 'President & CEO', '2009 - 2015 (6 years)']]))
+    const before = buildGraph([a, d]).graph.links.map((l) => l.kind)
+    expect(before).toEqual(['possible-cofounder'])
+    const { graph, report } = buildGraph([a, d], { confirmedFounders: [{ person: 'Di Demo', company: 'Maple Robotics' }] })
+    expect(graph.links).toEqual([{ source: 'ada', target: 'di', kind: 'cofounder', companyId: 'maple-robotics', confirmed: true }])
+    expect(graph.people.find((p) => p.id === 'di')!.stats.companiesFounded).toBe(1)
+    expect(report).toContain('Founder confirmed: Di Demo @ Maple Robotics')
+  })
 })

@@ -1,4 +1,4 @@
-import { clusterCompanies } from './companies.js'
+import { clusterCompanies, normalizeCompanyName } from './companies.js'
 import type { ParsedProfile, RoleKind } from './linkedinPdf.js'
 
 /** The public graph snapshot the map renders (see docs/ARCHITECTURE.md §3, `graph.json`). */
@@ -56,7 +56,21 @@ const TOP_ROLE = /\b(ceo|cto|coo|president|chief [a-z]+ officer)\b/i
 const slug = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-export function buildGraph(profiles: ParsedProfile[]): { graph: GraphData; report: string[] } {
+/**
+ * A founder role confirmed by a person (or an admin on their behalf) whose LinkedIn title
+ * doesn't say "founder". `person` is the LinkedIn handle or full name; `company` is any
+ * spelling of the company name, or its id.
+ */
+export interface FounderConfirmation {
+  person: string
+  company: string
+}
+
+export interface BuildOptions {
+  confirmedFounders?: FounderConfirmation[]
+}
+
+export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): { graph: GraphData; report: string[] } {
   const report: string[] = []
   const allCompanyNames = profiles.flatMap((p) => p.roles.map((r) => r.company))
   const { clusters, byName, merges } = clusterCompanies(allCompanyNames)
@@ -109,6 +123,22 @@ export function buildGraph(profiles: ParsedProfile[]): { graph: GraphData; repor
   }
   const mems = [...memberships.values()]
   for (const m of mems) if (m.current) m.endYear = undefined
+
+  // --- Confirmed founder roles override what the titles say
+  const tokens = (n: string) => normalizeCompanyName(n).join(' ')
+  for (const c of opts.confirmedFounders ?? []) {
+    const person = people.find((p) => p.id === c.person.toLowerCase() || p.name.toLowerCase() === c.person.toLowerCase())
+    const want = tokens(c.company)
+    const companyIds = new Set([...byName].filter(([raw, id]) => id === c.company || tokens(raw) === want).map(([, id]) => id))
+    const m = person && mems.find((x) => x.personId === person.id && companyIds.has(x.companyId))
+    if (!m) {
+      report.push(`Founder confirmation not applied (no matching role): ${c.person} @ ${c.company}`)
+      continue
+    }
+    m.kind = 'founder'
+    person.isFounder = true
+    report.push(`Founder confirmed: ${person.name} @ ${c.company}`)
+  }
 
   // --- Links
   const links: GraphLink[] = []
