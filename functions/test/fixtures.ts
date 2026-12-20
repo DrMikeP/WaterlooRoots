@@ -2,7 +2,12 @@ import { PDFDocument, StandardFonts } from 'pdf-lib'
 import type { TextItem } from '../src/importer/linkedinPdf.js'
 
 // Synthetic profile in LinkedIn "Save to PDF" layout (fictional people and companies).
-export function profile(name: string, url: string, jobs: [company: string, title: string, dates: string][]): TextItem[] {
+export function profile(
+  name: string,
+  url: string,
+  jobs: [company: string, title: string, dates: string][],
+  schools: [school: string, degree: string][] = [],
+): TextItem[] {
   let y = 700
   const R = (size: number, str: string, page = 1): TextItem => ({ page, x: 224, y: (y -= 16), size, str })
   const items: TextItem[] = [
@@ -20,6 +25,7 @@ export function profile(name: string, url: string, jobs: [company: string, title
     items.push(R(11.5, title), R(10.5, dates), R(10.5, 'Waterloo, Ontario'))
   }
   items.push({ page: 1, x: 384, y: 14, size: 9, str: 'Page 1 of 1' }, R(15.8, 'Education'))
+  for (const [school, degree] of schools) items.push(R(12, school), R(10.5, degree))
   return items
 }
 

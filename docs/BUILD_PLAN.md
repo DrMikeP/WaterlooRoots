@@ -72,15 +72,15 @@ shares, so the whole pipeline (profile → import → data → map) is proven en
 replaces the people graph as the home page; the items above about bubbles, encodings and
 filters now apply to the separate `/people` page.
 
-- [ ] Importer: lineage from *every* earlier employer of each founder (not just the last
+- [x] Importer: lineage from *every* earlier employer of each founder (not just the last
       stop), with a `direct` flag; primary parent line; institutions and placeholder
       employers excluded
-- [ ] Importer: read the **Education** section of LinkedIn PDFs as `education` roles, so
+- [x] Importer: read the **Education** section of LinkedIn PDFs as `education` roles, so
       universities show as community connectors
 - [ ] Company `type` (company / institution), `isWaterlooArea`, `endYear`; admin screen to
       set them, with a starter list of known Waterloo institutions
-- [ ] Snapshot: `lineage`, `primaryParent`, `activeYears`, `connectors`, `featured`
-- [ ] Hide unconfirmed links from the public snapshot (members-only overlay)
+- [x] Snapshot: `lineage`, `primaryParent`, `activeYears`, `connectors`, `featured`
+- [x] Hide unconfirmed links from the public snapshot (members-only overlay)
 - [ ] Family tree view: Roots / focus / Branches columns, faces on links, outside employers
       as grey tags, "+N more", narration line, breadcrumb, slide transitions
 - [ ] "Around the same time" strip; kinship (Family, Sibling, Cousin with degree on hover,

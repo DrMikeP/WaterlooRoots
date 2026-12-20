@@ -2,7 +2,7 @@
  * Converts between the importer's graph and Firestore records, and builds the public graph
  * snapshot (`graph.json`) from records. Kept free of Firestore calls so it is easy to test.
  */
-import { finishGraph, findSpinouts, type GraphData, type GraphLink, type GraphMembership, type GraphPerson } from '../importer/buildGraph.js'
+import { deriveFor, finishGraph, findSpinouts, type GraphData, type GraphEducation, type GraphLink, type GraphMembership, type GraphPerson } from '../importer/buildGraph.js'
 import { type Company, type Hire, hireId, type PersonPublic, type Role, roleId } from './schema.js'
 
 export interface Records {
@@ -47,6 +47,8 @@ export function graphToRecords(g: GraphData, by: string, now = new Date().toISOS
       name: c.name,
       formerNames: [],
       aliases: c.variants.filter((v) => v !== c.name),
+      type: c.type,
+      ...(c.isWaterlooArea !== undefined && { isWaterlooArea: c.isWaterlooArea }),
       links: {},
       sectors: [],
       ...(c.foundedYear && { foundedYear: c.foundedYear }),
@@ -73,6 +75,24 @@ export function graphToRecords(g: GraphData, by: string, now = new Date().toISOS
       addedBy: by,
     })
   }
+  for (const e of g.education) {
+    const personId = pid.get(e.personId)!, companyId = cid.get(e.institutionId)!
+    const id = `${roleId(personId, companyId)}--education`
+    const prev = r.roles.get(id)
+    const startYear = Math.min(...[prev?.startYear, e.startYear].filter((y): y is number => y !== undefined))
+    const endYear = Math.max(...[prev?.endYear, e.endYear].filter((y): y is number => y !== undefined))
+    r.roles.set(id, {
+      personId,
+      companyId,
+      kind: 'education',
+      titles: [...new Set([...(prev?.titles ?? []), ...(e.degree ? [e.degree] : [])])],
+      ...(Number.isFinite(startYear) && { startYear }),
+      ...(Number.isFinite(endYear) && { endYear }),
+      current: false,
+      confirmed: true,
+      addedBy: by,
+    })
+  }
   for (const l of g.links.filter((l) => l.kind === 'possible-hire' || l.kind === 'hire')) {
     const hirerId = pid.get(l.source)!, hireeId = pid.get(l.target)!, companyId = cid.get(l.companyId)!
     r.hires.set(hireId(hirerId, hireeId, companyId), { hirerId, hireeId, companyId, confirmed: l.confirmed, addedBy: by })
@@ -85,7 +105,7 @@ export function graphToRecords(g: GraphData, by: string, now = new Date().toISOS
  * hidden from the public, confirmed roles and confirmed hires. Members (later) also get
  * unconfirmed hires as suggestions.
  */
-export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean } = {}, now = new Date().toISOString()): GraphData {
+export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; pinned?: string } = {}, now = new Date().toISOString()): GraphData {
   const people: GraphPerson[] = [...r.people]
     .filter(([, p]) => !p.hiddenFromPublic)
     .map(([id, p]) => ({
@@ -110,8 +130,11 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean }
       ...(x.endYear && { endYear: x.endYear }),
       current: x.current,
     }))
+  const education: GraphEducation[] = roles
+    .filter((x) => x.kind === 'education')
+    .map((x) => ({ personId: x.personId, institutionId: x.companyId, ...(x.titles[0] && { degree: x.titles[0] }), ...(x.startYear && { startYear: x.startYear }), ...(x.endYear && { endYear: x.endYear }) }))
   const otherRoles: GraphData['otherRoles'] = roles
-    .filter((x) => x.kind !== 'founder' && x.kind !== 'employee')
+    .filter((x) => x.kind !== 'founder' && x.kind !== 'employee' && x.kind !== 'education')
     .map((x) => ({ personId: x.personId, companyId: x.companyId, kind: x.kind as 'board', title: x.titles[0] ?? '' }))
 
   const links: GraphLink[] = []
@@ -127,10 +150,21 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean }
 
   const companies = finishGraph(
     people,
-    [...r.companies].map(([id, c]) => ({ id, name: c.name, variants: [c.name, ...c.aliases] })),
+    [...r.companies].map(([id, c]) => ({ id, name: c.name, variants: [c.name, ...c.aliases], type: c.type, isWaterlooArea: c.isWaterlooArea, endYear: c.endYear })),
     memberships,
     links,
     otherRoles,
+    education,
   )
-  return { generatedAt: now, people, companies, memberships, links, spinouts: findSpinouts(people, memberships), otherRoles }
+  return {
+    generatedAt: now,
+    people,
+    companies,
+    memberships,
+    links,
+    spinouts: findSpinouts(people, memberships),
+    otherRoles,
+    education,
+    ...deriveFor(companies, memberships, education, { pinned: opts.pinned }),
+  }
 }

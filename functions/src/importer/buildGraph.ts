@@ -1,4 +1,6 @@
 import { clusterCompanies, normalizeCompanyName } from './companies.js'
+import { isInstitutionName, isKnownWaterlooArea, isPlaceholderName } from '../model/institutions.js'
+import { deriveGraph, type ActiveYears, type Connector, type LineageLink } from '../model/lineage.js'
 import type { ParsedProfile, RoleKind } from './linkedinPdf.js'
 
 /** The public graph snapshot the map renders (see docs/ARCHITECTURE.md §3, `graph.json`). */
@@ -12,6 +14,22 @@ export interface GraphData {
   spinouts: { from: string; to: string; via: string[] }[]
   /** Board seats, advisor and investor roles: shown on cards, not drawn as bubbles. */
   otherRoles: { personId: string; companyId: string; kind: RoleKind; title: string }[]
+  /** Degrees and schools. Institutions here are community connectors, never roots or branches. */
+  education: GraphEducation[]
+  /** Company family tree (PRODUCT_SPEC §4.1), derived from confirmed roles. */
+  lineage: LineageLink[]
+  primaryParent: Record<string, string>
+  activeYears: Record<string, ActiveYears>
+  connectors: Record<string, Connector[]>
+  featured?: string
+}
+
+export interface GraphEducation {
+  personId: string
+  institutionId: string
+  degree?: string
+  startYear?: number
+  endYear?: number
 }
 
 export interface GraphPerson {
@@ -28,6 +46,12 @@ export interface GraphCompany {
   id: string
   name: string
   variants: string[]
+  /** Institutions (universities, accelerators) are community connectors, not family-tree nodes. */
+  type: 'company' | 'institution'
+  /** Placeholder employers such as "Self Employed" are kept out of the family tree. */
+  placeholder?: boolean
+  isWaterlooArea?: boolean
+  endYear?: number
   foundedYear?: number
   stats: { alumni: number; founderFactory: number }
 }
@@ -72,7 +96,7 @@ export interface BuildOptions {
 
 export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): { graph: GraphData; report: string[] } {
   const report: string[] = []
-  const allCompanyNames = profiles.flatMap((p) => p.roles.map((r) => r.company))
+  const allCompanyNames = profiles.flatMap((p) => [...p.roles.map((r) => r.company), ...p.education.map((e) => e.school)])
   const { clusters, byName, merges } = clusterCompanies(allCompanyNames)
   report.push(...merges.map((m) => `Company match: ${m}`))
 
@@ -167,19 +191,38 @@ export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): 
     }
   }
 
+  // --- Education
+  const education: GraphEducation[] = []
+  for (const p of profiles) {
+    const personId = personIdOf.get(p)
+    if (!personId) continue
+    for (const e of p.education) {
+      const institutionId = byName.get(e.school)
+      if (institutionId) education.push({ personId, institutionId, ...(e.degree && { degree: e.degree }), ...(e.startYear && { startYear: e.startYear }), ...(e.endYear && { endYear: e.endYear }) })
+    }
+  }
+
   const companies = finishGraph(
     people,
     clusters.map((c) => ({ id: c.key, name: c.name, variants: c.variants })),
     mems,
     links,
     otherRoles,
+    education,
   )
   const spinouts = findSpinouts(people, mems)
-
-  return {
-    graph: { generatedAt: new Date().toISOString(), people, companies, memberships: mems, links, spinouts, otherRoles },
-    report,
+  const graph = {
+    generatedAt: new Date().toISOString(),
+    people,
+    companies,
+    memberships: mems,
+    links,
+    spinouts,
+    otherRoles,
+    education,
+    ...deriveFor(companies, mems, education),
   }
+  return { graph, report }
 }
 
 const thisYearNow = () => new Date().getFullYear()
@@ -208,23 +251,29 @@ export function findSpinouts(people: GraphPerson[], mems: GraphMembership[]): Gr
 /** Fills in person stats and returns the companies that appear on the map, with their stats. */
 export function finishGraph(
   people: GraphPerson[],
-  companyInfo: { id: string; name: string; variants: string[] }[],
+  companyInfo: CompanyInfo[],
   mems: GraphMembership[],
   links: GraphLink[],
   otherRoles: GraphData['otherRoles'],
+  education: GraphEducation[] = [],
 ): GraphCompany[] {
   const spinouts = findSpinouts(people, mems)
   const byCompany = new Map<string, GraphMembership[]>()
   for (const m of mems) byCompany.set(m.companyId, [...(byCompany.get(m.companyId) ?? []), m])
   const companies: GraphCompany[] = companyInfo
-    .filter((c) => byCompany.has(c.id) || otherRoles.some((o) => o.companyId === c.id))
+    .filter((c) => byCompany.has(c.id) || otherRoles.some((o) => o.companyId === c.id) || education.some((e) => e.institutionId === c.id))
     .map((c) => {
       const ms = byCompany.get(c.id) ?? []
       const founderStarts = ms.filter((m) => m.kind === 'founder' && m.startYear).map((m) => m.startYear!)
+      const info = c as CompanyInfo
       return {
         id: c.id,
         name: c.name,
         variants: c.variants,
+        type: info.type ?? (isInstitutionName(c.name) ? ('institution' as const) : ('company' as const)),
+        ...((info.placeholder ?? isPlaceholderName(c.name)) && { placeholder: true }),
+        ...(info.isWaterlooArea !== undefined ? { isWaterlooArea: info.isWaterlooArea } : isKnownWaterlooArea(c.name) ? { isWaterlooArea: true } : {}),
+        ...(info.endYear && { endYear: info.endYear }),
         foundedYear: founderStarts.length ? Math.min(...founderStarts) : undefined,
         stats: { alumni: new Set(ms.map((m) => m.personId)).size, founderFactory: spinouts.filter((s) => s.from === c.id).length },
       }
@@ -246,4 +295,24 @@ export function finishGraph(
     }
   }
   return companies
+}
+
+export interface CompanyInfo {
+  id: string
+  name: string
+  variants: string[]
+  type?: 'company' | 'institution'
+  placeholder?: boolean
+  isWaterlooArea?: boolean
+  endYear?: number
+}
+
+/** The derived family-tree fields for a finished set of companies and roles. */
+export function deriveFor(companies: GraphCompany[], mems: GraphMembership[], education: GraphEducation[], opts: { pinned?: string } = {}) {
+  return deriveGraph(
+    companies.map((c) => ({ id: c.id, type: c.type, placeholder: c.placeholder, isWaterlooArea: c.isWaterlooArea, foundedYear: c.foundedYear, endYear: c.endYear })),
+    mems,
+    education.map((e) => ({ personId: e.personId, institutionId: e.institutionId, startYear: e.startYear, endYear: e.endYear })),
+    opts,
+  )
 }

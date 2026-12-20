@@ -17,6 +17,9 @@ const ALIASES: Record<string, string> = {
   'hp': 'hewlett packard',
   'research in motion': 'blackberry',
   'rim': 'blackberry',
+  'lsi logic': 'lsi',
+  'university of western ontario': 'western university',
+  'teledyne flir': 'flir systems',
 }
 
 export function normalizeCompanyName(name: string): string[] {
@@ -31,6 +34,7 @@ export function normalizeCompanyName(name: string): string[] {
     .trim()
     .split(' ')
     .filter((t) => t && !SUFFIXES.has(t))
+  if (tokens[0] === 'the' && tokens.length > 1) tokens.shift()
   const alias = ALIASES[tokens.join(' ')]
   return alias ? alias.split(' ') : tokens
 }

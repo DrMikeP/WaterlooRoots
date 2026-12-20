@@ -38,6 +38,14 @@ export interface ParsedRole {
   description?: string
 }
 
+export interface ParsedEducation {
+  school: string
+  /** Degree and field, e.g. "BASc, Systems Design Engineering". */
+  degree?: string
+  startYear?: number
+  endYear?: number
+}
+
 export interface ParsedProfile {
   name: string
   headline?: string
@@ -46,6 +54,7 @@ export interface ParsedProfile {
   /** Contact email shown in the sidebar, if the person published one. Treat as private. */
   email?: string
   roles: ParsedRole[]
+  education: ParsedEducation[]
   warnings: string[]
 }
 
@@ -197,6 +206,31 @@ export function parseLinkedInProfile(items: TextItem[]): ParsedProfile {
     for (const r of roles) if (!r.start) warnings.push(`No dates for "${r.title}" at ${r.company}`)
   }
 
+  // --- Education section: school (company-size line), then degree and years (body-size lines)
+  const education: ParsedEducation[] = []
+  const eduStart = right.findIndex((l) => near(l.size, SIZE.section) && /^education$/i.test(l.text))
+  if (eduStart >= 0) {
+    const eduEnd = right.findIndex((l, i) => i > eduStart && near(l.size, SIZE.section))
+    const edu = right.slice(eduStart + 1, eduEnd < 0 ? undefined : eduEnd)
+    for (let i = 0; i < edu.length; ) {
+      if (near(edu[i].size, SIZE.company)) {
+        const [school, next] = takeWrapped(edu, i, SIZE.company)
+        let detail = ''
+        let j = next
+        while (j < edu.length && !near(edu[j].size, SIZE.company)) detail = `${detail} ${edu[j++].text}`.trim()
+        const years = detail.match(/\(\s*(?:[A-Za-z]+\s+)?(\d{4})\s*(?:-\s*(?:[A-Za-z]+\s+)?(\d{4}))?\s*\)\s*$/)
+        const degree = detail.replace(/\s*·?\s*\([^()]*\)\s*$/, '').replace(/\s*·\s*$/, '').trim()
+        education.push({
+          school,
+          ...(degree && { degree }),
+          ...(years?.[1] && { startYear: Number(years[1]) }),
+          ...(years?.[2] && { endYear: Number(years[2]) }),
+        })
+        i = j
+      } else i++
+    }
+  }
+
   // A role listed twice (LinkedIn sometimes duplicates) is kept once.
   const seen = new Set<string>()
   const unique = roles.filter((r) => {
@@ -206,5 +240,5 @@ export function parseLinkedInProfile(items: TextItem[]): ParsedProfile {
     return true
   })
 
-  return { name, headline, location, linkedinUrl, email, roles: unique, warnings }
+  return { name, headline, location, linkedinUrl, email, roles: unique, education, warnings }
 }

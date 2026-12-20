@@ -77,6 +77,11 @@ export const Company = z.object({
   links: CompanyLinks.default({}),
   foundedYear: year.optional(),
   hqCity: z.string().max(120).optional(),
+  /** Institutions (universities, accelerators) are community connectors, not family-tree nodes. */
+  type: z.enum(['company', 'institution']).default('company'),
+  /** Admin-set; when unset a company counts as Waterloo-area if someone on the map founded it. */
+  isWaterlooArea: z.boolean().optional(),
+  endYear: year.optional(),
   sectors: z.array(z.string()).default([]),
   status: z.enum(['active', 'acquired', 'ipo', 'closed']).optional(),
   updatedAt: z.string(),
@@ -87,8 +92,8 @@ export type Company = z.infer<typeof Company>
 export const Role = z.object({
   personId: id,
   companyId: id,
-  /** founder/employee draw the person into the company bubble; the rest show on cards only. */
-  kind: z.enum(['founder', 'employee', 'board', 'advisor', 'investor']),
+  /** founder/employee draw the person into the company bubble; the rest show on cards only. `education` is a school (titles hold the degree). */
+  kind: z.enum(['founder', 'employee', 'board', 'advisor', 'investor', 'education']),
   titles: z.array(z.string()).default([]),
   startYear: year.optional(),
   endYear: year.optional(),
