@@ -59,12 +59,12 @@ shares, so the whole pipeline (profile → import → data → map) is proven en
 - [ ] Bubble Sets company bubbles; on-demand by default, "Always show" toggle (auto for
       small filtered views); layout quality score for tuning
 - [ ] Person and company side panels; `/p/:slug`, `/c/:slug` deep links
-- [ ] Connection stats in the snapshot and on cards; "Size nodes by"; "Most connected" list
+- [ ] Connection stats in the snapshot and on cards; "Size nodes by" (Most connected list done)
 - [ ] Node encodings: sector-colored ring segments per company founded, tier ring styles,
       "Open to" glow, badges, legend, "Style by" menu (glow and sector colors need Phase 4 tags)
 - [x] Search box with fly-to
 - [ ] Filter framework: fade-not-remove, filters stored in the URL, reset, presets
-      (company + founders-only filters done; presets and hop slider still to do)
+      (company, founders-only, connected and presets done; hop slider still to do)
 - [ ] Company cluster nodes when zoomed out, expand on click/zoom
 - [ ] Filters: My network (hop slider), Who, Link type
 - [x] Mobile layout check (bottom-sheet panel, collapsible options; keyboard-focusable nodes)

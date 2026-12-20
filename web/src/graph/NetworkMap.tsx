@@ -34,6 +34,8 @@ export default function NetworkMap({ data }: { data: GraphData }) {
   const [query, setQuery] = useState('')
   const [companyFilter, setCompanyFilter] = useState(() => new URLSearchParams(window.location.search).get('company') ?? '')
   const [foundersOnly, setFoundersOnly] = useState(() => new URLSearchParams(window.location.search).get('founders') === '1')
+  const [connectedOnly, setConnectedOnly] = useState(() => new URLSearchParams(window.location.search).get('connected') === '1')
+  const [showTop, setShowTop] = useState(false)
 
   // Filters live in the URL so a filtered view can be shared.
   useEffect(() => {
@@ -42,9 +44,11 @@ export default function NetworkMap({ data }: { data: GraphData }) {
     else q.delete('company')
     if (foundersOnly) q.set('founders', '1')
     else q.delete('founders')
+    if (connectedOnly) q.set('connected', '1')
+    else q.delete('connected')
     const qs = q.toString()
     window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`)
-  }, [companyFilter, foundersOnly])
+  }, [companyFilter, foundersOnly, connectedOnly])
 
   const pos = useMemo(() => computeLayout(data), [data])
   const bubbleIds = useMemo(() => bubbleCompanies(data), [data])
@@ -83,20 +87,28 @@ export default function NetworkMap({ data }: { data: GraphData }) {
 
   /** People who pass the filters; everyone else fades rather than disappears. */
   const matches = useMemo(() => {
-    if (!companyFilter && !foundersOnly) return null
+    if (!companyFilter && !foundersOnly && !connectedOnly) return null
     const ok = new Set<string>()
     for (const p of data.people) {
       const ms = data.memberships.filter((m) => m.personId === p.id)
       const inCompany = !companyFilter || ms.some((m) => m.companyId === companyFilter)
       const founder = !foundersOnly || ms.some((m) => m.kind === 'founder' && (!companyFilter || m.companyId === companyFilter))
-      if (inCompany && founder) ok.add(p.id)
+      if (inCompany && founder && (!connectedOnly || p.stats.connections > 0)) ok.add(p.id)
     }
     return ok
-  }, [companyFilter, foundersOnly, data])
+  }, [companyFilter, foundersOnly, connectedOnly, data])
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
     return q ? data.people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 6) : []
   }, [query, data])
+  const top = useMemo(() => [...data.people].sort((a, b) => b.stats.connections - a.stats.connections || a.name.localeCompare(b.name)).slice(0, 10), [data])
+  const PRESETS: Record<string, { founders: boolean; connected: boolean }> = {
+    everyone: { founders: false, connected: false },
+    founders: { founders: true, connected: false },
+    connected: { founders: false, connected: true },
+    'connected-founders': { founders: true, connected: true },
+  }
+  const preset = Object.entries(PRESETS).find(([, v]) => v.founders === foundersOnly && v.connected === connectedOnly)?.[0] ?? 'custom'
   const flyTo = (id: string) => {
     const n = pos.get(id)
     const svg = svgRef.current
@@ -297,9 +309,33 @@ export default function NetworkMap({ data }: { data: GraphData }) {
           <option value="">All companies</option>
           {[...data.companies].sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <label><input type="checkbox" checked={foundersOnly} onChange={(e) => setFoundersOnly(e.target.checked)} /> Founders only</label>
-        {(companyFilter || foundersOnly) && (
-          <button type="button" className="pill" onClick={() => (setCompanyFilter(''), setFoundersOnly(false))}>Reset</button>
+        <select
+          aria-label="Preset"
+          value={preset}
+          onChange={(e) => {
+            const v = PRESETS[e.target.value]
+            if (v) {
+              setFoundersOnly(v.founders)
+              setConnectedOnly(v.connected)
+            }
+          }}
+        >
+          <option value="everyone">Everyone</option>
+          <option value="founders">Founders</option>
+          <option value="connected">People with connections</option>
+          <option value="connected-founders">Connected founders</option>
+          {preset === 'custom' && <option value="custom" disabled>Custom</option>}
+        </select>
+        {(companyFilter || foundersOnly || connectedOnly) && (
+          <button type="button" className="pill" onClick={() => (setCompanyFilter(''), setFoundersOnly(false), setConnectedOnly(false))}>Reset</button>
+        )}
+        <button type="button" className="pill" aria-expanded={showTop} onClick={() => setShowTop((v) => !v)}>Most connected</button>
+        {showTop && (
+          <ol className="search-results top-list">
+            {top.map((p) => (
+              <li key={p.id}><button type="button" onClick={() => (flyTo(p.id), setShowTop(false))}>{p.name} <span className="muted small">· {p.stats.connections}</span></button></li>
+            ))}
+          </ol>
         )}
       </div>
 
