@@ -220,3 +220,39 @@ export async function deleteEvent(db: Firestore, id: string) {
   await db.doc(`companyEvents/${id}`).delete()
   return { deleted: id }
 }
+
+/** The slice of Firebase Auth that removing an admin needs (a fake in tests). */
+export interface AuthLike {
+  getUserByEmail(email: string): Promise<{ uid: string; customClaims?: Record<string, unknown> }>
+  setCustomUserClaims(uid: string, claims: Record<string, unknown> | null): Promise<void>
+  revokeRefreshTokens(uid: string): Promise<void>
+}
+
+export async function listAdmins(db: Firestore) {
+  const snap = await db.collection('admins').get()
+  return snap.docs.map((d) => d.id).sort()
+}
+
+/**
+ * Removes an admin: deletes them from the allowlist, clears the `admin` claim and revokes their
+ * sessions. Every admin call also re-checks the allowlist, so access ends at once.
+ * You cannot remove yourself, and the last admin cannot be removed.
+ */
+export async function removeAdmin(db: Firestore, auth: AuthLike, email: string, by: string) {
+  const target = String(email ?? '').trim().toLowerCase()
+  if (!target) throw new AdminError('invalid-argument', 'Give an email')
+  if (target === by.toLowerCase()) throw new AdminError('failed-precondition', 'You cannot remove yourself; ask another admin')
+  const all = await listAdmins(db)
+  if (!all.includes(target)) throw new AdminError('invalid-argument', 'That email is not on the admin list')
+  if (all.length <= 1) throw new AdminError('failed-precondition', 'The last admin cannot be removed')
+  await db.doc(`admins/${target}`).delete()
+  try {
+    const user = await auth.getUserByEmail(target)
+    const { admin: _admin, ...rest } = user.customClaims ?? {}
+    await auth.setCustomUserClaims(user.uid, Object.keys(rest).length ? rest : null)
+    await auth.revokeRefreshTokens(user.uid)
+  } catch (e) {
+    if ((e as { code?: string }).code !== 'auth/user-not-found') throw e
+  }
+  return { removed: target }
+}

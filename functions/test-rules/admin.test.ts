@@ -5,7 +5,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { AdminError, deleteEvent, isAllowedAdmin, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, saveEvent, saveImport, setPeopleHidden } from '../src/admin/handlers.js'
+import { AdminError, deleteEvent, isAllowedAdmin, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, saveEvent, saveImport, setPeopleHidden } from '../src/admin/handlers.js'
 import { parseLinkedInProfile } from '../src/importer/linkedinPdf.js'
 import { profile, toPdf } from '../test/fixtures.js'
 
@@ -128,5 +128,31 @@ describe('editing company events', () => {
     await expect(saveEvent(db, { kind: 'acquisition', companyId: 'maple', intoCompanyId: 'maple', year: 2016 }, 'x')).rejects.toBeInstanceOf(AdminError)
     await deleteEvent(db, events[0].id)
     expect((await listCompanies(db)).events).toEqual([])
+  })
+})
+
+describe('removing an admin', () => {
+  const calls: string[] = []
+  const auth = {
+    getUserByEmail: async (e: string) => (e.startsWith('ghost') ? Promise.reject(Object.assign(new Error('x'), { code: 'auth/user-not-found' })) : { uid: 'u1', customClaims: { admin: true, other: 1 } }),
+    setCustomUserClaims: async (_u: string, c: Record<string, unknown> | null) => void calls.push(`claims:${JSON.stringify(c)}`),
+    revokeRefreshTokens: async (u: string) => void calls.push(`revoke:${u}`),
+  }
+  it('deletes the allowlist entry, clears only the admin claim and revokes sessions', async () => {
+    calls.length = 0
+    for (const e of ['boss@example.com', 'two@example.com', 'ghost@example.com']) await db.doc(`admins/${e}`).set({ addedAt: 'now' })
+    await removeAdmin(db, auth, 'Two@Example.com', 'boss@example.com')
+    expect(await listAdmins(db)).toEqual(['boss@example.com', 'ghost@example.com'])
+    expect(calls).toEqual(['claims:{"other":1}', 'revoke:u1'])
+    await removeAdmin(db, auth, 'ghost@example.com', 'boss@example.com')
+    expect(await listAdmins(db)).toEqual(['boss@example.com'])
+  })
+  it('refuses to remove yourself, the last admin, or a stranger', async () => {
+    await db.doc('admins/boss@example.com').set({ addedAt: 'now' })
+    await expect(removeAdmin(db, auth, 'boss@example.com', 'boss@example.com')).rejects.toBeInstanceOf(AdminError)
+    await expect(removeAdmin(db, auth, 'nobody@example.com', 'boss@example.com')).rejects.toBeInstanceOf(AdminError)
+    await db.doc('admins/b@example.com').set({ addedAt: 'now' })
+    await db.doc('admins/boss@example.com').delete()
+    await expect(removeAdmin(db, auth, 'b@example.com', 'boss@example.com')).rejects.toBeInstanceOf(AdminError)
   })
 })

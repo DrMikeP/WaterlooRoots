@@ -179,6 +179,16 @@ Then open `https://waterlooroots.web.app/admin`, enter that email, open the link
 you, and you are in. (If you see "Not an admin yet", the email you signed in with is not the
 one on the list.)
 
+To remove an admin later (no checkout needed; the allowlist entry is deleted, the admin claim
+is cleared and their sessions are revoked, so access ends right away):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DrMikeP/WaterlooRoots/main/scripts/gcp/remove-admin.sh | bash -s -- someone@example.com
+```
+
+Admins can also remove each other on the **Admins** tab of `/admin`. You cannot remove
+yourself, and the last admin cannot be removed.
+
 What admins can do today: import LinkedIn PDFs (read once on the server and discarded,
 never stored), review and confirm what was read, save people **hidden** from the public
 map, choose who is shown, and publish the public map. Nothing real reaches the live site

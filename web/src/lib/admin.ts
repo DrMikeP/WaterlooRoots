@@ -135,6 +135,8 @@ export interface CompanyList {
 }
 
 export const api = {
+  admins: () => call<void, string[]>('adminListAdmins')().then((r) => r.data),
+  removeAdmin: (email: string) => call<{ email: string }, { removed: string }>('adminRemoveAdmin')({ email }).then((r) => r.data),
   companies: () => call<void, CompanyList>('adminListCompanies')().then((r) => r.data),
   saveEvent: (e: EventInput) => call<EventInput, { id: string }>('adminSaveEvent')(e).then((r) => r.data),
   deleteEvent: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteEvent')({ id }).then((r) => r.data),

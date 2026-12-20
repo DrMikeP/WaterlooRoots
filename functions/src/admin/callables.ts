@@ -2,12 +2,14 @@ import '../config.js'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
-import { AdminError, deleteEvent, isAllowedAdmin, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
+import { AdminError, deleteEvent, isAllowedAdmin, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
 
 /** Runs an admin operation; the caller must hold the `admin` claim (set by claimAdmin). */
 function admin<T, R>(fn: (data: T, email: string) => Promise<R> | R, opts: { memory?: '256MiB' | '512MiB' | '1GiB'; timeoutSeconds?: number } = {}) {
   return onCall({ memory: opts.memory ?? '256MiB', timeoutSeconds: opts.timeoutSeconds ?? 60, maxInstances: 3 }, async (req: CallableRequest<T>) => {
     if (req.auth?.token.admin !== true || !req.auth.token.email) throw new HttpsError('permission-denied', 'Admins only')
+    // The claim can outlive an ID token, so the allowlist is re-checked on every call.
+    if (!(await isAllowedAdmin(getFirestore(), req.auth.token.email, req.auth.token.email_verified))) throw new HttpsError('permission-denied', 'Admins only')
     try {
       return await fn(req.data, req.auth.token.email)
     } catch (e) {
@@ -39,3 +41,5 @@ export const adminPublish = admin(() => publish(getFirestore()))
 export const adminListCompanies = admin(() => listCompanies(getFirestore()))
 export const adminSaveEvent = admin((d: unknown, email) => saveEvent(getFirestore(), d, email))
 export const adminDeleteEvent = admin((d: { id: string }) => deleteEvent(getFirestore(), d.id))
+export const adminListAdmins = admin(() => listAdmins(getFirestore()))
+export const adminRemoveAdmin = admin((d: { email: string }, email) => removeAdmin(getFirestore(), getAuth(), d.email, email))
