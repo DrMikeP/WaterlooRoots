@@ -59,9 +59,9 @@ Throughout this doc, "member" with no qualifier means **founder member**.
   Hiring at a company implies B had an `employee` role at C.
 - **Spin-out / lineage (derived).** Nobody enters this by hand; it falls out of the roles.
   Company X is a **root** of company Y when any founder of Y worked at X before founding Y,
-  not only at their last job. Each company also has one **primary parent line**, taken from
-  its founders' *direct* last stop before founding, which drives the family tree and the
-  kinship words (§4.1). The other roots are listed as "also has roots in".
+  not only at their last job. Each company also has one **primary parent line**: the
+  Waterloo-area company most of its founders worked at *last* before founding it (ties go
+  to the most recent), which drives the kinship words (§4.1). The other roots are listed as "also has roots in".
 - **Institution (community connector).** Universities, colleges, accelerators and community
   organisations (University of Waterloo, Laurier, Communitech, Conestoga...) are never roots
   or branches. They show as connectors: who passed through them and which companies they link.
@@ -126,8 +126,7 @@ every person and link at once. The whole-network people graph moves to its own p
 
 **Kinship (who's related to whom)**
 
-Computed on the **primary parent line** (founders' direct last stop), restricted to
-Waterloo-area companies:
+Computed on the **primary parent line** (§3), restricted to Waterloo-area companies:
 
 | Label shown | Meaning | Precise degree (hover text) |
 |---|---|---|

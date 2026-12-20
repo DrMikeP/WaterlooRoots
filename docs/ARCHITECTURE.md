@@ -218,8 +218,9 @@ browser never recomputes it:
   founder of `to` worked at before founding it (`direct` = that founder's last stop).
   Institutions (`type: "institution"`) and placeholder employers ("Self employed") are
   excluded. Confirmed roles only.
-- `primaryParent[companyId]`: chosen from the `direct` entries (most founders; ties go to
-  the most recent), used for kinship (sibling / cousin with degree and "removed").
+- `primaryParent[companyId]`: for each founder, their most recent Waterloo-area employer
+  before founding; the company named by most founders wins (ties go to the most recent).
+  Used for kinship (sibling / cousin with degree and "removed").
 - `activeYears[companyId]`: founded year to end year, falling back to the span of its
   people's role dates when those are missing.
 - `connectors[companyId]`: Waterloo institutions its people passed through, with counts.
