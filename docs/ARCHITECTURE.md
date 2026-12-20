@@ -145,7 +145,8 @@ companies/{companyId}             PUBLIC read
   slug, name, formerNames: [string], logoUrl, tagline, about (Markdown), story,
   links: { website?, linkedin?, wikipedia?, crunchbase?, x?, github?, press?,
            custom: [{ label, url }] },
-  type: "company" | "institution", isWaterlooArea: bool,
+  type: "company" | "institution" | "fund" | "angel-network" | "capital-program" | "collective",
+  isWaterlooArea: bool,
   foundedYear, endYear?, hqCity, sectors: [string], headcountRange?,
   status: "active" | "acquired" | "ipo" | "closed", exitYear?, acquirerCompanyId?,
   createdBy, updatedBy, updatedAt
@@ -167,6 +168,13 @@ collaborations/{collabId}         PUBLIC read (confirmed only, via graph snapsho
 promptAnswers/{personId}           owner + ADMIN read/write
   byRole: { [roleId]: { hiredAsked: "answered" | "skipped", closeAsked: "answered" | "skipped" } }
   (so the "Who hired you?" / "Who did you work closely with?" prompts aren't repeated)
+
+investments/{investmentId}        PUBLIC read (confirmed, non-angel or opted-in, via snapshot)
+  investorType: "fund" | "person", investorId (companyId of the fund, or personId),
+  companyId, year?, source: "founder" | "partner" | "goose" | "importer", addedBy,
+  status: "suggested" | "confirmed" | "rejected", confirmedBy?,
+  angelOptIn?: bool        (person investors only; nothing is shown without it)
+  (no amounts, rounds or valuations, by design: PRODUCT_SPEC §4.1d)
 
 companySuggestions/{suggestionId} founders of the company + ADMIN read/write; Functions create
   companyId, field ("website" | "linkedin" | "wikipedia" | "crunchbase" | "logo" |
@@ -246,6 +254,14 @@ browser never recomputes it:
   is treated as the same tenure at the acquired company (`afterAcquisition` noted for the
   person card). Applied repeatedly so chains (Aeryon → FLIR → Teledyne FLIR) fold fully.
 - `events[companyId]`: confirmed acquisitions and renames for badges and timeline markers.
+- `capital`: for each fund, angel network or program shown on the map: `{ id, type, city,
+  partners: [personId], rainFrom: [{ companyId, people, built }], fallsOn: [{ companyId,
+  year? }] }`. Outside capital is included only if it backs a Waterloo-connected company and
+  has a network partner (PRODUCT_SPEC §4.1d). Lineage skips capital organizations, the same
+  way it skips institutions.
+- `givesBack[companyId]`: the capital organizations its people went on to join, with people.
+- `seasons[personId]`: `[{ kind: "build" | "connect" | "invest", from, to, companyId }]`,
+  from confirmed roles. Capital-titled roles at connectors count as invest.
 - `collaborations[]`: confirmed worked-closely links `{ a, b, companyId, years? }` for the
   people view (PRODUCT_SPEC §4.1c). Hires are already in the snapshot. Colleague overlap
   (same company, overlapping years) and hiring-family generations are computed in the
