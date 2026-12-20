@@ -77,6 +77,11 @@ filters now apply to the separate `/people` page.
       employers excluded
 - [x] Importer: read the **Education** section of LinkedIn PDFs as `education` roles, so
       universities show as community connectors
+- [ ] Acquisitions and renames: `companyEvents` collection; importer suggestions (same jump
+      by 2+ people with no gap into an existing company; "acquired by" wording); founder/admin
+      review and an editable list on the company profile (pre-filled from public sources);
+      fold acquisition-era roles into the original company before computing lineage; Exit
+      badges, acquirer lists, timeline markers, single-tenure person entries
 - [ ] Company `type` (company / institution), `isWaterlooArea`, `endYear`; admin screen to
       set them, with a starter list of known Waterloo institutions
 - [x] Snapshot: `lineage`, `primaryParent`, `activeYears`, `connectors`, `featured`
@@ -177,6 +182,13 @@ Goal: the map looks full and accurate on the day the first invitations go out.
 - [ ] Welcome posts, weekly conversation starter, long-thread summaries, digest intro
 - [ ] `@goose` answers with read-only graph tools
 - [ ] Usage/cost tally and budget stop; "AI" badge; members can mute Goose
+- [ ] **Company enrichment** (`enrichCompany` function, Claude API with web search and
+      fetch): links (website, LinkedIn, Wikipedia, Crunchbase), logo copied from the
+      company site or Wikipedia into Storage, founded/end years, status, acquisitions and
+      renames; Wikipedia and the Wayback Machine for defunct companies. Runs on new
+      companies, on request, and as a monthly sweep. Results go to `companySuggestions`
+      for a founder or admin to accept; review screen on the company profile and in admin.
+      Can start earlier than the board duties, since it doesn't need the board
 - [ ] Privacy page update
 
 ## Phase 8b: Admin analytics
