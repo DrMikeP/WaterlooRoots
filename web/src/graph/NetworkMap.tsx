@@ -3,11 +3,13 @@ import { select } from 'd3-selection'
 import { curveCatmullRomClosed, line } from 'd3-shape'
 import { zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { assignColors, foundedCompanies } from './colors'
+import { assignColors, companiesWorked, foundedCompanies } from './colors'
 import { bubbleCompanies, computeLayout } from './layout'
 import type { GraphData, GraphPerson } from './types'
 
 const R = 22
+
+const TIP_MAX = 10
 
 const initials = (name: string) =>
   name
@@ -197,11 +199,16 @@ export default function NetworkMap({ data }: { data: GraphData }) {
       {hover && tip && person.get(hover) && (
         <div className="tooltip" style={{ left: tip.x + 14, top: tip.y + 14 }}>
           <b>{person.get(hover)!.name}</b>
-          <div className="small muted">
-            {foundedCompanies(data.memberships, hover).length
-              ? 'Founded: ' + foundedCompanies(data.memberships, hover).map((m) => company.get(m.companyId)?.name).join(', ')
-              : 'No companies founded'}
-          </div>
+          <ul className="tip-list">
+            {companiesWorked(data.memberships, hover)
+              .slice(0, TIP_MAX)
+              .map((c) => (
+                <li key={c.companyId}>{c.founded ? <b>{company.get(c.companyId)?.name}</b> : company.get(c.companyId)?.name}</li>
+              ))}
+            {companiesWorked(data.memberships, hover).length > TIP_MAX && (
+              <li className="muted">+{companiesWorked(data.memberships, hover).length - TIP_MAX} more</li>
+            )}
+          </ul>
         </div>
       )}
 

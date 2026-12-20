@@ -26,3 +26,11 @@ export function assignColors(data: Pick<GraphData, 'memberships'>, bubbleIds: st
 export function foundedCompanies(memberships: GraphMembership[], personId: string): GraphMembership[] {
   return memberships.filter((m) => m.personId === personId && m.kind === 'founder').sort((a, b) => (a.startYear ?? 0) - (b.startYear ?? 0))
 }
+
+/** Every company a person worked at or founded, most recent first, with whether they founded it. */
+export function companiesWorked(memberships: GraphMembership[], personId: string): { companyId: string; founded: boolean }[] {
+  return memberships
+    .filter((m) => m.personId === personId)
+    .sort((a, b) => Number(b.current) - Number(a.current) || (b.startYear ?? 0) - (a.startYear ?? 0))
+    .map((m) => ({ companyId: m.companyId, founded: m.kind === 'founder' }))
+}
