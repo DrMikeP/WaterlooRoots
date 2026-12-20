@@ -68,6 +68,38 @@ shares, so the whole pipeline (profile → import → data → map) is proven en
 - [ ] Filters: My network (hop slider), Who, Link type
 - [ ] Mobile layout check
 
+**Front page redesign (decided 2026-12-20; PRODUCT_SPEC §4.1).** The company family tree
+replaces the people graph as the home page; the items above about bubbles, encodings and
+filters now apply to the separate `/people` page.
+
+- [ ] Importer: lineage from *every* earlier employer of each founder (not just the last
+      stop), with a `direct` flag; primary parent line; institutions and placeholder
+      employers excluded
+- [ ] Importer: read the **Education** section of LinkedIn PDFs as `education` roles, so
+      universities show as community connectors
+- [ ] Company `type` (company / institution), `isWaterlooArea`, `endYear`; admin screen to
+      set them, with a starter list of known Waterloo institutions
+- [ ] Snapshot: `lineage`, `primaryParent`, `activeYears`, `connectors`, `featured`
+- [ ] Hide unconfirmed links from the public snapshot (members-only overlay)
+- [ ] Family tree view: Roots / focus / Branches columns, faces on links, outside employers
+      as grey tags, "+N more", narration line, breadcrumb, slide transitions
+- [ ] "Around the same time" strip; kinship (Family, Sibling, Cousin with degree on hover,
+      Friend, Same time)
+- [ ] Timeline view: grouped Gantt for a picked company; year slider listing all active
+      companies
+- [ ] List view (text version of every view)
+- [ ] Person card, compact company card, community connector view; every name opens in
+      the family tree
+- [ ] Short links `/:slug` for people and companies (shared slug namespace), personal-link
+      banner, redirects from `/p/`, `/c/`, `?s=`; per-link social preview images
+- [ ] Featured company rotating daily
+- [ ] Light theme default with dark switch; WCAG 2.2 AA check; keyboard and screen-reader
+      pass; phone layout (vertical tree, bottom sheets)
+- [ ] Move the existing people map to `/people`
+
+A clickable prototype built on the private test profiles exists in the project's shared
+files (not in this repo, since it contains real profile data).
+
 **Review checkpoint (DrMike):** does the graph read well? Adjust styles before building on it.
 
 ## Phase 3: Sign-in and membership

@@ -57,8 +57,14 @@ Throughout this doc, "member" with no qualifier means **founder member**.
   the same company. This avoids storing co-founder links separately.
 - **Hire.** "Person A hired person B at company C." This is the directed, weaker link.
   Hiring at a company implies B had an `employee` role at C.
-- **Spin-out (derived).** When an employee of company X later founds company Y, the app can
-  draw a lineage arrow X → Y. Nobody enters this by hand; it falls out of the roles.
+- **Spin-out / lineage (derived).** Nobody enters this by hand; it falls out of the roles.
+  Company X is a **root** of company Y when any founder of Y worked at X before founding Y,
+  not only at their last job. Each company also has one **primary parent line**: the
+  Waterloo-area company most of its founders worked at *last* before founding it (ties go
+  to the most recent), which drives the kinship words (§4.1). The other roots are listed as "also has roots in".
+- **Institution (community connector).** Universities, colleges, accelerators and community
+  organisations (University of Waterloo, Laurier, Communitech, Conestoga...) are never roots
+  or branches. They show as connectors: who passed through them and which companies they link.
 
 Every role and hire records who added it. If a member adds a link that involves another
 member, that member is notified and can **confirm** or **dispute** it. Unconfirmed links show
@@ -66,9 +72,103 @@ with a subtle dashed style for members; admins resolve disputes.
 
 ## 4. Features
 
-### 4.1 Public front page: the network graph
+### 4.1 Public front page: the company family tree
 
-The graph is the home page, full-screen, with a small header (site name, search box,
+Decided with DrMike on 2026-12-20, from a UX review of the first map. The front page tells
+one company's story at a time and lets visitors explore step by step, instead of showing
+every person and link at once. The whole-network people graph moves to its own page (§4.1b).
+
+**Principles**
+
+1. Start with one story, not the whole network; grow only when the visitor asks.
+2. Position means something: left is earlier (roots), right is later (branches).
+3. Say it in words: a one-sentence narration replaces the legend; every link has a sentence
+   on hover and for screen readers.
+4. Facts in public, guesses in private: **unconfirmed links never appear on the public map.**
+   Members see them as "Is this right?" prompts.
+5. Companies are the nouns (cards), people are the faces on them.
+6. Accessible by default: WCAG 2.2 AA contrast, full keyboard use, a text (List) version of
+   every view, reduced motion respected. Built from HTML cards, not a canvas.
+7. Every view is a link, and previews well on LinkedIn.
+
+**Layout**
+
+- Header: site name, one line on what the site is, search ("Find a person or company"),
+  light/dark switch, "Request an invitation". **Light theme is the default.**
+- Narration line: e.g. "Aeryon Labs was founded in 2007 by ..., who came from VideoLocus.
+  People from Aeryon Labs went on to found Clearpath and ...". Breadcrumb of where the
+  visitor has been; browser Back works.
+- View switcher: **Family tree | Timeline | List**.
+- **Family tree:** three columns. **Roots ←** (Waterloo-area companies its founders came
+  from, as cards; outside employers such as Apple or Cisco as small grey tags under
+  "Also worked at"), the **focus company** card in the centre (name, years, founders as
+  faces, others who worked there, "Connected through" institution chips), and
+  **→ Branches** (companies its people went on to found). Curved lines join the cards, with
+  the faces of the people who made the jump on each line. Up to five cards per column,
+  then "+N more". Phones stack the columns vertically.
+- Clicking a company card moves it to the centre (slides in from the side it came from).
+- **Around the same time** strip under the tree: the top siblings, cousins and friends
+  active during the focus company's years, with a link to the Timeline.
+
+**Opening view**
+
+- No link: the **featured company**, rotating daily among companies with a story on both
+  sides (admins can pin one). Breadcrumb reads "Today's featured company".
+- Short links use clean paths: `waterlooroots.ca/aeryon-labs` opens on that company;
+  `waterlooroots.ca/<person-slug>` opens on that person's current company (most recent
+  founder role, else current job; they can choose another in their profile), rings their
+  face, opens their card, and shows a banner "<Name> shared their Waterloo roots" with a
+  "Find yours" button. People and companies share one slug namespace (clashes get a
+  suffix); `/p/<slug>`, `/c/<slug>` and `?s=<slug>` redirect to the short path. Hidden
+  profiles get no personal link and fall back to the home page silently.
+- Each short link has its own social preview image: the three-column tree for that company,
+  with the person's face ringed.
+
+**Kinship (who's related to whom)**
+
+Computed on the **primary parent line** (§3), restricted to Waterloo-area companies:
+
+| Label shown | Meaning | Precise degree (hover text) |
+|---|---|---|
+| Family | The focus company's own roots and branches | Parent / child |
+| Sibling | Shares a parent company | Sibling |
+| Cousin | Shares a grandparent or older ancestor | "first cousin", "second cousin once removed, through PixStream", ... |
+| Friend | No shared ancestor, but someone worked at both | Names the person |
+| Same time | Overlapping active years only | Years of overlap |
+
+Institutions never create kinship. Only two kinship words (Sibling, Cousin) appear on
+screen; the exact degree is in the hover text for those who enjoy it.
+
+**Timeline view (zoomed out)**
+
+- A Gantt chart: company names in a fixed left column, one bar per Waterloo-area company on
+  a shared year axis, from first to last active year (a fading end = still active).
+- With a company picked: only it and its related companies, grouped under headings
+  (Family, Siblings, Cousins, Friends), each row saying why it's there; the "Same time"
+  companies collapse behind one button. The picked company's years are shaded; arrows mark
+  where family members grew out of each other.
+- With nothing picked: a year slider lists every company active that year
+  ("14 companies active in 2010").
+- Institutions are not shown.
+
+**Cards**
+
+- **Person card** (side panel; bottom sheet on phones): photo, headline, "Show <name> in the
+  family tree", career timeline (founded / co-founded with / worked at / studied or worked
+  at), confirmed "hired by" sentences, LinkedIn button. Every company or person name in it
+  opens that company or person in the family tree.
+- **Company card:** three big numbers (people, roots, branches), "Show in the family tree",
+  founders, others as faces, then Roots and Branches as compact rows (name, year, faces of
+  the people who made the jump; full sentence on hover). No paragraphs.
+- **Institution (connector) view:** a "Community connector" card with the people who passed
+  through and a grid of the Waterloo companies they connect.
+
+### 4.1b Whole-network people map (separate page)
+
+Kept for people who want the big picture of individuals. Everything below describes this
+page; its unconfirmed-link styles are members-only, like the rest of the site.
+
+The people map is a full-screen page with a small header (site name, search box,
 "Request an invitation", "Member sign in").
 
 **Default visual language** (your proposal, refined):
@@ -369,7 +469,7 @@ side panel when a company is clicked on the map).
 |---|---|
 | Identity | Name, former names, logo, one-line description, longer "about" (Markdown) |
 | Links | Website, LinkedIn company page, Wikipedia page, Crunchbase, X/Twitter, GitHub, press kit, plus up to 5 custom labeled links. Each shows with its icon; URLs are validated and normalized |
-| Facts | Founded year, HQ city (default Waterloo Region), sectors, status (active / acquired / IPO / closed), exit year, acquirer (link to another company on the map if it's there), peak headcount range |
+| Facts | Type (company or institution), founded year, end year (closed or acquired; blank = active), HQ city (default Waterloo Region) and a Waterloo-area flag, sectors, status (active / acquired / IPO / closed), exit year, acquirer (link to another company on the map if it's there), peak headcount range. The timeline and kinship need founded and end years, so the importer and profile editing nudge for them |
 | Story | "How it started": a short origin story written by its founders |
 | People (derived) | Founders, alumni on the map, who hired whom there, and spin-outs (companies its alumni founded), with company stats (§4.1) |
 
