@@ -5,7 +5,7 @@
  * still shows people and publishes.
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { FieldValue, type Firestore } from 'firebase-admin/firestore'
+import { FieldValue, type Firestore, type WriteBatch } from 'firebase-admin/firestore'
 import { z } from 'zod'
 import { normalizeCompanyName } from '../importer/companies.js'
 import { isInstitutionName } from '../model/institutions.js'
@@ -43,9 +43,14 @@ const kinds = new Set(['founder', 'employee', 'education'])
 
 export async function getClaimDraft(db: Firestore, token: unknown, now = new Date()) {
   const { invite } = await openInvite(db, token, now)
+  return { ...(await draftFor(db, invite.personId)), expiresAt: invite.expiresAt }
+}
+
+/** One person's editable career, plus the public company list for autocomplete. */
+export async function draftFor(db: Firestore, personId: string) {
   const [person, roles, companies] = await Promise.all([
-    db.doc(`people/${invite.personId}`).get(),
-    db.collection('roles').where('personId', '==', invite.personId).get(),
+    db.doc(`people/${personId}`).get(),
+    db.collection('roles').where('personId', '==', personId).get(),
     db.collection('companies').get(),
   ])
   const name = new Map(companies.docs.map((d) => [d.id, d.get('name') as string]))
@@ -53,7 +58,6 @@ export async function getClaimDraft(db: Firestore, token: unknown, now = new Dat
     name: person.get('name') as string,
     headline: (person.get('headline') as string | undefined) ?? '',
     location: (person.get('location') as string | undefined) ?? '',
-    expiresAt: invite.expiresAt,
     roles: roles.docs
       .filter((d) => kinds.has(d.get('kind')))
       .map((d) => ({
@@ -92,11 +96,25 @@ export type ClaimSubmission = z.infer<typeof ClaimSubmission>
 
 /** Applies the person's fixes and marks the profile claimed. New jobs stay unconfirmed until a coworker or founder confirms them. */
 export async function submitClaim(db: Firestore, token: unknown, input: unknown, now = new Date()) {
+  const sub = parseSubmission(input)
+  const { ref, invite } = await openInvite(db, token, now)
+  await applySubmission(db, invite.personId, sub, now, true, (batch) => batch.update(ref, { claimedAt: now.toISOString() }))
+  return { personId: invite.personId }
+}
+
+/** A signed-in member editing their own profile later (no claim bookkeeping). */
+export async function submitOwnProfile(db: Firestore, personId: string, input: unknown, now = new Date()) {
+  await applySubmission(db, personId, parseSubmission(input), now, false)
+  return { personId }
+}
+
+function parseSubmission(input: unknown) {
   const parsed = ClaimSubmission.safeParse(input)
   if (!parsed.success) throw new ClaimError('invalid-argument', 'Some of those details are not valid')
-  const sub = parsed.data
-  const { ref, invite } = await openInvite(db, token, now)
-  const personId = invite.personId
+  return parsed.data
+}
+
+async function applySubmission(db: Firestore, personId: string, sub: ClaimSubmission, now: Date, claiming: boolean, extra?: (b: WriteBatch) => void) {
   const stamp = now.toISOString()
   const own = await db.collection('roles').where('personId', '==', personId).get()
   const ownIds = new Set(own.docs.map((d) => d.id))
@@ -126,11 +144,40 @@ export async function submitClaim(db: Firestore, token: unknown, input: unknown,
   batch.update(db.doc(`people/${personId}`), {
     ...(sub.headline !== undefined && { headline: sub.headline }),
     ...(sub.location !== undefined && { location: sub.location }),
-    status: 'network',
-    claimedAt: stamp,
+    ...(claiming && { status: 'network', claimedAt: stamp }),
     updatedAt: stamp,
   })
-  batch.update(ref, { claimedAt: stamp })
+  extra?.(batch)
   await batch.commit()
-  return { personId }
+}
+
+export const LINK_WINDOW_DAYS = 7
+/** The slice of Firebase Auth that linking needs (a fake in tests). */
+export interface AuthLike {
+  getUser(uid: string): Promise<{ customClaims?: Record<string, unknown> }>
+  setCustomUserClaims(uid: string, claims: Record<string, unknown> | null): Promise<void>
+}
+
+/**
+ * After claiming, the person can keep their profile by signing in with an email link. Presenting the
+ * claim link again (within a week of claiming) ties that verified email to the profile: the account
+ * gets the `personId` and `tier` claims, and the email is stored privately.
+ */
+export async function linkAccount(db: Firestore, auth: AuthLike, who: { uid: string; email?: string; verified?: boolean }, token: unknown, now = new Date()) {
+  if (!who.email || !who.verified) throw new ClaimError('failed-precondition', 'Sign in with the emailed link first')
+  if (typeof token !== 'string' || token.length < 40 || token.length > 100) throw new ClaimError('not-found', 'This link is not valid')
+  const ref = db.doc(`claimInvites/${hashToken(token)}`)
+  const snap = await ref.get()
+  if (!snap.exists) throw new ClaimError('not-found', 'This link is not valid')
+  const invite = ClaimInvite.parse(snap.data())
+  if (!invite.claimedAt) throw new ClaimError('failed-precondition', 'Confirm your profile first')
+  if (invite.linkedUid && invite.linkedUid !== who.uid) throw new ClaimError('failed-precondition', 'This profile is already linked to an account')
+  if (now.getTime() - new Date(invite.claimedAt).getTime() > LINK_WINDOW_DAYS * 86_400_000) throw new ClaimError('failed-precondition', 'This link can no longer be used to sign in')
+  const person = await db.doc(`people/${invite.personId}`).get()
+  const tier = person.get('status') === 'founder' ? 'founder' : 'network'
+  await db.doc(`people_private/${invite.personId}`).set({ email: who.email.toLowerCase(), notifyPref: 'digest', visibility: {}, roles: [], uid: who.uid }, { merge: true })
+  const claims = (await auth.getUser(who.uid)).customClaims ?? {}
+  await auth.setCustomUserClaims(who.uid, { ...claims, personId: invite.personId, tier })
+  await ref.update({ linkedUid: who.uid })
+  return { personId: invite.personId, tier }
 }

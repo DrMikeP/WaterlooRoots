@@ -19,7 +19,7 @@ export interface Draft {
   name: string
   headline: string
   location: string
-  expiresAt: string
+  expiresAt?: string
   roles: DraftRole[]
   companies: { id: string; name: string }[]
 }

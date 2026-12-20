@@ -50,6 +50,8 @@ export const ClaimInvite = z.object({
   createdAt: z.string(),
   expiresAt: z.string(),
   claimedAt: z.string().optional(),
+  /** The signed-in account linked to this profile through the invite. */
+  linkedUid: z.string().optional(),
 })
 export type ClaimInvite = z.infer<typeof ClaimInvite>
 

@@ -2,7 +2,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { ClaimError, createClaimInvite, getClaimDraft, hashToken, submitClaim } from '../src/claims/handlers.js'
+import { ClaimError, createClaimInvite, draftFor, getClaimDraft, hashToken, linkAccount, submitClaim, submitOwnProfile } from '../src/claims/handlers.js'
 import { saveRecords } from '../src/model/store.js'
 import { graphToRecords } from '../src/model/records.js'
 
@@ -73,5 +73,37 @@ describe('claim links', () => {
     const res = await saveRecords(db, graphToRecords(g as never, 'import', undefined, { hidden: true }))
     expect(res.skipped.join()).toMatch(/claimed/)
     expect((await db.doc('roles/ada--oak-systems').get()).exists).toBe(false)
+  })
+})
+
+describe('keeping a profile with an account', () => {
+  const claimsSet: Record<string, Record<string, unknown> | null> = {}
+  const auth = {
+    getUser: async () => ({ customClaims: { admin: true } as Record<string, unknown> }),
+    setCustomUserClaims: async (uid: string, c: Record<string, unknown> | null) => void (claimsSet[uid] = c),
+  }
+  const ada = { uid: 'u-ada', email: 'Ada@Example.com', verified: true }
+  it('links a verified email after the profile is claimed, keeping other claims', async () => {
+    const { token } = await createClaimInvite(db, 'ada', 'boss@example.com', 'admin')
+    await expect(linkAccount(db, auth, ada, token)).rejects.toThrow(/Confirm your profile first/)
+    await submitClaim(db, token, {})
+    await expect(linkAccount(db, auth, { ...ada, verified: false }, token)).rejects.toBeInstanceOf(ClaimError)
+    expect(await linkAccount(db, auth, ada, token)).toEqual({ personId: 'ada', tier: 'network' })
+    expect(claimsSet['u-ada']).toEqual({ admin: true, personId: 'ada', tier: 'network' })
+    expect((await db.doc('people_private/ada').get()).get('email')).toBe('ada@example.com')
+    await linkAccount(db, auth, ada, token) // same account again is fine
+    await expect(linkAccount(db, auth, { ...ada, uid: 'someone-else' }, token)).rejects.toThrow(/already linked/)
+  })
+  it('stops linking a week after the claim', async () => {
+    const { token } = await createClaimInvite(db, 'ada', 'boss@example.com', 'admin')
+    await submitClaim(db, token, {}, new Date('2026-01-01'))
+    await expect(linkAccount(db, auth, ada, token, new Date('2026-01-10'))).rejects.toThrow(/no longer/)
+  })
+  it('lets a linked member edit only their own profile later, without changing their tier', async () => {
+    await db.doc('people/ada').update({ status: 'founder' })
+    await submitOwnProfile(db, 'ada', { headline: 'Updated', removeRoleIds: ['ada--oak-systems'] })
+    expect((await db.doc('people/ada').get()).data()).toMatchObject({ status: 'founder', headline: 'Updated' })
+    await expect(submitOwnProfile(db, 'ada', { removeRoleIds: ['bo--maple-robotics'] })).rejects.toBeInstanceOf(ClaimError)
+    expect((await draftFor(db, 'ada')).roles.map((r) => r.companyName)).toEqual(['Maple Robotics'])
   })
 })
