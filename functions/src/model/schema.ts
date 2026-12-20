@@ -1,0 +1,116 @@
+/**
+ * Firestore data model (docs/ARCHITECTURE.md §3). One schema per collection; public and
+ * private fields live in separate collections because rules work per document.
+ */
+import { z } from 'zod'
+
+const url = z.url({ protocol: /^https$/ })
+const year = z.number().int().min(1900).max(2100)
+const id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/)
+
+export const LinkedInUrl = z.string().regex(/^https:\/\/www\.linkedin\.com\/in\/[^/?#\s]+$/)
+
+export const PersonLinks = z
+  .object({
+    x: url, bluesky: url, threads: url, facebook: url, instagram: url, github: url,
+    youtube: url, blog: url, website: url,
+    custom: z.array(z.object({ label: z.string().min(1).max(40), url })).max(10),
+  })
+  .partial()
+
+/** people/{personId}: public. Holds only fields the person set to Public. */
+export const PersonPublic = z.object({
+  slug: id,
+  name: z.string().min(1).max(120),
+  headline: z.string().max(300).optional(),
+  location: z.string().max(120).optional(),
+  photoUrl: url.optional(),
+  bio: z.string().max(2000).optional(),
+  linkedinUrl: LinkedInUrl.optional(),
+  links: PersonLinks.default({}),
+  openTo: z.array(z.enum(['advising', 'investing', 'cofounding', 'being-hired', 'hiring'])).optional(),
+  status: z.enum(['founder', 'network', 'unclaimed']),
+  hiddenFromPublic: z.boolean().default(false),
+  source: z.enum(['linkedin-pdf', 'manual', 'signup']),
+  createdBy: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+export type PersonPublic = z.infer<typeof PersonPublic>
+
+/** people_founders/{personId}: visible to founders only. */
+export const PersonFounders = z.object({
+  contactEmail: z.email().optional(),
+  phone: z.string().max(40).optional(),
+  bookingUrl: url.optional(),
+  reachMeNote: z.string().max(300).optional(),
+  city: z.string().max(120).optional(),
+  links: PersonLinks.optional(),
+  openTo: PersonPublic.shape.openTo,
+})
+export type PersonFounders = z.infer<typeof PersonFounders>
+
+/** people_private/{personId}: the person and admins only. */
+export const PersonPrivate = z.object({
+  email: z.email().optional(),
+  notifyPref: z.enum(['all', 'digest', 'none']).default('digest'),
+  visibility: z.record(z.string(), z.enum(['public', 'founders', 'me'])).default({}),
+  roles: z.array(z.enum(['moderator', 'admin'])).default([]),
+})
+export type PersonPrivate = z.infer<typeof PersonPrivate>
+
+export const CompanyLinks = z
+  .object({
+    website: url, linkedin: url, wikipedia: url, crunchbase: url, x: url, github: url, press: url,
+    custom: z.array(z.object({ label: z.string().min(1).max(40), url })).max(10),
+  })
+  .partial()
+
+/** companies/{companyId}: public. */
+export const Company = z.object({
+  slug: id,
+  name: z.string().min(1).max(120),
+  formerNames: z.array(z.string()).default([]),
+  aliases: z.array(z.string()).default([]),
+  tagline: z.string().max(200).optional(),
+  about: z.string().max(5000).optional(),
+  links: CompanyLinks.default({}),
+  foundedYear: year.optional(),
+  hqCity: z.string().max(120).optional(),
+  sectors: z.array(z.string()).default([]),
+  status: z.enum(['active', 'acquired', 'ipo', 'closed']).optional(),
+  updatedAt: z.string(),
+})
+export type Company = z.infer<typeof Company>
+
+/** roles/{roleId}: someone founded or worked at a company. */
+export const Role = z.object({
+  personId: id,
+  companyId: id,
+  /** founder/employee draw the person into the company bubble; the rest show on cards only. */
+  kind: z.enum(['founder', 'employee', 'board', 'advisor', 'investor']),
+  titles: z.array(z.string()).default([]),
+  startYear: year.optional(),
+  endYear: year.optional(),
+  current: z.boolean().default(false),
+  confirmed: z.boolean(),
+  confirmedBy: z.string().optional(),
+  addedBy: z.string(),
+})
+export type Role = z.infer<typeof Role>
+
+/** hires/{hireId}: hirer brought hiree into a company. Imports create these unconfirmed. */
+export const Hire = z.object({
+  hirerId: id,
+  hireeId: id,
+  companyId: id,
+  year: year.optional(),
+  confirmed: z.boolean(),
+  confirmedBy: z.string().optional(),
+  addedBy: z.string(),
+})
+export type Hire = z.infer<typeof Hire>
+
+/** Deterministic ids, so re-importing the same profile updates instead of duplicating. */
+export const roleId = (personId: string, companyId: string) => `${personId}--${companyId}`
+export const hireId = (hirerId: string, hireeId: string, companyId: string) => `${hirerId}--${hireeId}--${companyId}`

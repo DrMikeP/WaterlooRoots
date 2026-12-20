@@ -1,0 +1,70 @@
+/** Firestore reads and writes for the graph records (Admin SDK; bypasses security rules). */
+import type { Firestore } from 'firebase-admin/firestore'
+import { buildSnapshot, type Records } from './records.js'
+import { Company, Hire, PersonPublic, Role } from './schema.js'
+
+/** Firestore documents are capped at 1 MiB; past this, move the snapshot to Cloud Storage. */
+const MAX_SNAPSHOT_BYTES = 900_000
+
+/**
+ * Saves imported records. Re-importing is safe: ids are deterministic, profiles someone has
+ * claimed are never overwritten, edited company fields are kept, and a confirmed hire is
+ * never downgraded to a suggestion.
+ */
+export async function saveRecords(db: Firestore, r: Records): Promise<{ written: number; skipped: string[] }> {
+  const skipped: string[] = []
+  let written = 0
+  const writer = db.bulkWriter()
+  const existing = async (path: string, ids: string[]) =>
+    new Map((ids.length ? await db.getAll(...ids.map((id) => db.doc(`${path}/${id}`))) : []).filter((d) => d.exists).map((d) => [d.id, d.data()!]))
+
+  const people = await existing('people', [...r.people.keys()])
+  for (const [id, p] of r.people) {
+    const prev = people.get(id)
+    if (prev && prev.status !== 'unclaimed') {
+      skipped.push(`people/${id} (claimed by its owner)`)
+      continue
+    }
+    writer.set(db.doc(`people/${id}`), PersonPublic.parse({ ...p, createdAt: prev?.createdAt ?? p.createdAt }))
+    written++
+  }
+  const companies = await existing('companies', [...r.companies.keys()])
+  for (const [id, c] of r.companies) {
+    const prev = companies.get(id)
+    const doc = prev ? { ...prev, aliases: [...new Set([...(prev.aliases ?? []), ...c.aliases])] } : c
+    writer.set(db.doc(`companies/${id}`), Company.parse(doc))
+    written++
+  }
+  for (const [id, role] of r.roles) {
+    writer.set(db.doc(`roles/${id}`), Role.parse(role), { merge: true })
+    written++
+  }
+  const hires = await existing('hires', [...r.hires.keys()])
+  for (const [id, h] of r.hires) {
+    if (hires.get(id)?.confirmed) continue
+    writer.set(db.doc(`hires/${id}`), Hire.parse(h))
+    written++
+  }
+  await writer.close()
+  return { written, skipped }
+}
+
+export async function loadRecords(db: Firestore): Promise<Records> {
+  const [people, companies, roles, hires] = await Promise.all(['people', 'companies', 'roles', 'hires'].map((c) => db.collection(c).get()))
+  return {
+    people: new Map(people.docs.map((d) => [d.id, PersonPublic.parse(d.data())])),
+    companies: new Map(companies.docs.map((d) => [d.id, Company.parse(d.data())])),
+    roles: new Map(roles.docs.map((d) => [d.id, Role.parse(d.data())])),
+    hires: new Map(hires.docs.map((d) => [d.id, Hire.parse(d.data())])),
+  }
+}
+
+/** Rebuilds the public snapshot (confirmed data only) and stores it at publicGraph/current. */
+export async function publishGraph(db: Firestore): Promise<{ people: number; companies: number; links: number; bytes: number }> {
+  const graph = buildSnapshot(await loadRecords(db))
+  const json = JSON.stringify(graph)
+  const bytes = Buffer.byteLength(json)
+  if (bytes > MAX_SNAPSHOT_BYTES) throw new Error(`Graph snapshot is ${bytes} bytes; move it to Cloud Storage (ARCHITECTURE §3)`)
+  await db.doc('publicGraph/current').set({ json, generatedAt: graph.generatedAt, people: graph.people.length })
+  return { people: graph.people.length, companies: graph.companies.length, links: graph.links.length, bytes }
+}

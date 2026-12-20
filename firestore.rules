@@ -1,8 +1,53 @@
 rules_version = '2';
 
-// Phase 1: everything is locked down. Phase 2 opens read access to the public graph.
+// Access model: docs/ARCHITECTURE.md §3 and §5. Tested in functions/test-rules/.
+// Writes all go through Cloud Functions (Admin SDK bypasses rules), so clients write nothing yet.
+// Auth custom claims, set by Functions: tier ("founder" | "network"), admin, moderator, personId.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function isFounder() { return signedIn() && (request.auth.token.tier == 'founder' || isAdmin()); }
+    function isSelf(personId) { return signedIn() && request.auth.token.personId == personId; }
+
+    // Public profile fields. Hidden profiles are visible to founders only.
+    match /people/{personId} {
+      allow get, list: if resource.data.hiddenFromPublic == false || isFounder() || isSelf(personId);
+      allow write: if false;
+    }
+    // Fields a person shared with founders only.
+    match /people_founders/{personId} {
+      allow read: if isFounder() || isSelf(personId);
+      allow write: if false;
+    }
+    // Login email, preferences, visibility settings, roles: the person and admins only.
+    match /people_private/{personId} {
+      allow read: if isSelf(personId) || isAdmin();
+      allow write: if false;
+    }
+    match /companies/{companyId} {
+      allow read: if true;
+      allow write: if false;
+      match /history/{editId} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+    // Raw roles and hires include unconfirmed suggestions, so the public sees them only
+    // through the published snapshot, which holds confirmed links only.
+    match /roles/{roleId} {
+      allow read: if isFounder() || (signedIn() && resource.data.personId == request.auth.token.personId);
+      allow write: if false;
+    }
+    match /hires/{hireId} {
+      allow read: if isFounder();
+      allow write: if false;
+    }
+    match /publicGraph/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // Everything else stays locked.
     match /{document=**} {
       allow read, write: if false;
     }

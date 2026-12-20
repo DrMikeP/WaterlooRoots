@@ -45,7 +45,7 @@ export interface GraphMembership {
 export interface GraphLink {
   source: string
   target: string
-  kind: 'cofounder' | 'possible-cofounder' | 'possible-hire'
+  kind: 'cofounder' | 'hire' | 'possible-cofounder' | 'possible-hire'
   companyId: string
   /** Links inferred from dates (not stated in a title) are suggestions until a person confirms them. */
   confirmed: boolean
@@ -167,46 +167,77 @@ export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): 
     }
   }
 
-  // --- Spin-outs: the company someone was at just before founding another one
+  const companies = finishGraph(
+    people,
+    clusters.map((c) => ({ id: c.key, name: c.name, variants: c.variants })),
+    mems,
+    links,
+    otherRoles,
+  )
+  const spinouts = findSpinouts(people, mems)
+
+  return {
+    graph: { generatedAt: new Date().toISOString(), people, companies, memberships: mems, links, spinouts, otherRoles },
+    report,
+  }
+}
+
+const thisYearNow = () => new Date().getFullYear()
+const endOfM = (m: GraphMembership) => (m.current ? thisYearNow() : (m.endYear ?? m.startYear ?? thisYearNow()))
+
+/** Spin-outs: the company someone was at just before founding another one. */
+export function findSpinouts(people: GraphPerson[], mems: GraphMembership[]): GraphData['spinouts'] {
   const spin = new Map<string, Set<string>>()
   for (const person of people) {
     const mine = mems.filter((m) => m.personId === person.id && m.startYear !== undefined)
     for (const y of mine.filter((m) => m.kind === 'founder')) {
       const before = mine
         .filter((x) => x.companyId !== y.companyId && x.startYear! < y.startYear!)
-        .sort((a, b) => endOf(b) - endOf(a) || b.startYear! - a.startYear!)[0]
+        .sort((a, b) => endOfM(b) - endOfM(a) || b.startYear! - a.startYear!)[0]
       if (!before) continue
       const k = `${before.companyId}>${y.companyId}`
       spin.set(k, (spin.get(k) ?? new Set()).add(person.id))
     }
   }
-  const spinouts = [...spin].map(([k, via]) => {
+  return [...spin].map(([k, via]) => {
     const [from, to] = k.split('>')
     return { from, to, via: [...via] }
   })
+}
 
-  // --- Companies and stats
-  const companies: GraphCompany[] = clusters
-    .filter((c) => byCompany.has(c.key) || otherRoles.some((o) => o.companyId === c.key))
+/** Fills in person stats and returns the companies that appear on the map, with their stats. */
+export function finishGraph(
+  people: GraphPerson[],
+  companyInfo: { id: string; name: string; variants: string[] }[],
+  mems: GraphMembership[],
+  links: GraphLink[],
+  otherRoles: GraphData['otherRoles'],
+): GraphCompany[] {
+  const spinouts = findSpinouts(people, mems)
+  const byCompany = new Map<string, GraphMembership[]>()
+  for (const m of mems) byCompany.set(m.companyId, [...(byCompany.get(m.companyId) ?? []), m])
+  const companies: GraphCompany[] = companyInfo
+    .filter((c) => byCompany.has(c.id) || otherRoles.some((o) => o.companyId === c.id))
     .map((c) => {
-      const ms = byCompany.get(c.key) ?? []
+      const ms = byCompany.get(c.id) ?? []
       const founderStarts = ms.filter((m) => m.kind === 'founder' && m.startYear).map((m) => m.startYear!)
       return {
-        id: c.key,
+        id: c.id,
         name: c.name,
         variants: c.variants,
         foundedYear: founderStarts.length ? Math.min(...founderStarts) : undefined,
-        stats: { alumni: new Set(ms.map((m) => m.personId)).size, founderFactory: spinouts.filter((s) => s.from === c.key).length },
+        stats: { alumni: new Set(ms.map((m) => m.personId)).size, founderFactory: spinouts.filter((s) => s.from === c.id).length },
       }
     })
 
   for (const p of people) {
     const neighbours = new Set(links.filter((l) => l.source === p.id || l.target === p.id).map((l) => (l.source === p.id ? l.target : l.source)))
     const founded = mems.filter((m) => m.personId === p.id && m.kind === 'founder').map((m) => m.companyId)
-    const hired = links.filter((l) => l.kind === 'possible-hire' && l.source === p.id).map((l) => l.target)
+    const hired = links.filter((l) => (l.kind === 'hire' || l.kind === 'possible-hire') && l.source === p.id).map((l) => l.target)
     const rootsOf = new Set(
       mems.filter((m) => hired.includes(m.personId) && m.kind === 'founder' && !founded.includes(m.companyId)).map((m) => m.companyId),
     )
+    p.isFounder = founded.length > 0
     p.stats = {
       connections: neighbours.size,
       cofounders: new Set(links.filter((l) => l.kind === 'cofounder' && (l.source === p.id || l.target === p.id)).map((l) => (l.source === p.id ? l.target : l.source))).size,
@@ -214,9 +245,5 @@ export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): 
       rootsOf: rootsOf.size,
     }
   }
-
-  return {
-    graph: { generatedAt: new Date().toISOString(), people, companies, memberships: mems, links, spinouts, otherRoles },
-    report,
-  }
+  return companies
 }
