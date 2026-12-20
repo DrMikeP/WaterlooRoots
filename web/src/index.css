@@ -102,3 +102,21 @@ html[data-theme='dark'] { --panel: #1e293b; --border: #334155; --muted: #94a3b8;
 .admin fieldset { border: 1px solid #e4dfd5; border-radius: 10px; background: #fff; margin: 1rem 0; }
 .event-form { display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: flex-end; margin: 1rem 0; }
 .event-form label { display: grid; gap: 0.2rem; font-size: 0.85rem; }
+
+/* Map search, filters and small screens */
+.map-search {
+  position: absolute; top: 0.6rem; left: 0.6rem; z-index: 4; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.6rem; font-size: 0.8rem; max-width: calc(100% - 1.2rem);
+}
+.map-search input[type='search'], .map-search select { font: inherit; padding: 0.25rem 0.4rem; min-height: 32px; }
+.search-results { position: absolute; top: 100%; left: 0; margin: 2px 0 0; padding: 0.2rem; list-style: none; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; min-width: 12rem; }
+.search-results button { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 0.4rem 0.5rem; cursor: pointer; }
+.search-results button:hover, .search-results button:focus-visible { background: var(--border); }
+.map-controls summary { cursor: pointer; font-weight: 600; }
+.node:focus-visible { outline: none; }
+.node:focus-visible .node-face { stroke: #2563eb; stroke-width: 3; }
+@media (max-width: 700px) {
+  .topbar { flex-wrap: wrap; gap: 0.3rem 1rem; }
+  .map-controls { left: 0.6rem; right: auto; bottom: 0.6rem; max-width: calc(100% - 1.2rem); }
+  .panel { top: auto; left: 0; width: 100%; max-height: 60%; border-left: 0; border-top: 1px solid var(--border); }
+}

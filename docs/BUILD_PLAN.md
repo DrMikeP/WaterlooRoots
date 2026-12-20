@@ -62,11 +62,12 @@ shares, so the whole pipeline (profile → import → data → map) is proven en
 - [ ] Connection stats in the snapshot and on cards; "Size nodes by"; "Most connected" list
 - [ ] Node encodings: sector-colored ring segments per company founded, tier ring styles,
       "Open to" glow, badges, legend, "Style by" menu (glow and sector colors need Phase 4 tags)
-- [ ] Search box with fly-to
+- [x] Search box with fly-to
 - [ ] Filter framework: fade-not-remove, filters stored in the URL, reset, presets
+      (company + founders-only filters done; presets and hop slider still to do)
 - [ ] Company cluster nodes when zoomed out, expand on click/zoom
 - [ ] Filters: My network (hop slider), Who, Link type
-- [ ] Mobile layout check
+- [x] Mobile layout check (bottom-sheet panel, collapsible options; keyboard-focusable nodes)
 
 **Front page redesign (decided 2026-12-20; PRODUCT_SPEC §4.1).** The company family tree
 replaces the people graph as the home page; the items above about bubbles, encodings and

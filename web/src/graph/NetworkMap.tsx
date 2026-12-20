@@ -1,3 +1,4 @@
+import 'd3-transition'
 import { polygonHull } from 'd3-polygon'
 import { select } from 'd3-selection'
 import { curveCatmullRomClosed, line } from 'd3-shape'
@@ -29,6 +30,21 @@ export default function NetworkMap({ data }: { data: GraphData }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [allBubbles, setAllBubbles] = useState(true)
   const [showSuggested, setShowSuggested] = useState(true)
+  const zoomRef = useRef<ReturnType<typeof zoom<SVGSVGElement, unknown>> | null>(null)
+  const [query, setQuery] = useState('')
+  const [companyFilter, setCompanyFilter] = useState(() => new URLSearchParams(window.location.search).get('company') ?? '')
+  const [foundersOnly, setFoundersOnly] = useState(() => new URLSearchParams(window.location.search).get('founders') === '1')
+
+  // Filters live in the URL so a filtered view can be shared.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    if (companyFilter) q.set('company', companyFilter)
+    else q.delete('company')
+    if (foundersOnly) q.set('founders', '1')
+    else q.delete('founders')
+    const qs = q.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`)
+  }, [companyFilter, foundersOnly])
 
   const pos = useMemo(() => computeLayout(data), [data])
   const bubbleIds = useMemo(() => bubbleCompanies(data), [data])
@@ -56,6 +72,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
     const svg = svgRef.current!
     const z = zoom<SVGSVGElement, unknown>().scaleExtent([0.2, 4]).on('zoom', (e) => setT(e.transform))
     select(svg).call(z)
+    zoomRef.current = z
     const pts = [...pos.values()].filter((n) => n.kind === 'person')
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y)
     const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
@@ -63,6 +80,40 @@ export default function NetworkMap({ data }: { data: GraphData }) {
     const k = Math.min(1.6, 0.85 * Math.min(width / (maxX - minX + 160), height / (maxY - minY + 160)))
     select(svg).call(z.transform, zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-(minX + maxX) / 2, -(minY + maxY) / 2))
   }, [pos])
+
+  /** People who pass the filters; everyone else fades rather than disappears. */
+  const matches = useMemo(() => {
+    if (!companyFilter && !foundersOnly) return null
+    const ok = new Set<string>()
+    for (const p of data.people) {
+      const ms = data.memberships.filter((m) => m.personId === p.id)
+      const inCompany = !companyFilter || ms.some((m) => m.companyId === companyFilter)
+      const founder = !foundersOnly || ms.some((m) => m.kind === 'founder' && (!companyFilter || m.companyId === companyFilter))
+      if (inCompany && founder) ok.add(p.id)
+    }
+    return ok
+  }, [companyFilter, foundersOnly, data])
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return q ? data.people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 6) : []
+  }, [query, data])
+  const flyTo = (id: string) => {
+    const n = pos.get(id)
+    const svg = svgRef.current
+    if (!n || !svg || !zoomRef.current) return
+    const { width, height } = svg.getBoundingClientRect()
+    const target = zoomIdentity.translate(width / 2, height / 2).scale(1.4).translate(-n.x, -n.y)
+    const sel = select(svg)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) sel.call(zoomRef.current.transform, target)
+    else sel.transition().duration(600).call(zoomRef.current.transform, target)
+    setSelected(id)
+    setQuery('')
+  }
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => e.key === 'Escape' && setSelected(null)
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [])
 
   const hull = (companyId: string) => {
     const members = data.memberships.filter((m) => m.companyId === companyId).map((m) => pos.get(m.personId)!)
@@ -164,12 +215,23 @@ export default function NetworkMap({ data }: { data: GraphData }) {
           })}
           {data.people.map((p) => {
             const n = pos.get(p.id)!
-            const dim = neighbours && !neighbours.has(p.id)
+            const dim = (neighbours && !neighbours.has(p.id)) || (matches && !matches.has(p.id))
             return (
               <g
                 key={p.id}
                 transform={`translate(${n.x},${n.y})`}
                 className="node"
+                tabIndex={0}
+                role="button"
+                aria-label={`${p.name}. Show details`}
+                onFocus={() => setHover(p.id)}
+                onBlur={() => setHover(null)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setSelected(p.id)
+                  }
+                }}
                 opacity={dim ? 0.2 : 1}
                 onMouseEnter={() => setHover(p.id)}
                 onMouseMove={(e) => {
@@ -215,7 +277,34 @@ export default function NetworkMap({ data }: { data: GraphData }) {
         </div>
       )}
 
-      <div className="map-controls">
+      <div className="map-search" onClick={(e) => e.stopPropagation()}>
+        <input
+          type="search"
+          placeholder="Find a person"
+          aria-label="Find a person"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && results[0] && flyTo(results[0].id)}
+        />
+        {results.length > 0 && (
+          <ul className="search-results">
+            {results.map((p) => (
+              <li key={p.id}><button type="button" onClick={() => flyTo(p.id)}>{p.name}</button></li>
+            ))}
+          </ul>
+        )}
+        <select aria-label="Filter by company" value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)}>
+          <option value="">All companies</option>
+          {[...data.companies].sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <label><input type="checkbox" checked={foundersOnly} onChange={(e) => setFoundersOnly(e.target.checked)} /> Founders only</label>
+        {(companyFilter || foundersOnly) && (
+          <button type="button" className="pill" onClick={() => (setCompanyFilter(''), setFoundersOnly(false))}>Reset</button>
+        )}
+      </div>
+
+      <details className="map-controls" open={window.innerWidth > 700}>
+        <summary>Options and legend</summary>
         <label>
           <input type="checkbox" checked={allBubbles} onChange={(e) => setAllBubbles(e.target.checked)} /> Always show company bubbles
         </label>
@@ -229,7 +318,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
           <span><i className="lg-dash" /> Possibly hired by (to confirm)</span>
           <span><i className="lg-ring" /> Ring arcs = companies founded</span>
         </div>
-      </div>
+      </details>
 
       {sel && (
         <aside className="panel" onClick={(e) => e.stopPropagation()}>
