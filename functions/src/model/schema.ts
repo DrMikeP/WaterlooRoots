@@ -31,12 +31,25 @@ export const PersonPublic = z.object({
   openTo: z.array(z.enum(['advising', 'investing', 'cofounding', 'being-hired', 'hiring'])).optional(),
   status: z.enum(['founder', 'network', 'unclaimed']),
   hiddenFromPublic: z.boolean().default(false),
+  /** Set when the person confirmed their draft through a claim link. */
+  claimedAt: z.string().optional(),
   source: z.enum(['linkedin-pdf', 'manual', 'signup']),
   createdBy: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
 export type PersonPublic = z.infer<typeof PersonPublic>
+
+/** claimInvites/{sha256 of the token}: a personal claim link. Only the hash is stored. */
+export const ClaimInvite = z.object({
+  personId: id,
+  createdBy: z.string(),
+  via: z.enum(['admin', 'founder']),
+  createdAt: z.string(),
+  expiresAt: z.string(),
+  claimedAt: z.string().optional(),
+})
+export type ClaimInvite = z.infer<typeof ClaimInvite>
 
 /** people_founders/{personId}: visible to founders only. */
 export const PersonFounders = z.object({

@@ -2,6 +2,7 @@ import '../config.js'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
+import { createClaimInvite, ClaimError } from '../claims/handlers.js'
 import { AdminError, deleteEvent, isAllowedAdmin, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
 
 /** Runs an admin operation; the caller must hold the `admin` claim (set by claimAdmin). */
@@ -43,3 +44,11 @@ export const adminSaveEvent = admin((d: unknown, email) => saveEvent(getFirestor
 export const adminDeleteEvent = admin((d: { id: string }) => deleteEvent(getFirestore(), d.id))
 export const adminListAdmins = admin(() => listAdmins(getFirestore()))
 export const adminRemoveAdmin = admin((d: { email: string }, email) => removeAdmin(getFirestore(), getAuth(), d.email, email))
+export const adminCreateClaim = admin(async (d: { personId: string }, email) => {
+  try {
+    return await createClaimInvite(getFirestore(), String(d.personId), email, 'admin')
+  } catch (e) {
+    if (e instanceof ClaimError) throw new AdminError('invalid-argument', e.message)
+    throw e
+  }
+})

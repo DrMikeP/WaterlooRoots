@@ -135,6 +135,7 @@ export interface CompanyList {
 }
 
 export const api = {
+  createClaim: (personId: string) => call<{ personId: string }, { token: string; expiresAt: string }>('adminCreateClaim')({ personId }).then((r) => r.data),
   admins: () => call<void, string[]>('adminListAdmins')().then((r) => r.data),
   removeAdmin: (email: string) => call<{ email: string }, { removed: string }>('adminRemoveAdmin')({ email }).then((r) => r.data),
   companies: () => call<void, CompanyList>('adminListCompanies')().then((r) => r.data),
