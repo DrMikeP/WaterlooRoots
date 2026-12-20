@@ -103,4 +103,9 @@ describe('the person themselves and admins', () => {
     await assertSucceeds(getDoc(doc(as.admin(), 'companies/acme/history/e1')))
     await assertFails(setDoc(doc(as.admin(), 'people/ada'), { name: 'X' }))
   })
+  it('the admin allowlist is unreadable and unwritable from any client', async () => {
+    await assertFails(getDoc(doc(as.admin(), 'admins/boss@example.com')))
+    await assertFails(setDoc(doc(as.admin(), 'admins/me@example.com'), { addedAt: 'x' }))
+    await assertFails(getDoc(doc(as.self(), 'admins/boss@example.com')))
+  })
 })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import NetworkMap from './graph/NetworkMap'
 import { useRoute } from './lib/route'
+import AdminApp from './admin/AdminApp'
 import Home from './tree/Home'
 import type { GraphData } from './graph/types'
 import { app } from './lib/firebase'
@@ -36,6 +37,7 @@ export default function App() {
     if (graph === undefined) loadGraph().then(setGraph)
   }, [graph])
 
+  if (route.path === '/admin' || route.path.startsWith('/admin/')) return <AdminApp />
   if (graph && route.path === '/people') {
     return (
       <div className="app">

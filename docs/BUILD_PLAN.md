@@ -40,7 +40,7 @@ shares, so the whole pipeline (profile → import → data → map) is proven en
       "Save to PDF" produces (no AI needed for this format), company-name matching, graph
       builder with co-founder links, suggested co-founder / hired-by links (unconfirmed) and
       spin-outs; CLI `npm run import:linkedin`; unit tests on fictional fixtures
-- [ ] **Admin PDF upload on the web app**: an admin page where DrMike drops one or many
+- [x] **Admin PDF upload on the web app**: an admin page where DrMike drops one or many
       LinkedIn PDFs; an `importLinkedinPdf` callable function runs the same parser, shows
       a review screen (roles, company matches, suggested links to confirm or reject), then
       saves to Firestore. The PDF is read once and deleted, never stored. Goose (Claude)
@@ -104,9 +104,9 @@ files (not in this repo, since it contains real profile data).
 
 ## Phase 3: Sign-in and membership
 
-- [ ] Email-link sign-in page; optional Google sign-in
+- [x] Email-link sign-in page; optional Google sign-in
 - [ ] `beforeUserSignedIn` blocking function and member/admin custom claims
-- [ ] Bootstrap script to make DrMike the first admin member
+- [x] Bootstrap script to make DrMike the first admin member
 - [ ] `people_private` collection + rules (members read)
 - [ ] Signed-in header, account menu, sign-out
 - [ ] Customize Firebase Auth email template

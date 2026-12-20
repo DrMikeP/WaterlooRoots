@@ -21,7 +21,7 @@ const safeId = (s: string) =>
  * the public map until someone confirms them. Inferred co-founders aren't stored: the
  * importer's founder confirmations cover those.
  */
-export function graphToRecords(g: GraphData, by: string, now = new Date().toISOString()): Records {
+export function graphToRecords(g: GraphData, by: string, now = new Date().toISOString(), opts: { hidden?: boolean } = {}): Records {
   const pid = new Map(g.people.map((p) => [p.id, safeId(p.id)]))
   const cid = new Map(g.companies.map((c) => [c.id, safeId(c.id)]))
   const r: Records = { people: new Map(), companies: new Map(), roles: new Map(), hires: new Map() }
@@ -34,7 +34,7 @@ export function graphToRecords(g: GraphData, by: string, now = new Date().toISOS
       ...(p.linkedinUrl && { linkedinUrl: p.linkedinUrl }),
       links: {},
       status: 'unclaimed',
-      hiddenFromPublic: false,
+      hiddenFromPublic: opts.hidden ?? false,
       source: 'linkedin-pdf',
       createdBy: by,
       createdAt: now,

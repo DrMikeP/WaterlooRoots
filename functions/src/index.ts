@@ -24,3 +24,5 @@ export const graph = onRequest(async (_req, res) => {
   }
   res.set('Cache-Control', 'public, max-age=60, s-maxage=300').type('application/json').send(snap.get('json'))
 })
+
+export * from './admin/callables.js'
