@@ -10,15 +10,20 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "import:linkedin": "npm run build && node lib/cli/importLinkedin.js"
+    "import:linkedin": "npm run build && node lib/cli/importLinkedin.js",
+    "test:rules": "cd .. && npx -y firebase-tools@16 emulators:exec --only firestore --project demo-waterlooroots 'cd functions && npx vitest run -c vitest.rules.config.ts'"
   },
   "dependencies": {
     "firebase-admin": "^14.7.0",
     "firebase-functions": "^7.4.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/node": "^22.20.8",
+    "firebase": "^13.5.1",
+    "pdf-lib": "^1.17.1",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }

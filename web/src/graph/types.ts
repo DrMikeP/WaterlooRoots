@@ -36,7 +36,7 @@ export interface GraphMembership {
 export interface GraphLink {
   source: string
   target: string
-  kind: 'cofounder' | 'possible-cofounder' | 'possible-hire'
+  kind: 'cofounder' | 'hire' | 'possible-cofounder' | 'possible-hire'
   companyId: string
   confirmed: boolean
 }

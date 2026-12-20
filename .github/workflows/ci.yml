@@ -24,6 +24,9 @@ jobs:
       - name: Web - lint
         run: npm run lint
         working-directory: web
+      - name: Web - test
+        run: npm test
+        working-directory: web
       - name: Web - typecheck and build
         run: npm run build
         working-directory: web
@@ -36,4 +39,13 @@ jobs:
         working-directory: functions
       - name: Functions - test
         run: npm test
+        working-directory: functions
+      # Security rules and database tests run against the local Firestore emulator only.
+      # firebase-tools 16 needs Java 25.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Firestore rules and database tests (emulator)
+        run: npm run test:rules
         working-directory: functions

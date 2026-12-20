@@ -1,0 +1,136 @@
+/**
+ * Converts between the importer's graph and Firestore records, and builds the public graph
+ * snapshot (`graph.json`) from records. Kept free of Firestore calls so it is easy to test.
+ */
+import { finishGraph, findSpinouts, type GraphData, type GraphLink, type GraphMembership, type GraphPerson } from '../importer/buildGraph.js'
+import { type Company, type Hire, hireId, type PersonPublic, type Role, roleId } from './schema.js'
+
+export interface Records {
+  people: Map<string, PersonPublic>
+  companies: Map<string, Company>
+  roles: Map<string, Role>
+  hires: Map<string, Hire>
+}
+
+const safeId = (s: string) =>
+  s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100)
+
+/**
+ * Importer output -> records. Roles come from each person's own profile, so they are
+ * confirmed (self-reported). Hires inferred from dates are stored unconfirmed; they stay off
+ * the public map until someone confirms them. Inferred co-founders aren't stored: the
+ * importer's founder confirmations cover those.
+ */
+export function graphToRecords(g: GraphData, by: string, now = new Date().toISOString()): Records {
+  const pid = new Map(g.people.map((p) => [p.id, safeId(p.id)]))
+  const cid = new Map(g.companies.map((c) => [c.id, safeId(c.id)]))
+  const r: Records = { people: new Map(), companies: new Map(), roles: new Map(), hires: new Map() }
+  for (const p of g.people) {
+    r.people.set(pid.get(p.id)!, {
+      slug: pid.get(p.id)!,
+      name: p.name,
+      ...(p.headline && { headline: p.headline }),
+      ...(p.location && { location: p.location }),
+      ...(p.linkedinUrl && { linkedinUrl: p.linkedinUrl }),
+      links: {},
+      status: 'unclaimed',
+      hiddenFromPublic: false,
+      source: 'linkedin-pdf',
+      createdBy: by,
+      createdAt: now,
+      updatedAt: now,
+    })
+  }
+  for (const c of g.companies) {
+    r.companies.set(cid.get(c.id)!, {
+      slug: cid.get(c.id)!,
+      name: c.name,
+      formerNames: [],
+      aliases: c.variants.filter((v) => v !== c.name),
+      links: {},
+      sectors: [],
+      ...(c.foundedYear && { foundedYear: c.foundedYear }),
+      updatedAt: now,
+    })
+  }
+  const roles = [
+    ...g.memberships.map((m) => ({ ...m })),
+    ...g.otherRoles.map((o) => ({ personId: o.personId, companyId: o.companyId, kind: o.kind, titles: [o.title], current: false })),
+  ] as (Omit<GraphMembership, 'kind'> & { kind: Role['kind'] })[]
+  for (const m of roles) {
+    const personId = pid.get(m.personId)!, companyId = cid.get(m.companyId)!
+    const id = roleId(personId, companyId) + (m.kind === 'founder' || m.kind === 'employee' ? '' : `--${m.kind}`)
+    const prev = r.roles.get(id)
+    r.roles.set(id, {
+      personId,
+      companyId,
+      kind: m.kind,
+      titles: [...new Set([...(prev?.titles ?? []), ...m.titles])],
+      ...(m.startYear && { startYear: m.startYear }),
+      ...(m.endYear && { endYear: m.endYear }),
+      current: m.current,
+      confirmed: true,
+      addedBy: by,
+    })
+  }
+  for (const l of g.links.filter((l) => l.kind === 'possible-hire' || l.kind === 'hire')) {
+    const hirerId = pid.get(l.source)!, hireeId = pid.get(l.target)!, companyId = cid.get(l.companyId)!
+    r.hires.set(hireId(hirerId, hireeId, companyId), { hirerId, hireeId, companyId, confirmed: l.confirmed, addedBy: by })
+  }
+  return r
+}
+
+/**
+ * Records -> the graph snapshot the map renders. The public snapshot holds only people not
+ * hidden from the public, confirmed roles and confirmed hires. Members (later) also get
+ * unconfirmed hires as suggestions.
+ */
+export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean } = {}, now = new Date().toISOString()): GraphData {
+  const people: GraphPerson[] = [...r.people]
+    .filter(([, p]) => !p.hiddenFromPublic)
+    .map(([id, p]) => ({
+      id,
+      name: p.name,
+      ...(p.headline && { headline: p.headline }),
+      ...(p.location && { location: p.location }),
+      ...(p.linkedinUrl && { linkedinUrl: p.linkedinUrl }),
+      isFounder: false,
+      stats: { connections: 0, cofounders: 0, companiesFounded: 0, rootsOf: 0 },
+    }))
+  const visible = new Set(people.map((p) => p.id))
+  const roles = [...r.roles.values()].filter((x) => x.confirmed && visible.has(x.personId) && r.companies.has(x.companyId))
+  const memberships: GraphMembership[] = roles
+    .filter((x) => x.kind === 'founder' || x.kind === 'employee')
+    .map((x) => ({
+      personId: x.personId,
+      companyId: x.companyId,
+      kind: x.kind as 'founder' | 'employee',
+      titles: x.titles,
+      ...(x.startYear && { startYear: x.startYear }),
+      ...(x.endYear && { endYear: x.endYear }),
+      current: x.current,
+    }))
+  const otherRoles: GraphData['otherRoles'] = roles
+    .filter((x) => x.kind !== 'founder' && x.kind !== 'employee')
+    .map((x) => ({ personId: x.personId, companyId: x.companyId, kind: x.kind as 'board', title: x.titles[0] ?? '' }))
+
+  const links: GraphLink[] = []
+  const foundersOf = new Map<string, string[]>()
+  for (const m of memberships) if (m.kind === 'founder') foundersOf.set(m.companyId, [...(foundersOf.get(m.companyId) ?? []), m.personId])
+  for (const [companyId, fs] of foundersOf)
+    for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) links.push({ source: fs[i], target: fs[j], kind: 'cofounder', companyId, confirmed: true })
+  for (const h of r.hires.values()) {
+    if (!visible.has(h.hirerId) || !visible.has(h.hireeId) || !r.companies.has(h.companyId)) continue
+    if (h.confirmed) links.push({ source: h.hirerId, target: h.hireeId, kind: 'hire', companyId: h.companyId, confirmed: true })
+    else if (opts.includeSuggestions) links.push({ source: h.hirerId, target: h.hireeId, kind: 'possible-hire', companyId: h.companyId, confirmed: false })
+  }
+
+  const companies = finishGraph(
+    people,
+    [...r.companies].map(([id, c]) => ({ id, name: c.name, variants: [c.name, ...c.aliases] })),
+    memberships,
+    links,
+    otherRoles,
+  )
+  return { generatedAt: now, people, companies, memberships, links, spinouts: findSpinouts(people, memberships), otherRoles }
+}

@@ -3,12 +3,10 @@ import { select } from 'd3-selection'
 import { curveCatmullRomClosed, line } from 'd3-shape'
 import { zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { assignColors, foundedCompanies } from './colors'
 import { bubbleCompanies, computeLayout } from './layout'
 import type { GraphData, GraphPerson } from './types'
 
-// Colorblind-safe categorical palette (Okabe-Ito plus extras), assigned to bubble companies.
-// Every hue is distinct (no two greens or blues), so arcs and bubbles stay tellable apart.
-const PALETTE = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442', '#7F3C8D', '#8C564B', '#E73F74', '#7F7F7F', '#1B1B1B']
 const R = 22
 
 const initials = (name: string) =>
@@ -30,20 +28,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
 
   const pos = useMemo(() => computeLayout(data), [data])
   const bubbleIds = useMemo(() => bubbleCompanies(data), [data])
-  // Colour companies so that two companies sharing a person never share a colour
-  // (a founder's ring arcs must be distinguishable). Greedy colouring, most-connected first.
-  const color = useMemo(() => {
-    const peopleOf = new Map<string, Set<string>>()
-    for (const m of data.memberships) peopleOf.set(m.companyId, (peopleOf.get(m.companyId) ?? new Set()).add(m.personId))
-    const ids = [...new Set([...bubbleIds, ...data.memberships.filter((m) => m.kind === 'founder').map((m) => m.companyId)])]
-    ids.sort((a, b) => peopleOf.get(b)!.size - peopleOf.get(a)!.size)
-    const out = new Map<string, string>()
-    for (const id of ids) {
-      const used = new Set(ids.filter((o) => out.has(o) && [...peopleOf.get(id)!].some((p) => peopleOf.get(o)!.has(p))).map((o) => out.get(o)))
-      out.set(id, PALETTE.find((c) => !used.has(c)) ?? PALETTE[out.size % PALETTE.length])
-    }
-    return out
-  }, [bubbleIds, data])
+  const color = useMemo(() => assignColors(data, bubbleIds), [bubbleIds, data])
   const company = useMemo(() => new Map(data.companies.map((c) => [c.id, c])), [data])
   const person = useMemo(() => new Map(data.people.map((p) => [p.id, p])), [data])
 
@@ -105,7 +90,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
 
   // Ring segments: one arc per company the person founded, colored by that company.
   const ring = (p: GraphPerson) => {
-    const founded = data.memberships.filter((m) => m.personId === p.id && m.kind === 'founder').sort((a, b) => (a.startYear ?? 0) - (b.startYear ?? 0))
+    const founded = foundedCompanies(data.memberships, p.id)
     if (!founded.length) return <circle r={R + 3} fill="none" stroke="#94a3b8" strokeWidth={1.5} />
     const n = founded.length
     return founded.map((m, i) => {
@@ -135,7 +120,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
       <svg ref={svgRef} className="map-svg" onClick={() => setSelected(null)}>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" />
           </marker>
         </defs>
         <g transform={t.toString()}>
@@ -156,7 +141,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
             const a = pos.get(l.source)!, b = pos.get(l.target)!
             const dim = neighbours && !(neighbours.has(l.source) && neighbours.has(l.target))
             const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1
-            const hire = l.kind === 'possible-hire'
+            const hire = l.kind === 'possible-hire' || l.kind === 'hire'
             const [x2, y2] = hire ? [b.x - (dx / d) * (R + 8), b.y - (dy / d) * (R + 8)] : [b.x, b.y]
             return (
               <line
@@ -165,8 +150,8 @@ export default function NetworkMap({ data }: { data: GraphData }) {
                 y1={a.y}
                 x2={x2}
                 y2={y2}
-                stroke={hire ? '#94a3b8' : (color.get(l.companyId) ?? '#334155')}
-                strokeWidth={hire ? 1.2 : 4}
+                stroke={hire ? (l.confirmed ? '#475569' : '#94a3b8') : (color.get(l.companyId) ?? '#334155')}
+                strokeWidth={hire ? (l.confirmed ? 2 : 1.2) : 4}
                 strokeDasharray={l.confirmed ? undefined : hire ? '4 4' : '8 5'}
                 markerEnd={hire ? 'url(#arrow)' : undefined}
                 opacity={dim ? 0.1 : 0.9}
@@ -213,6 +198,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
         <div className="legend">
           <span><i className="lg-solid" /> Co-founders</span>
           <span><i className="lg-dash-thick" /> Likely co-founders (to confirm)</span>
+          <span><i className="lg-hire" /> Hired (confirmed)</span>
           <span><i className="lg-dash" /> Possibly hired by (to confirm)</span>
           <span><i className="lg-ring" /> Ring arcs = companies founded</span>
         </div>
@@ -273,6 +259,10 @@ export default function NetworkMap({ data }: { data: GraphData }) {
                 const what =
                   l.kind === 'cofounder'
                     ? 'Co-founder'
+                    : l.kind === 'hire'
+                      ? l.source === sel.id
+                        ? 'Hired'
+                        : 'Hired by'
                     : l.kind === 'possible-cofounder'
                       ? 'Likely co-founder (to confirm)'
                       : l.source === sel.id

@@ -49,6 +49,7 @@ body { margin: 0; }
 .lg-solid { border-top: 4px solid #475569; }
 .lg-dash-thick { border-top: 4px dashed #475569; }
 .lg-dash { border-top: 1.5px dashed #94a3b8; }
+.lg-hire { border-top: 2px solid #475569; }
 .lg-ring { width: 14px !important; height: 14px !important; border-radius: 50%; border: 3px solid #0072B2; border-right-color: #E69F00; }
 .panel {
   position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 90vw); overflow-y: auto;
