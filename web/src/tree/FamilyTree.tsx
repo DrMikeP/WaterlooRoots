@@ -1,3 +1,4 @@
+import ShareButton from './ShareButton'
 import { Face, PersonChip } from './Face'
 import { type TreeModel, narrate } from './model'
 
@@ -69,7 +70,7 @@ export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onP
         </div>
 
         <article className="focus-card" aria-label={t.name(id)}>
-          <h1>{t.name(id)}</h1>
+          <h1>{t.name(id)} <ShareButton slug={id} title={t.name(id)} /></h1>
           {t.hasExit(id) && <p className="exit-badge">Exit: {t.exitText(id)}</p>}
           <p className="muted">
             {span ? `${founders.length ? `Founded ${span.from}` : `Active ${t.years(id)}`} · ` : ''}
