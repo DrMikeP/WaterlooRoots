@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assignColors, foundedCompanies, PALETTE } from './colors'
+import { assignColors, companiesWorked, foundedCompanies, PALETTE } from './colors'
 import type { GraphMembership } from './types'
 
 const m = (personId: string, companyId: string, kind: 'founder' | 'employee', startYear?: number): GraphMembership => ({
@@ -38,5 +38,24 @@ describe('foundedCompanies', () => {
   it('returns one arc per founded company, oldest first, ignoring employee roles and other people', () => {
     const mems = [m('a', 'late', 'founder', 2015), m('a', 'early', 'founder', 2005), m('a', 'job', 'employee', 2010), m('b', 'other', 'founder', 2001)]
     expect(foundedCompanies(mems, 'a').map((x) => x.companyId)).toEqual(['early', 'late'])
+  })
+})
+
+describe('companiesWorked', () => {
+  it('lists every company, current and most recent first, flagging the founded ones', () => {
+    const mems = [
+      { ...m('a', 'old', 'employee', 2001), current: false },
+      { ...m('a', 'mine', 'founder', 2010), current: false },
+      { ...m('a', 'now', 'employee', 2018), current: true },
+      m('b', 'other', 'founder', 2005),
+    ]
+    expect(companiesWorked(mems, 'a')).toEqual([
+      { companyId: 'now', founded: false },
+      { companyId: 'mine', founded: true },
+      { companyId: 'old', founded: false },
+    ])
+  })
+  it('gives someone with no roles an empty list', () => {
+    expect(companiesWorked([], 'a')).toEqual([])
   })
 })

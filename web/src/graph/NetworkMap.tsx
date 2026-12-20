@@ -3,11 +3,13 @@ import { select } from 'd3-selection'
 import { curveCatmullRomClosed, line } from 'd3-shape'
 import { zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { assignColors, foundedCompanies } from './colors'
+import { assignColors, companiesWorked, foundedCompanies } from './colors'
 import { bubbleCompanies, computeLayout } from './layout'
 import type { GraphData, GraphPerson } from './types'
 
 const R = 22
+
+const TIP_MAX = 10
 
 const initials = (name: string) =>
   name
@@ -22,6 +24,8 @@ export default function NetworkMap({ data }: { data: GraphData }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [t, setT] = useState<ZoomTransform>(zoomIdentity)
   const [hover, setHover] = useState<string | null>(null)
+  const [tip, setTip] = useState<{ x: number; y: number } | null>(null)
+  const mapRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [allBubbles, setAllBubbles] = useState(true)
   const [showSuggested, setShowSuggested] = useState(true)
@@ -116,7 +120,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
   const links = data.links.filter((l) => showSuggested || l.confirmed)
 
   return (
-    <div className="map">
+    <div className="map" ref={mapRef}>
       <svg ref={svgRef} className="map-svg" onClick={() => setSelected(null)}>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -168,7 +172,11 @@ export default function NetworkMap({ data }: { data: GraphData }) {
                 className="node"
                 opacity={dim ? 0.2 : 1}
                 onMouseEnter={() => setHover(p.id)}
-                onMouseLeave={() => setHover(null)}
+                onMouseMove={(e) => {
+                  const r = mapRef.current!.getBoundingClientRect()
+                  setTip({ x: e.clientX - r.left, y: e.clientY - r.top })
+                }}
+                onMouseLeave={() => (setHover(null), setTip(null))}
                 onClick={(e) => {
                   e.stopPropagation()
                   setSelected(p.id)
@@ -187,6 +195,25 @@ export default function NetworkMap({ data }: { data: GraphData }) {
           })}
         </g>
       </svg>
+
+      {hover && tip && person.get(hover) && (
+        <div className="tooltip" style={{ left: tip.x + 14, top: tip.y + 14 }}>
+          <b>{person.get(hover)!.name}</b>
+          <ul className="tip-list">
+            {companiesWorked(data.memberships, hover)
+              .slice(0, TIP_MAX)
+              .map((c) => (
+                <li key={c.companyId} className={c.founded ? 'founded' : undefined}>
+                  <span className="bolt" aria-label={c.founded ? 'Founded' : undefined}>{c.founded ? '⚡' : ''}</span>
+                  {c.founded ? <b>{company.get(c.companyId)?.name}</b> : company.get(c.companyId)?.name}
+                </li>
+              ))}
+            {companiesWorked(data.memberships, hover).length > TIP_MAX && (
+              <li className="muted"><span className="bolt" />+{companiesWorked(data.memberships, hover).length - TIP_MAX} more</li>
+            )}
+          </ul>
+        </div>
+      )}
 
       <div className="map-controls">
         <label>
