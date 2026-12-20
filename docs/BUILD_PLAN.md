@@ -130,9 +130,12 @@ named in non-LinkedIn public sources. Real profiles are not on the live site unt
       pre-filled career draft, visible only to that person, to confirm or fix before anything
       is public
 - [x] Quick-add jobs with company autocomplete (on the claim page; new jobs wait for confirmation). A claimed person with no draft still needs a way in: comes with founder tagging
-- [ ] Founders tag team members; each tagged person gets a personal claim link the founder can
-      share, or the founder enters an email and we send **one** CASL referral email in the
-      founder's name (no follow-ups). Existing members see an in-site notice and confirm in one tap
+- [x] Founders tag team members (`/me/team`, confirmed founders of the company only); each tagged
+      person gets a personal claim link the founder can share, or the founder enters an email and
+      **one** referral email is queued in the founder's name (never a second to the same address,
+      20 a day per founder). Existing members get a notice on `/me` and confirm in one tap.
+      **The queued email is not sent yet**: the `outbox` collection is where the Resend sender plugs
+      in once DrMike creates the key.
 - [x] Public headcount-only view of unclaimed people (launch mode is the publish default; companies carry `stats.unclaimed`); names only for claimed people and founders an admin ties to a non-LinkedIn public source (People tab)
 - [x] Member sign-in: after confirming, the person can email themselves a sign-in link (`/me`); presenting the claim token within 7 days ties the verified email to the profile (`personId` and `tier` claims, email in `people_private`). `/me` edits their own career with the same editor.
 - [ ] LinkedIn data export / Save-to-PDF upload stays optional, as one way to fill the draft

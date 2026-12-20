@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Draft, Submission } from '../lib/claim'
-import { memberApi, sendMemberLink, useMember } from '../lib/member'
+import { memberApi, sendMemberLink, teamApi, useMember, type Notice } from '../lib/member'
 import Editor from './Editor'
 import './claim.css'
 
@@ -9,7 +9,7 @@ export default function Me() {
   const { state, message, signOut } = useMember()
   return (
     <main className="claim">
-      <p className="muted small"><a href="/">Waterloo Roots</a>{state.status === 'member' && <> · <button type="button" className="link" onClick={() => void signOut()}>Sign out</button></>}</p>
+      <p className="muted small"><a href="/">Waterloo Roots</a>{state.status === 'member' && <> · <a href="/me/team">Your team</a> · <button type="button" className="link" onClick={() => void signOut()}>Sign out</button></>}</p>
       {message && <p className="alert" role="alert">{message}</p>}
       {state.status === 'loading' && <p>Checking sign-in…</p>}
       {state.status === 'signed-out' && <SignIn />}
@@ -74,10 +74,24 @@ function Profile() {
       setBusy(false)
     }
   }
+  const [notices, setNotices] = useState<Notice[]>([])
+  useEffect(() => void teamApi.notices().then(setNotices, () => undefined), [saved])
+  const answer = async (id: string, accept: boolean) => {
+    await teamApi.answer(id, accept).catch((e: Error) => setError(e.message))
+    setNotices((n) => n.filter((x) => x.id !== id))
+    setSaved((n) => n + 1)
+  }
   if (!draft) return error ? <p className="alert" role="alert">{error}</p> : <p>Loading your profile…</p>
   return (
     <>
       <h1>{draft.name}</h1>
+      {notices.map((n) => (
+        <div className="alert" role="status" key={n.id}>
+          <b>{n.byName}</b> says you worked at <b>{n.companyName}</b>. Is that right?{' '}
+          <button type="button" className="pill" onClick={() => void answer(n.id, true)}>Yes</button>{' '}
+          <button type="button" className="pill" onClick={() => void answer(n.id, false)}>No</button>
+        </div>
+      ))}
       {saved > 0 && <p role="status">Saved.</p>}
       <Editor key={saved} draft={draft} confirmLabel="Save changes" error={error} busy={busy} onSubmit={(s) => void save(s)} />
     </>
