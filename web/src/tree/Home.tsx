@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { GraphData } from '../graph/types'
-import { prefersReducedMotion, useRoute } from '../lib/route'
+import { prefersReducedMotion, shortPath, useRoute, type View } from '../lib/route'
 import Around from './Around'
+import ConnectorView from './ConnectorView'
 import FamilyTree from './FamilyTree'
 import Header from './Header'
 import ListView from './ListView'
+import PersonCard from './PersonCard'
 import Timeline from './Timeline'
 import { TreeModel } from './model'
-
-type View = 'tree' | 'timeline' | 'list'
 
 export default function Home({ data }: { data: GraphData }) {
   const t = useMemo(() => new TreeModel(data), [data])
@@ -16,38 +16,43 @@ export default function Home({ data }: { data: GraphData }) {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'))
   const [dir, setDir] = useState<-1 | 0 | 1>(0)
   const [trail, setTrail] = useState<string[]>([])
-  const [person, setPerson] = useState<string | undefined>()
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('theme', theme)
   }, [theme])
 
-  const v = route.params.get('v')
-  const view: View = v === 'list' ? 'list' : v === 'timeline' ? 'timeline' : 'tree'
-  const year = Number(route.params.get('year')) || undefined
-  const requested = route.params.get('c') ?? undefined
-  const id = requested && t.isLocal(requested) ? requested : t.featured()
-  const isFeatured = !requested || !t.isLocal(requested)
+  // Old-style links (?c=, /c/, /p/) redirect to the short path.
+  const legacy = route.params.get('c') ?? route.params.get('s') ?? route.path.match(/^\/[cp]\/([^/]+)$/)?.[1]
+  useEffect(() => {
+    if (legacy) go(shortPath(legacy, readView(route.params), Number(route.params.get('year')) || undefined), { replace: true })
+  }, [legacy, route.params, go])
 
-  const url = (company: string, v: View = view, y?: number) => `/?c=${company}${v === 'tree' ? '' : `&v=${v}`}${y ? `&year=${y}` : ''}`
+  const slug = route.path.replace(/^\/+|\/+$/g, '')
+  const target = slug ? t.resolve(slug) : undefined
+  const view = readView(route.params)
+  const year = Number(route.params.get('year')) || undefined
+
+  // The person whose card is open, and the company shown.
+  const personId = target?.type === 'person' ? target.id : undefined
+  const instId = target?.type === 'institution' ? target.id : undefined
+  const id = target?.type === 'company' ? target.id : personId ? t.homeCompany(personId) : t.featured()
+  const isFeatured = !target
+
   const open = (company: string, d: -1 | 1 = 1) => {
     setDir(prefersReducedMotion() ? 0 : d)
     if (id) setTrail((x) => [...x.filter((c) => c !== id), id].slice(-4))
-    setPerson(undefined)
-    go(url(company))
+    go(shortPath(company, view === 'timeline' ? 'timeline' : view))
   }
-  const openPerson = (pid: string) => {
-    const home = t.homeCompany(pid)
-    setPerson(pid)
-    if (home) go(url(home))
-  }
+  const openPerson = (pid: string) => go(shortPath(pid))
 
   useEffect(() => {
-    if (id) document.title = `${t.name(id)} · Waterloo Roots`
-  }, [id, t])
+    if (personId) document.title = `${t.people.get(personId)?.name} · Waterloo Roots`
+    else if (instId) document.title = `${t.name(instId)} · Waterloo Roots`
+    else if (id) document.title = `${t.name(id)} · Waterloo Roots`
+  }, [id, personId, instId, t])
 
-  if (!id) return <p className="landing">No companies yet.</p>
+  if (!id && !instId) return <p className="landing">No companies yet.</p>
 
   return (
     <div className="site">
@@ -57,7 +62,6 @@ export default function Home({ data }: { data: GraphData }) {
         onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
         onHome={() => {
           setTrail([])
-          setPerson(undefined)
           go('/')
         }}
         onPick={(r) => (r.type === 'company' ? open(r.id) : openPerson(r.id))}
@@ -68,49 +72,75 @@ export default function Home({ data }: { data: GraphData }) {
             This is made-up sample data. The real Waterloo network arrives once the people in it have agreed to be shown.
           </p>
         )}
-        <nav className="crumbs" aria-label="Where you have been">
-          {isFeatured && trail.length === 0 ? (
-            <span>Today's featured company</span>
-          ) : (
-            <>
-              {trail.map((c) => (
-                <span key={c}>
-                  <button type="button" className="link" onClick={() => open(c, -1)}>{t.name(c)}</button> ›{' '}
-                </span>
-              ))}
-              <span aria-current="page">{t.name(id)}</span>
-            </>
-          )}
-        </nav>
-        <div className="views" role="tablist" aria-label="View">
-          {(['tree', 'timeline', 'list'] as const).map((v) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => go(url(id, v))}>
-              {v === 'tree' ? 'Family tree' : v === 'timeline' ? 'Timeline' : 'List'}
-            </button>
-          ))}
-        </div>
-        {view === 'tree' ? (
-          <>
-            <FamilyTree t={t} id={id} dir={dir} highlightPerson={person} onCompany={open} onPerson={openPerson} />
-            <Around t={t} id={id} onCompany={open} onTimeline={() => go(url(id, 'timeline'))} />
-          </>
-        ) : view === 'timeline' ? (
-          <Timeline
-            t={t}
-            id={id}
-            year={year}
-            onCompany={(c) => {
-              setPerson(undefined)
-              go(url(c, 'timeline'))
-            }}
-            onYear={(y) => go(url(id, 'timeline', y))}
-            onFamilyTree={(c) => go(url(c, 'tree'))}
-          />
+        {personId && (
+          <p className="personal-banner" role="note">
+            <b>{t.people.get(personId)!.name}</b> shared their Waterloo roots.{' '}
+            <button type="button" className="link" onClick={() => go('/')}>Find yours</button>
+          </p>
+        )}
+        {instId ? (
+          <ConnectorView t={t} id={instId} onCompany={open} onPerson={openPerson} />
         ) : (
-          <ListView t={t} id={id} onCompany={open} />
+          id && (
+            <>
+              <nav className="crumbs" aria-label="Where you have been">
+                {isFeatured && trail.length === 0 ? (
+                  <span>Today's featured company</span>
+                ) : (
+                  <>
+                    {trail.map((c) => (
+                      <span key={c}>
+                        <button type="button" className="link" onClick={() => open(c, -1)}>{t.name(c)}</button> ›{' '}
+                      </span>
+                    ))}
+                    <span aria-current="page">{t.name(id)}</span>
+                  </>
+                )}
+              </nav>
+              <div className="views" role="tablist" aria-label="View">
+                {(['tree', 'timeline', 'list'] as const).map((v) => (
+                  <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => go(shortPath(slug || id, v))}>
+                    {v === 'tree' ? 'Family tree' : v === 'timeline' ? 'Timeline' : 'List'}
+                  </button>
+                ))}
+              </div>
+              {view === 'tree' ? (
+                <>
+                  <FamilyTree t={t} id={id} dir={dir} highlightPerson={personId} onCompany={open} onPerson={openPerson} onConnector={(c) => go(shortPath(c))} />
+                  <Around t={t} id={id} onCompany={open} onTimeline={() => go(shortPath(id, 'timeline'))} />
+                </>
+              ) : view === 'timeline' ? (
+                <Timeline
+                  t={t}
+                  id={id}
+                  year={year}
+                  onCompany={(c) => go(shortPath(c, 'timeline'))}
+                  onYear={(y) => go(shortPath(id, 'timeline', y))}
+                  onFamilyTree={(c) => go(shortPath(c))}
+                />
+              ) : (
+                <ListView t={t} id={id} onCompany={open} />
+              )}
+            </>
+          )
         )}
       </main>
+      {personId && (
+        <PersonCard
+          t={t}
+          id={personId}
+          onClose={() => go(shortPath(id ?? ''))}
+          onCompany={(c) => go(shortPath(c))}
+          onPerson={openPerson}
+          onShowInTree={(p) => go(shortPath(t.homeCompany(p) ?? ''))}
+        />
+      )}
       <footer className="site-footer">Only confirmed links are shown. Built from public profiles by and for the Waterloo tech community.</footer>
     </div>
   )
+}
+
+function readView(p: URLSearchParams): View {
+  const v = p.get('v')
+  return v === 'list' ? 'list' : v === 'timeline' ? 'timeline' : 'tree'
 }

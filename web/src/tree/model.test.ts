@@ -82,3 +82,20 @@ describe('activeIn', () => {
     expect(t.activeIn(2024)).toContain('quill-payments')
   })
 })
+
+describe('short links and cards', () => {
+  it('resolves companies, institutions and people from one namespace', () => {
+    expect(t.resolve('kestrel-robotics')).toEqual({ type: 'company', id: 'kestrel-robotics' })
+    expect(t.resolve('Lakeshore-University')).toEqual({ type: 'institution', id: 'lakeshore-university' })
+    expect(t.resolve('priya-venkataraman')).toEqual({ type: 'person', id: 'priya-venkataraman' })
+    expect(t.resolve('globex')).toBeUndefined() // an outside employer has no page
+    expect(t.resolve('nobody-here')).toBeUndefined()
+  })
+
+  it("builds a person's career newest first, with co-founders and schools", () => {
+    const c = t.career('priya-venkataraman')
+    expect(c[0]).toMatchObject({ companyId: 'kestrel-robotics', kind: 'founded', to: 'now' })
+    expect(c[0].cofounders.map((p) => p.name)).toEqual(['Callum Reid'])
+    expect(c.some((x) => x.kind === 'studied' && x.companyId === 'lakeshore-university')).toBe(true)
+  })
+})

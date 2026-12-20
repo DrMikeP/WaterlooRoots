@@ -114,3 +114,18 @@ html[data-theme='dark'] .views button.on { background: #f2efe8; color: #14130f; 
 .group span { font-weight: 700; color: var(--ink); margin-right: 0.4rem; }
 .dashed { border: 1px dashed var(--line); background: none; border-radius: 10px; padding: 0.6rem 1rem; margin-top: 0.5rem; }
 @media (max-width: 52rem) { .axis, .trow { grid-template-columns: 7rem 1fr; gap: 0.5rem; } }
+
+/* Person card, personal-link banner */
+.personal-banner { background: var(--surface); border: 1px solid var(--family); border-radius: 10px; padding: 0.5rem 0.9rem; margin: 0 0 1rem; }
+.person-card { position: fixed; top: 0; right: 0; bottom: 0; width: min(24rem, 100vw); background: var(--surface); color: var(--ink); border-left: 1px solid var(--line); box-shadow: -6px 0 24px rgb(0 0 0 / 0.12); padding: 1.4rem; overflow-y: auto; z-index: 30; }
+.person-card .close { position: absolute; top: 0.6rem; right: 0.8rem; border: 0; background: none; font-size: 1.6rem; }
+.pc-head { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.8rem; }
+.pc-head h2 { margin: 0; }
+.pc-head .face { width: 3rem; height: 3rem; font-size: 1rem; }
+.career { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.career li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.5rem; }
+.career .yrs { color: var(--soft); font-size: 0.85rem; }
+.tag.connector { background: var(--surface); cursor: pointer; font: inherit; font-size: 0.85rem; }
+@media (max-width: 52rem) {
+  .person-card { top: auto; width: 100vw; max-height: 70vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; }
+}
