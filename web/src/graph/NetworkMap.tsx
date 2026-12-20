@@ -22,6 +22,8 @@ export default function NetworkMap({ data }: { data: GraphData }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [t, setT] = useState<ZoomTransform>(zoomIdentity)
   const [hover, setHover] = useState<string | null>(null)
+  const [tip, setTip] = useState<{ x: number; y: number } | null>(null)
+  const mapRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [allBubbles, setAllBubbles] = useState(true)
   const [showSuggested, setShowSuggested] = useState(true)
@@ -116,7 +118,7 @@ export default function NetworkMap({ data }: { data: GraphData }) {
   const links = data.links.filter((l) => showSuggested || l.confirmed)
 
   return (
-    <div className="map">
+    <div className="map" ref={mapRef}>
       <svg ref={svgRef} className="map-svg" onClick={() => setSelected(null)}>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -168,7 +170,11 @@ export default function NetworkMap({ data }: { data: GraphData }) {
                 className="node"
                 opacity={dim ? 0.2 : 1}
                 onMouseEnter={() => setHover(p.id)}
-                onMouseLeave={() => setHover(null)}
+                onMouseMove={(e) => {
+                  const r = mapRef.current!.getBoundingClientRect()
+                  setTip({ x: e.clientX - r.left, y: e.clientY - r.top })
+                }}
+                onMouseLeave={() => (setHover(null), setTip(null))}
                 onClick={(e) => {
                   e.stopPropagation()
                   setSelected(p.id)
@@ -187,6 +193,17 @@ export default function NetworkMap({ data }: { data: GraphData }) {
           })}
         </g>
       </svg>
+
+      {hover && tip && person.get(hover) && (
+        <div className="tooltip" style={{ left: tip.x + 14, top: tip.y + 14 }}>
+          <b>{person.get(hover)!.name}</b>
+          <div className="small muted">
+            {foundedCompanies(data.memberships, hover).length
+              ? 'Founded: ' + foundedCompanies(data.memberships, hover).map((m) => company.get(m.companyId)?.name).join(', ')
+              : 'No companies founded'}
+          </div>
+        </div>
+      )}
 
       <div className="map-controls">
         <label>
