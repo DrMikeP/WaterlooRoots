@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useAdmin } from '../lib/admin'
+import Companies from './Companies'
 import Import from './Import'
 import Overview from './Overview'
 import People from './People'
 
-type Tab = 'overview' | 'import' | 'people'
+type Tab = 'overview' | 'import' | 'people' | 'companies'
 
 export default function AdminApp() {
   const { state, message, sendLink, signOut } = useAdmin()
@@ -18,9 +19,9 @@ export default function AdminApp() {
         {state.status === 'admin' && (
           <>
             <nav>
-              {(['overview', 'import', 'people'] as const).map((t) => (
+              {(['overview', 'import', 'people', 'companies'] as const).map((t) => (
                 <button key={t} type="button" className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-                  {t === 'overview' ? 'Overview' : t === 'import' ? 'Import profiles' : 'People'}
+                  {t === 'overview' ? 'Overview' : t === 'import' ? 'Import profiles' : t === 'people' ? 'People' : 'Companies'}
                 </button>
               ))}
             </nav>
@@ -43,7 +44,7 @@ export default function AdminApp() {
             <button type="button" className="pill" onClick={() => void signOut()}>Sign out</button>
           </div>
         )}
-        {state.status === 'admin' && (tab === 'overview' ? <Overview goImport={() => setTab('import')} goPeople={() => setTab('people')} /> : tab === 'import' ? <Import /> : <People />)}
+        {state.status === 'admin' && (tab === 'overview' ? <Overview goImport={() => setTab('import')} goPeople={() => setTab('people')} /> : tab === 'import' ? <Import /> : tab === 'people' ? <People /> : <Companies />)}
       </main>
     </div>
   )

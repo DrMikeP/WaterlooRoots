@@ -100,3 +100,5 @@ html[data-theme='dark'] { --panel: #1e293b; --border: #334155; --muted: #94a3b8;
 .admin-table th, .admin-table td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #eee8dc; }
 .review-people { list-style: none; padding: 0; }
 .admin fieldset { border: 1px solid #e4dfd5; border-radius: 10px; background: #fff; margin: 1rem 0; }
+.event-form { display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: flex-end; margin: 1rem 0; }
+.event-form label { display: grid; gap: 0.2rem; font-size: 0.85rem; }
