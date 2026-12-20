@@ -203,10 +203,13 @@ export default function NetworkMap({ data }: { data: GraphData }) {
             {companiesWorked(data.memberships, hover)
               .slice(0, TIP_MAX)
               .map((c) => (
-                <li key={c.companyId}>{c.founded ? <b>{company.get(c.companyId)?.name}</b> : company.get(c.companyId)?.name}</li>
+                <li key={c.companyId} className={c.founded ? 'founded' : undefined}>
+                  <span className="bolt" aria-label={c.founded ? 'Founded' : undefined}>{c.founded ? '⚡' : ''}</span>
+                  {c.founded ? <b>{company.get(c.companyId)?.name}</b> : company.get(c.companyId)?.name}
+                </li>
               ))}
             {companiesWorked(data.memberships, hover).length > TIP_MAX && (
-              <li className="muted">+{companiesWorked(data.memberships, hover).length - TIP_MAX} more</li>
+              <li className="muted"><span className="bolt" />+{companiesWorked(data.memberships, hover).length - TIP_MAX} more</li>
             )}
           </ul>
         </div>
