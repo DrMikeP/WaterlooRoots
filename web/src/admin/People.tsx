@@ -30,12 +30,22 @@ export default function People() {
       setError((e as Error).message)
     }
   }
+  const editSource = async (r: PersonRow) => {
+    const url = window.prompt(`A public page (not LinkedIn) that names ${r.name}, for example a news story or the company site. Leave empty to clear.`, r.publicSource)
+    if (url === null) return
+    try {
+      await api.setPublicSource(r.id, url.trim() || null)
+      await load()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
   const toggle = (id: string) => setSelected((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set(s).add(id)))
 
   return (
     <div>
       <h1>People</h1>
-      <p className="muted">Hidden people are never shown on the public map. Changes take effect after you publish from the Overview tab.</p>
+      <p className="muted">Hidden people are never shown on the public map. At launch, people who have not claimed their profile are counted on their companies but never named, unless you tie them to a public, non-LinkedIn source. Changes take effect after you publish from the Overview tab.</p>
       {error && <p className="alert">{error}</p>}
       {link && (
         <p className="alert" role="status">
@@ -50,7 +60,7 @@ export default function People() {
         <button type="button" className="pill" onClick={() => setSelected(new Set(shown.map((r) => r.id)))}>Select all listed</button>
       </div>
       <table className="admin-table">
-        <thead><tr><th /><th>Name</th><th>Headline</th><th>Status</th><th>Public map</th><th /></tr></thead>
+        <thead><tr><th /><th>Name</th><th>Headline</th><th>Status</th><th>Public map</th><th>Named at launch</th><th /></tr></thead>
         <tbody>
           {shown.map((r) => (
             <tr key={r.id}>
@@ -59,6 +69,7 @@ export default function People() {
               <td className="muted small">{r.headline}</td>
               <td>{r.status}</td>
               <td>{r.hidden ? 'Hidden' : 'Shown'}</td>
+              <td className="small">{r.status !== 'unclaimed' ? 'Claimed' : r.publicSource ? <a href={r.publicSource} target="_blank" rel="noreferrer noopener">Public source</a> : <span className="muted">Headcount only</span>}{r.status === 'unclaimed' && <> <button type="button" className="link" onClick={() => void editSource(r)}>{r.publicSource ? 'Edit' : 'Add source'}</button></>}</td>
               <td><button type="button" className="pill" disabled={r.status !== 'unclaimed'} title={r.status !== 'unclaimed' ? 'Already claimed' : undefined} onClick={() => void claimLink(r)}>Claim link</button></td>
             </tr>
           ))}

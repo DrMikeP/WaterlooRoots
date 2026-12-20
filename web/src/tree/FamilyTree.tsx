@@ -20,6 +20,7 @@ export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onP
   const branches = t.branches(id)
   const outside = [...new Set(t.outsideRoots(id).map((l) => l.from))]
   const founders = t.founders(id)
+  const unclaimed = t.data.companies.find((c) => c.id === id)?.stats.unclaimed ?? 0
   const others = t.others(id)
   const connectors = t.connectors(id)
   const span = t.span(id)
@@ -76,6 +77,11 @@ export default function FamilyTree({ t, id, dir, highlightPerson, onCompany, onP
             {span ? `${founders.length ? `Founded ${span.from}` : `Active ${t.years(id)}`} · ` : ''}
             {t.peopleAt(id).length} people on the map · {branches.length} {branches.length === 1 ? 'company' : 'companies'} grew from here
           </p>
+          {unclaimed > 0 && (
+            <p className="muted small headcount">
+              {unclaimed} more {unclaimed === 1 ? 'person' : 'people'} worked here and haven't claimed their profile yet, so their names stay private.
+            </p>
+          )}
           {founders.length > 0 && (
             <>
               <h3 className="card-sub">Founded by</h3>

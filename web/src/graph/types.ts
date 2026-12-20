@@ -45,7 +45,7 @@ export interface GraphCompany {
   isWaterlooArea?: boolean
   endYear?: number
   foundedYear?: number
-  stats: { alumni: number; founderFactory: number }
+  stats: { alumni: number; founderFactory: number; unclaimed?: number }
 }
 export interface GraphMembership {
   personId: string

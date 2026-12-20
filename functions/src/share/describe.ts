@@ -4,7 +4,7 @@
  */
 interface Snap {
   people: { id: string; name: string; headline?: string }[]
-  companies: { id: string; name: string; type: string; placeholder?: boolean; isWaterlooArea?: boolean; foundedYear?: number; stats: { alumni: number } }[]
+  companies: { id: string; name: string; type: string; placeholder?: boolean; isWaterlooArea?: boolean; foundedYear?: number; stats: { alumni: number; unclaimed?: number } }[]
   memberships: { personId: string; companyId: string; kind: 'founder' | 'employee'; startYear?: number; endYear?: number; current: boolean }[]
   lineage: { from: string; to: string }[]
   events?: Record<string, { kind: string; intoName?: string; intoCompanyId?: string; newName?: string; year: number }[]>
@@ -45,7 +45,7 @@ export function describe(snap: Snap, slug: string): Card {
       branches.length ? `Seeded ${list(branches)}` : '',
       exit ? `Acquired${exitBy ? ` by ${exitBy}` : ''} in ${exit.year}` : '',
     ].filter(Boolean)
-    const people = new Set(snap.memberships.filter((m) => m.companyId === s).map((m) => m.personId)).size
+    const people = new Set(snap.memberships.filter((m) => m.companyId === s).map((m) => m.personId)).size + (company.stats.unclaimed ?? 0)
     return {
       kind: 'company',
       title: company.name,

@@ -51,7 +51,7 @@ export default function Overview({ goImport, goPeople }: { goImport: () => void;
               : 'Nothing has been published yet, so the live site shows the made-up sample network.'}
           </p>
           <p className="muted">
-            Imported profiles start hidden. Nothing reaches the live site until you show people (People tab) and publish here.
+            Imported profiles start hidden. Nothing reaches the live site until you show people (People tab) and publish here, and at launch unclaimed people are only counted, never named.
           </p>
           <button type="button" className="pill danger" disabled={publishing || shown === 0} onClick={() => void publish()}>
             {publishing ? 'Publishing…' : `Publish public map (${shown} shown)`}
