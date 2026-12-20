@@ -1,0 +1,222 @@
+import { clusterCompanies, normalizeCompanyName } from './companies.js'
+import type { ParsedProfile, RoleKind } from './linkedinPdf.js'
+
+/** The public graph snapshot the map renders (see docs/ARCHITECTURE.md §3, `graph.json`). */
+export interface GraphData {
+  generatedAt: string
+  people: GraphPerson[]
+  companies: GraphCompany[]
+  /** One membership per person per company (several titles at one company are merged). */
+  memberships: GraphMembership[]
+  links: GraphLink[]
+  spinouts: { from: string; to: string; via: string[] }[]
+  /** Board seats, advisor and investor roles: shown on cards, not drawn as bubbles. */
+  otherRoles: { personId: string; companyId: string; kind: RoleKind; title: string }[]
+}
+
+export interface GraphPerson {
+  id: string
+  name: string
+  headline?: string
+  location?: string
+  linkedinUrl?: string
+  isFounder: boolean
+  stats: { connections: number; cofounders: number; companiesFounded: number; rootsOf: number }
+}
+
+export interface GraphCompany {
+  id: string
+  name: string
+  variants: string[]
+  foundedYear?: number
+  stats: { alumni: number; founderFactory: number }
+}
+
+export interface GraphMembership {
+  personId: string
+  companyId: string
+  kind: 'founder' | 'employee'
+  titles: string[]
+  startYear?: number
+  endYear?: number
+  current: boolean
+}
+
+export interface GraphLink {
+  source: string
+  target: string
+  kind: 'cofounder' | 'possible-cofounder' | 'possible-hire'
+  companyId: string
+  /** Links inferred from dates (not stated in a title) are suggestions until a person confirms them. */
+  confirmed: boolean
+}
+
+const TOP_ROLE = /\b(ceo|cto|coo|president|chief [a-z]+ officer)\b/i
+
+const slug = (s: string) =>
+  s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/**
+ * A founder role confirmed by a person (or an admin on their behalf) whose LinkedIn title
+ * doesn't say "founder". `person` is the LinkedIn handle or full name; `company` is any
+ * spelling of the company name, or its id.
+ */
+export interface FounderConfirmation {
+  person: string
+  company: string
+}
+
+export interface BuildOptions {
+  confirmedFounders?: FounderConfirmation[]
+}
+
+export function buildGraph(profiles: ParsedProfile[], opts: BuildOptions = {}): { graph: GraphData; report: string[] } {
+  const report: string[] = []
+  const allCompanyNames = profiles.flatMap((p) => p.roles.map((r) => r.company))
+  const { clusters, byName, merges } = clusterCompanies(allCompanyNames)
+  report.push(...merges.map((m) => `Company match: ${m}`))
+
+  const people: GraphPerson[] = []
+  const ids = new Set<string>()
+  const personIdOf = new Map<ParsedProfile, string>()
+  for (const p of profiles) {
+    let id = p.linkedinUrl ? p.linkedinUrl.split('/in/')[1] : slug(p.name)
+    if (ids.has(id)) {
+      report.push(`Duplicate person skipped: ${p.name}`)
+      continue
+    }
+    ids.add(id)
+    personIdOf.set(p, id)
+    people.push({
+      id,
+      name: p.name,
+      headline: p.headline,
+      location: p.location,
+      linkedinUrl: p.linkedinUrl,
+      isFounder: p.roles.some((r) => r.kind === 'founder'),
+      stats: { connections: 0, cofounders: 0, companiesFounded: 0, rootsOf: 0 },
+    })
+  }
+
+  // --- Memberships (employment + founding), merged per person/company
+  const memberships = new Map<string, GraphMembership>()
+  const otherRoles: GraphData['otherRoles'] = []
+  for (const p of profiles) {
+    const personId = personIdOf.get(p)
+    if (!personId) continue
+    for (const r of p.roles) {
+      const companyId = byName.get(r.company)
+      if (!companyId) continue
+      if (r.kind !== 'founder' && r.kind !== 'employee') {
+        otherRoles.push({ personId, companyId, kind: r.kind, title: r.title })
+        continue
+      }
+      const k = `${personId}|${companyId}`
+      const m = memberships.get(k) ?? { personId, companyId, kind: 'employee' as const, titles: [], current: false }
+      if (r.kind === 'founder') m.kind = 'founder'
+      if (!m.titles.includes(r.title)) m.titles.push(r.title)
+      if (r.start && (m.startYear === undefined || r.start.year < m.startYear)) m.startYear = r.start.year
+      if (r.current) m.current = true
+      else if (r.end && (m.endYear === undefined || r.end.year > m.endYear)) m.endYear = r.end.year
+      memberships.set(k, m)
+    }
+  }
+  const mems = [...memberships.values()]
+  for (const m of mems) if (m.current) m.endYear = undefined
+
+  // --- Confirmed founder roles override what the titles say
+  const tokens = (n: string) => normalizeCompanyName(n).join(' ')
+  for (const c of opts.confirmedFounders ?? []) {
+    const person = people.find((p) => p.id === c.person.toLowerCase() || p.name.toLowerCase() === c.person.toLowerCase())
+    const want = tokens(c.company)
+    const companyIds = new Set([...byName].filter(([raw, id]) => id === c.company || tokens(raw) === want).map(([, id]) => id))
+    const m = person && mems.find((x) => x.personId === person.id && companyIds.has(x.companyId))
+    if (!m) {
+      report.push(`Founder confirmation not applied (no matching role): ${c.person} @ ${c.company}`)
+      continue
+    }
+    m.kind = 'founder'
+    person.isFounder = true
+    report.push(`Founder confirmed: ${person.name} @ ${c.company}`)
+  }
+
+  // --- Links
+  const links: GraphLink[] = []
+  const byCompany = new Map<string, GraphMembership[]>()
+  for (const m of mems) byCompany.set(m.companyId, [...(byCompany.get(m.companyId) ?? []), m])
+  const thisYear = new Date().getFullYear()
+  const endOf = (m: GraphMembership) => (m.current ? thisYear : (m.endYear ?? m.startYear ?? thisYear))
+  for (const [companyId, ms] of byCompany) {
+    const founders = ms.filter((m) => m.kind === 'founder')
+    for (let i = 0; i < founders.length; i++)
+      for (let j = i + 1; j < founders.length; j++)
+        links.push({ source: founders[i].personId, target: founders[j].personId, kind: 'cofounder', companyId, confirmed: true })
+    // Someone in a top role who joined within a year of the founding is probably a co-founder
+    // whose title doesn't say so (e.g. "President & CEO").
+    const founded = founders.length ? Math.min(...founders.map((f) => f.startYear ?? Infinity)) : undefined
+    for (const e of ms.filter((m) => m.kind === 'employee')) {
+      if (founded !== undefined && e.startYear !== undefined && Math.abs(e.startYear - founded) <= 1 && e.titles.some((t) => TOP_ROLE.test(t))) {
+        for (const f of founders) links.push({ source: f.personId, target: e.personId, kind: 'possible-cofounder', companyId, confirmed: false })
+        continue
+      }
+      for (const f of founders) {
+        // A founder who was there when the employee joined may have hired them.
+        if (e.startYear !== undefined && f.startYear !== undefined && f.startYear <= e.startYear && e.startYear <= endOf(f))
+          links.push({ source: f.personId, target: e.personId, kind: 'possible-hire', companyId, confirmed: false })
+      }
+    }
+  }
+
+  // --- Spin-outs: the company someone was at just before founding another one
+  const spin = new Map<string, Set<string>>()
+  for (const person of people) {
+    const mine = mems.filter((m) => m.personId === person.id && m.startYear !== undefined)
+    for (const y of mine.filter((m) => m.kind === 'founder')) {
+      const before = mine
+        .filter((x) => x.companyId !== y.companyId && x.startYear! < y.startYear!)
+        .sort((a, b) => endOf(b) - endOf(a) || b.startYear! - a.startYear!)[0]
+      if (!before) continue
+      const k = `${before.companyId}>${y.companyId}`
+      spin.set(k, (spin.get(k) ?? new Set()).add(person.id))
+    }
+  }
+  const spinouts = [...spin].map(([k, via]) => {
+    const [from, to] = k.split('>')
+    return { from, to, via: [...via] }
+  })
+
+  // --- Companies and stats
+  const companies: GraphCompany[] = clusters
+    .filter((c) => byCompany.has(c.key) || otherRoles.some((o) => o.companyId === c.key))
+    .map((c) => {
+      const ms = byCompany.get(c.key) ?? []
+      const founderStarts = ms.filter((m) => m.kind === 'founder' && m.startYear).map((m) => m.startYear!)
+      return {
+        id: c.key,
+        name: c.name,
+        variants: c.variants,
+        foundedYear: founderStarts.length ? Math.min(...founderStarts) : undefined,
+        stats: { alumni: new Set(ms.map((m) => m.personId)).size, founderFactory: spinouts.filter((s) => s.from === c.key).length },
+      }
+    })
+
+  for (const p of people) {
+    const neighbours = new Set(links.filter((l) => l.source === p.id || l.target === p.id).map((l) => (l.source === p.id ? l.target : l.source)))
+    const founded = mems.filter((m) => m.personId === p.id && m.kind === 'founder').map((m) => m.companyId)
+    const hired = links.filter((l) => l.kind === 'possible-hire' && l.source === p.id).map((l) => l.target)
+    const rootsOf = new Set(
+      mems.filter((m) => hired.includes(m.personId) && m.kind === 'founder' && !founded.includes(m.companyId)).map((m) => m.companyId),
+    )
+    p.stats = {
+      connections: neighbours.size,
+      cofounders: new Set(links.filter((l) => l.kind === 'cofounder' && (l.source === p.id || l.target === p.id)).map((l) => (l.source === p.id ? l.target : l.source))).size,
+      companiesFounded: founded.length,
+      rootsOf: rootsOf.size,
+    }
+  }
+
+  return {
+    graph: { generatedAt: new Date().toISOString(), people, companies, memberships: mems, links, spinouts, otherRoles },
+    report,
+  }
+}
