@@ -90,7 +90,6 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const threadByKey = useMemo(() => new Map(eco.threads.map((th) => [th.key, th])), [eco])
   const funds = useMemo(() => new Map((data.funds ?? []).map((f) => [f.id, f])), [data])
   const fundPeople = (id: string) => (data.fundRoles ?? []).filter((r) => r.fundId === id && t.people.has(r.personId))
-  const featured = t.featured()
   const backed = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const i of data.investments ?? []) m.set(i.fundId, [...(m.get(i.fundId) ?? []), i.companyId])
@@ -438,7 +437,6 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
               <Logo
                 it={it}
                 dim={!!lit && !lit.has(it.id)}
-                featured={it.id === featured}
                 onEnter={(e) => {
                   if (touch) return
                   if (!(cardNow.current && (inTri.current || cardNow.current.pinned))) setHover(it.id)
@@ -506,7 +504,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   )
 }
 
-function Logo({ it, dim, featured, onEnter, onLeave, onKeyFocus, onBlurIt, onOpen }: { it: Item; dim: boolean; featured: boolean; onEnter: (e: React.MouseEvent) => void; onLeave: () => void; onKeyFocus: () => void; onBlurIt: () => void; onOpen: (e: React.MouseEvent) => void }) {
+function Logo({ it, dim, onEnter, onLeave, onKeyFocus, onBlurIt, onOpen }: { it: Item; dim: boolean; onEnter: (e: React.MouseEvent) => void; onLeave: () => void; onKeyFocus: () => void; onBlurIt: () => void; onOpen: (e: React.MouseEvent) => void }) {
   const small = it.size <= 18
   return (
     <button
@@ -525,8 +523,7 @@ function Logo({ it, dim, featured, onEnter, onLeave, onKeyFocus, onBlurIt, onOpe
       }}
     >
       {it.logo ? <img className="logo-img" src={`/logo/${it.id}`} alt="" loading="lazy" decoding="async" /> : !small && <span aria-hidden="true">{letters(it.name)}</span>}
-      {(it.size >= 40 || it.layer !== 'company') && <em className="logo-label" style={it.cell ? { maxWidth: Math.max(40, it.cell - 2) } : undefined}>{it.name}</em>}
-      {featured && <i className="pin" title="Featured today" aria-label="Featured today">★</i>}
+      <em className={it.label ? 'logo-label' : 'logo-label hover-only'} style={it.cell ? { maxWidth: Math.max(40, it.cell - 2) } : undefined}>{it.name}</em>
     </button>
   )
 }

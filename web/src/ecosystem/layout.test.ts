@@ -3,7 +3,7 @@ import sample from '../../public/sample-graph.json'
 import type { GraphData } from '../graph/types'
 import { stressGraph } from '../lib/stress'
 import seed from '../../public/seed-graph.json'
-import { buildEcosystem, companyScores, logoSize, makeXScale, threadPath, zoomFactor } from './layout'
+import { buildEcosystem, companyScores, footprint, sep, logoSize, makeXScale, threadPath, zoomFactor } from './layout'
 
 const data = sample as unknown as GraphData
 
@@ -128,6 +128,12 @@ describe('ecosystem layout', () => {
             for (const layer of ['capital', 'company', 'support']) {
               const l = e.items.filter((i) => i.layer === layer)
               for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.max(Math.abs(l[i].x - l[j].x), Math.abs(l[i].y - l[j].y)), `${l[i].id}/${l[j].id}`).toBeGreaterThanOrEqual((l[i].size + l[j].size) / 2)
+              // Printed names count too: no name sits behind another logo or name.
+              for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+                const a = footprint(l[i].layer, l[i].name, l[i].size, l[i].x, l[i].y, false, l[i].cell)
+                const b = footprint(l[j].layer, l[j].name, l[j].size, l[j].x, l[j].y, false, l[j].cell)
+                expect(sep(a, b), `${l[i].id}/${l[j].id} labels`).toBeGreaterThanOrEqual(0)
+              }
             }
           })
   })
