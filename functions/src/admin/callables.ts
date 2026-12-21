@@ -7,7 +7,8 @@ import { MailConfigError, sendTestEmail } from '../mail/outbox.js'
 import { RESEND_API_KEY } from '../mail/handlers.js'
 import { MailError, sendViaResend } from '../mail/resend.js'
 import { createKey, listKeys, revokeKey, setAutoAccept } from '../api/keys.js'
-import { approve, listQueue, reject } from '../api/queue.js'
+import { approve, listQueue, reject, submitBatch } from '../api/queue.js'
+import { ApiAuthError } from '../api/keys.js'
 import { BatchError } from '../api/apply.js'
 import { createClaimInvite, ClaimError } from '../claims/handlers.js'
 import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
@@ -105,3 +106,18 @@ export const adminRejectApiBatch = admin(async (d: { id: string }, email) => {
     throw e
   }
 })
+
+/** An admin uploads a batch file from /admin: same checks and review queue as the API, signed in as themselves instead of with a key. */
+export const adminUploadBatch = admin(
+  async (d: { batch: unknown; applyNow?: boolean; replace?: boolean; all?: boolean }, email) => {
+    try {
+      const r = await submitBatch(getFirestore(), { id: `admin:${email}`, label: `upload by ${email}`, autoAccept: d?.applyNow === true }, d?.batch, { replace: d?.replace === true, all: d?.all === true })
+      return { queued: r.queued ?? null, applied: r.applied ?? null, summary: r.summary }
+    } catch (e) {
+      if (e instanceof BatchError) throw new HttpsError('invalid-argument', e.message)
+      if (e instanceof ApiAuthError) throw new HttpsError('resource-exhausted', e.message)
+      throw e
+    }
+  },
+  { memory: '512MiB', timeoutSeconds: 300 },
+)
