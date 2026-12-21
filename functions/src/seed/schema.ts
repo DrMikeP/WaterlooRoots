@@ -22,6 +22,9 @@ export const SeedCompany = z.object({
   id,
   name: z.string().min(1).max(120),
   formerNames: z.array(z.string()).default([]),
+  /** Support organizations and schools are `institution`: community connectors, not family-tree nodes. */
+  type: z.enum(['company', 'institution']).default('company'),
+  endYear: year.optional(),
   foundedYear: year.nullish(),
   hqCity: z.string().max(120).nullish(),
   status: z.enum(['active', 'acquired', 'ipo', 'closed']),
