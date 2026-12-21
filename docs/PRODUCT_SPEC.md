@@ -103,66 +103,65 @@ partners such as Communitech, the Accelerator Centre, Velocity and UW. Personal 
 links (`/<slug>`) still open straight into the family tree (§4.1), and every name on this page
 leads there.
 
-**Layout.** Time runs left to right by founding year, with the years before 1995 compressed.
-The page opens scrolled to the present. There are three horizontal layers, each with a quiet
-label and a soft background tint:
+**Redesign (decided by DrMike 2026-12-21 19:55Z; replaces the beeswarm, semantic zoom and
+inferred bars).** Plan with reasons: "Ecosystem view: review and improvement plan" (Claude Doc);
+private prototype v8 in the project's shared files (`ux-redesign/`).
 
-| Layer | Contents | Look |
-|---|---|---|
-| Top (~20%) | Funds, angel networks, capital programs (§3 Capital) | Round logos with a blue ring |
-| Middle (~60%) | Waterloo-connected companies (§3) | Rounded-square logos |
-| Bottom (~20%) | Support organizations: UW, Laurier, Conestoga, Communitech, Accelerator Centre, Velocity, Catalyst137... | Square logos with a green outline |
+**One window that fits.** The map fills everything below the header: no card, no inner
+scrollbars, and the home page itself doesn't scroll. It opens fitted, with the whole timeline
+across the width and the lanes sharing the height, and it refits on resize. The controls sit
+in a floating pill at the top right (−, slider, +, Fit, Schools toggle), with a one-line intro at
+the top left. Time runs left to right, with the years before 1995 compressed (the axis says so).
 
-- **Logo size:** side = 26 px + 16 × log₂(peak headcount). The fallback is people on the map.
-  A company with one person on the map is a small coloured square. A closed company is
-  drawn slightly faded.
-- **Vertical placement:** a beeswarm inside each layer, so logos never overlap. Vertical
-  position has no meaning.
-- **Logos:** the real logo from Goose enrichment (§4.9), with coloured initials as the
-  fallback.
-- **The rain is implicit:** nothing falls or animates. Funds sit above companies, and that
-  is enough.
+**Bands.** Capital at the top (shown only when there are funds), companies in the middle,
+community organizations at the bottom. Each band has a quiet label.
 
-**People threads.** One faint curved thread joins each pair of organizations that a person
-moved between in consecutive career stops, including education (UW → first job). There is a
-toggle to hide education threads. Threads are smooth cubic curves. A thread between two logos
-at similar heights bows into an arc, so it never runs through the logos in between. Line
-weight grows with the number of people. Threads are light grey; the hovered one turns amber
-and the rest fade.
+**One lane per organization.**
 
-**Zoom (decided 2026-12-21).** The map stays readable as the database grows.
+- Each organization gets a horizontal lane. Its logo sits at its founding year, its name sits
+  just right of the logo on the lane (never under it), and the lane line is its lifespan bar.
+- Lane order follows families. Roots are placed oldest first, and each spin-off goes into the
+  first free lane below its primary parent (§4.1), so the threads between them stay short.
+- Lanes are reused. An organization can share a lane with one that ended (plus room for its
+  name) before it starts. Packing is done once, at fit width, so lanes never reshuffle when
+  zooming.
+- Names never collide, because nothing else lives on that stretch of the lane. A name that
+  doesn't fit before the next logo in its lane is cut short with "…"; the full name shows on
+  hover and focus. When a lane is under 14 px tall, names are hidden until you zoom in.
+- Logo size: log scale of peak headcount (fallback: people on the map), capped by the lane
+  height. Every organization is always shown. Tiny ones are small coloured squares with no
+  initials.
+- Lane height comes from the available height divided by the lane count, between 10 px and
+  64 px. If 10 px lanes still don't fit, the map also pans up and down, in the same window.
 
-- One zoom control does two jobs: it stretches the timeline (up to 6× the screen width at
-  full zoom, `width = screen × (1 + 5·z^1.6)` for z from 0 to 1) and lowers the size cut-off.
-  Desktop: a slider with − and + buttons above the map (arrow keys work), and Ctrl/⌘ + scroll
-  or trackpad pinch zooms around the pointer. Phones: pinch the map itself, no slider.
-- First-time visitors start fully zoomed out (only the biggest organizations). After that the
-  page remembers each visitor's zoom (local storage).
-- Which logos show: a budget of about 14 logos per 1,000 px of timeline, so the view never
-  gets more crowded, only wider. Each company gets a score = max(log size, parent's score −
-  gap), where parent is its primary parent line (§4.1) and gap = 0.5 + (1 − pull) × 4 with
-  pull = 0.6. The top-scoring companies show. This makes spin-offs of companies already on
-  screen appear before unrelated small companies. A company that can't fit near its founding
-  year is held back. Funds and support organizations follow the same rule inside their layers.
-- A logo with hidden spin-offs gets a small "+N" badge (N counts every hidden descendant).
-  Clicking or tapping it zooms in around that company.
-- The header shows honest counts: "17 of 520 companies · 4 of 40 investors".
-- Nothing jumps: placement keeps each logo's previous height when it can; logos that stay
-  glide to their new place (0.35 s), new ones fade in, removed ones fade out
-  (`prefers-reduced-motion` turns this off).
-- Threads that span more than half the screen (or 600 px) fade to near-invisible until one of
-  their ends is hovered, so zooming in shows local moves, not lines across the whole map.
+**Zoom never hides anything.** Zooming (slider, +/−, Ctrl/⌘ + scroll or trackpad pinch at the
+pointer; pinch on phones) only stretches time sideways, up to 6×, so more names fit. You move
+around by dragging, by swiping sideways on a trackpad, or with the mouse wheel. Fit returns to
+the whole picture. When a logo scrolls off the left edge, its name stays pinned there
+("‹ BlackBerry"). There are no counts like "n of M", no +N badges and no size cut-off.
 
-**Lifespan bars (decided 2026-12-21).** Every organization has a thin (4 px) translucent bar in
-its own colour, running from the centre of its logo to the right, to the year it closed.
+**Lifespan bars come from status, never from people's job years.** Companies get a `status`
+field: operating, acquired, closed or unknown. It is set by an admin or founder, or suggested
+by Goose and approved by an admin.
 
-- Still operating: the bar runs to the right edge (today) and ends in an arrow pointing on.
-- Acquired: the bar ends at the acquisition year with a small square end cap.
-- Newer logos and their bars layer on top of older ones (stacking order = founding year).
-- Bars are ignored when placing logos and don't catch clicks or hovers.
-- End year: the company's existing `endYear` field (built; the plan's "endedYear" is this same field) (admin or founder, or a Goose suggestion
-  approved by an admin); until it is set, the end is inferred: open if anyone holds a current
-  role there, otherwise the last year anyone worked there. Acquisitions (§4.1) end the bar.
+| Status | Bar |
+|---|---|
+| operating | Runs to today and ends in an arrow |
+| acquired | Ends at the acquisition year (from the acquisition event) with a square end cap; the hover card says "acquired by Teledyne, 2011". The bar ends there even if the brand lives on. |
+| closed | Ends at `endYear` with a square end cap |
+| unknown | Fades out a short way after the start, so the map makes no claim |
+
+Bars are 2–5 px, translucent, in the organization's colour. Newer organizations draw on top.
+Logos are never faded for being closed.
+
+**People threads.** A thread leaves the first organization's lane at the year of the move and
+curves into the second organization's lane, so reading left to right shows when people
+moved. Line weight shows how many people made the move. Names stay hidden until the people
+have claimed their profiles. Education threads follow the Schools toggle.
+
+**Founding year unknown.** These go on a slim shelf under the axis: "Founding year not known
+yet (N). Know one? Add it." Clicking one opens its card, with a field to suggest the year.
+Goose research fills these first.
 
 **Interaction**
 
@@ -172,18 +171,21 @@ its own colour, running from the centre of its logo to the right, to the year it
 - **Hover or focus a fund:** the companies it backed (confirmed investments, §4.1d) light up
   and the rest fade. The preview says "Backed Vidyard, Clearpath and 3 more". This is the
   only place the rain shows.
-- **Hover a thread:** a card titled "BlackBerry → Vidyard · 1 person made this move", listing
-  faces, names and years. The card stays while the pointer moves onto it, and clicking a person
-  opens their person panel.
+- **Hover a thread:** a card titled "BlackBerry → Vidyard · 1 person made this move". It lists
+  faces, names and years only for people who have claimed their profiles. The card stays while
+  the pointer moves onto it, and clicking a person opens their person panel.
 - **Click any logo:** opens the existing details panel (company, fund or connector card).
   Clicking any company or person there opens the family tree centred on it.
-- **Featured company:** today's featured company gets a small "Featured today" pin, and
-  one click opens its tree.
 
-**Accessibility and phones.** Logos are real buttons in time order; focus shows the same
-preview and lights the threads. "List view" gives the same content as text. On phones, time
-runs top to bottom in three columns, and a tap acts as the hover. Only confirmed roles and
-investments are used.
+**Add yourself.** Every hover card ends with an "Add yourself" button: "Worked here? Add
+yourself" on organizations, and "Made this move? Add yourself" on threads ("2 people made this
+move around 2021. Names appear once people claim their profiles."). It opens the claim flow
+already filled in with that company or move.
+
+**Accessibility and phones.** Logos are real buttons in time order. Focus shows the same card
+and lights the threads. "List view" gives the same content as text. On phones, the same lanes
+are turned on their side: time runs down the page, lanes become narrow columns, pinch zooms,
+and a tap acts as the hover. Only confirmed roles and investments are used.
 
 ### 4.1 Company family tree (opened from any link or click)
 
