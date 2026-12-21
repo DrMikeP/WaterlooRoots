@@ -254,13 +254,16 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
 
   return (
     <section className="eco" aria-label="The Waterloo ecosystem">
-      <div className="eco-bar">
-        <p className="muted">
-          {counts.companies} companies · {counts.funds} funds and angel networks · {counts.support} support organizations · {eco.threads.length} threads of people
-        </p>
-        <label className="eco-toggle"><input type="checkbox" checked={education} onChange={(e) => setEducation(e.target.checked)} /> Show school threads</label>
-        <button type="button" className="pill" onClick={() => setList((v) => !v)}>{list ? 'Show the picture' : 'List view'}</button>
-      </div>
+      <p className="sr-only">
+        {counts.companies} companies, {counts.funds} funds and angel networks, {counts.support} support organizations and {eco.threads.length} threads of people moving between them, left to right by founding year.
+      </p>
+      {/* The text list is the screen-reader (and keyboard) way in: hidden until focused while the picture is showing. */}
+      <button type="button" className={list ? 'pill' : 'pill sr-only-focusable'} onClick={() => setList((v) => !v)}>{list ? 'Show the picture' : 'List view'}</button>
+      {!list && (
+        <label className="eco-toggle" title="Show the people who moved between a school and a company">
+          <input type="checkbox" checked={education} onChange={(e) => setEducation(e.target.checked)} /> Schools
+        </label>
+      )}
 
       {list ? (
         <EcoList eco={eco} t={t} onOpen={(id) => setSel({ type: 'org', id })} />
@@ -360,9 +363,6 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
           </div>
         </div>
       )}
-      <p className="muted small eco-note">
-        Left to right by founding year; hover a logo to light up its threads, or a fund to light up the companies it backed. Each faint thread is one or more people moving from one organization to the next. Logos are placeholders until real ones are added.
-      </p>
 
       {sel?.type === 'org' && <OrgPanel onHoverPerson={setHoverPerson} id={sel.id} t={t} data={data} funds={funds} backed={backed} fundPeople={fundPeople} onClose={() => setSel(null)} onTree={onOpenTree} onPerson={(id) => setSel({ type: 'person', id })} />}
       {sel?.type === 'person' && (
