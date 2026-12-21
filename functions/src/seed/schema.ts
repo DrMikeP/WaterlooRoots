@@ -33,6 +33,8 @@ export const SeedCompany = z.object({
   headcount: z.object({ peak: z.number().int().positive(), note: z.string().optional(), source: sourceKey }).optional(),
   vc: z.object({ raised: z.boolean(), note: z.string().optional(), source: sourceKey }).optional(),
   revenue: z.object({ usd: z.number().positive(), year, note: z.string().optional(), source: sourceKey }).optional(),
+  /** Sale price, when a source gives one (US dollars). */
+  exit: z.object({ usd: z.number().positive(), year, source: sourceKey }).optional(),
   /** Set when DrMike asked for the company by name; it shows regardless of the criteria. */
   pinned: z.string().optional(),
   events: z.array(SeedEvent).default([]),
@@ -69,7 +71,7 @@ export const SeedFile = z
     const check = (key: string, where: string) => { if (!s.sources[key]) issue(`${where}: unknown source "${key}"`) }
     for (const c of s.companies) {
       for (const k of c.sources) check(k, c.id)
-      for (const f of [c.headcount, c.vc, c.revenue]) if (f) check(f.source, c.id)
+      for (const f of [c.headcount, c.vc, c.revenue, c.exit]) if (f) check(f.source, c.id)
       for (const e of c.events) check(e.source, c.id)
     }
     for (const p of s.people) {

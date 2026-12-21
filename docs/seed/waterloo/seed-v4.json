@@ -1,0 +1,540 @@
+{
+ "_comment": "Waterloo seed, batch 4 (adds to seed-v1 to v3; load all). Mostly acquired companies from the Top 25 Waterloo Technology Acquisitions list (source rh-acquisitions in seed-v1). Founders are not named there, so these show only through the sale-price criterion.",
+ "version": 4,
+ "retrievedAt": "2026-12-21",
+ "sources": {
+  "wp-arctic-wolf": {
+   "label": "Wikipedia: Arctic Wolf Networks",
+   "url": "https://en.wikipedia.org/wiki/Arctic_Wolf_Networks"
+  },
+  "wedc-top-tech": {
+   "label": "Waterloo EDC: Top technology companies in Waterloo",
+   "url": "https://www.waterlooedc.ca/blog/top-technology-companies-waterloo"
+  },
+  "gn-wedc-top10": {
+   "label": "Global News: 10 biggest tech firms in Waterloo Region (WEDC list)",
+   "url": "https://globalnews.ca/news/9855145/10-biggest-tech-firms-waterloo-region-list-wedc"
+  }
+ },
+ "companies": [
+  {
+   "id": "mitra-imaging",
+   "name": "Mitra Imaging",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 252000000,
+    "year": 2002,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "AGFA Healthcare",
+     "year": 2002,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "bluegill",
+   "name": "Bluegill",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 250000000,
+    "year": 2000,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "CheckFree",
+     "year": 2000,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "unitron",
+   "name": "Unitron",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 91000000,
+    "year": 2000,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Phonak",
+     "year": 2000,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "slipstream",
+   "name": "SlipStream",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 91000000,
+    "year": 2006,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Research In Motion",
+     "year": 2006,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "tsavo-media",
+   "name": "Tsavo Media",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 75000000,
+    "year": 2010,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Cyberplex",
+     "year": 2010,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "livepage",
+   "name": "LivePage",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 68000000,
+    "year": 1999,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Janna Systems",
+     "year": 1999,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "emj",
+   "name": "EMJ",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 64000000,
+    "year": 2004,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Synnex Canada",
+     "year": 2004,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "dspfactory",
+   "name": "DspFactory",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 51000000,
+    "year": 2004,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "AMI Semiconductor",
+     "year": 2004,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "printeron",
+   "name": "PrinterOn",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 40000000,
+    "year": 2014,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Samsung",
+     "year": 2014,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "ss-technologies",
+   "name": "SS Technologies",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 35000000,
+    "year": 1998,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Woodhead Industries",
+     "year": 1998,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "reqwireless",
+   "name": "Reqwireless",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 32000000,
+    "year": 2005,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Google",
+     "year": 2005,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "tribehr",
+   "name": "TribeHR",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 30000000,
+    "year": 2013,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "NetSuite",
+     "year": 2013,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "gbg",
+   "name": "GBG",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 26000000,
+    "year": 2006,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "HighJump Software",
+     "year": 2006,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "postrank",
+   "name": "PostRank",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 25000000,
+    "year": 2011,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Google",
+     "year": 2011,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "kaparel",
+   "name": "Kaparel",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 21000000,
+    "year": 2000,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Rittal",
+     "year": 2000,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "videolocus",
+   "name": "VideoLocus",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 20000000,
+    "year": 2002,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "LSI Logic",
+     "year": 2002,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "rapidmind",
+   "name": "RapidMind",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 19000000,
+    "year": 2009,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Intel",
+     "year": 2009,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "bufferbox",
+   "name": "BufferBox",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 17500000,
+    "year": 2012,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Google",
+     "year": 2012,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "software-metrics",
+   "name": "Software Metrics",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 8000000,
+    "year": 2000,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "Equitrac",
+     "year": 2000,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "volker-craig",
+   "name": "Volker Craig",
+   "status": "acquired",
+   "sectors": [],
+   "exit": {
+    "usd": 5900000,
+    "year": 1981,
+    "source": "rh-acquisitions"
+   },
+   "events": [
+    {
+     "kind": "acquisition",
+     "intoName": "NABU",
+     "year": 1981,
+     "source": "rh-acquisitions"
+    }
+   ],
+   "sources": [
+    "rh-acquisitions"
+   ]
+  },
+  {
+   "id": "arctic-wolf",
+   "name": "Arctic Wolf",
+   "foundedYear": 2012,
+   "hqCity": "Waterloo",
+   "status": "active",
+   "sectors": [
+    "cybersecurity"
+   ],
+   "headcount": {
+    "peak": 2000,
+    "note": "2,000 (infobox)",
+    "source": "wp-arctic-wolf"
+   },
+   "vc": {
+    "raised": true,
+    "note": "US$200M Series E (2020) and US$150M Series F (2021), led by Viking Global Investors",
+    "source": "wp-arctic-wolf"
+   },
+   "events": [],
+   "sources": [
+    "wp-arctic-wolf",
+    "wedc-top-tech"
+   ]
+  },
+  {
+   "id": "esentire",
+   "name": "eSentire",
+   "hqCity": "Waterloo",
+   "status": "active",
+   "sectors": [
+    "cybersecurity"
+   ],
+   "events": [],
+   "sources": [
+    "gn-wedc-top10"
+   ]
+  }
+ ],
+ "people": [
+  {
+   "id": "brian-nesmith",
+   "name": "Brian NeSmith",
+   "roles": [
+    {
+     "company": "arctic-wolf",
+     "kind": "founder",
+     "titles": [
+      "Co-founder"
+     ],
+     "start": 2012,
+     "source": "wp-arctic-wolf"
+    }
+   ]
+  },
+  {
+   "id": "kim-tremblay",
+   "name": "Kim Tremblay",
+   "roles": [
+    {
+     "company": "arctic-wolf",
+     "kind": "founder",
+     "titles": [
+      "Co-founder"
+     ],
+     "start": 2012,
+     "source": "wp-arctic-wolf"
+    }
+   ]
+  }
+ ],
+ "_open": [
+  "The 20 acquired companies come from one list (years are the sale year, prices US$): no founders, founding years or headcount are named. Each needs its own public source; this is the Goose research queue.",
+  "Software Metrics (US$8M) and Volker Craig (US$5.9M, 1981) are below the default sale-price threshold of US$10M, so they are in the file but not displayed until a source gives another reason.",
+  "Kaparel is listed as 'Kaparel (Pixstream)' on the source list; its relation to PixStream is not clear.",
+  "SlipStream was acquired by Research In Motion (BlackBerry) in 2006; the link to the BlackBerry entry is by name only.",
+  "Arctic Wolf: corporate HQ is Eden Prairie, Minnesota (Wikipedia) while the Waterloo EDC list calls it Waterloo-based. The infobox also names Sam McLane and Matthew Thurston as founders; the article body names only Brian NeSmith and Kim Tremblay, who are recorded here.",
+  "eSentire: appears only on the WEDC top-10 list as Waterloo-based; no founders, year or headcount yet. Hidden until a source gives a display reason.",
+  "Not yet looked up: Google's Waterloo engineering office, Oracle NetSuite, SAP, McAfee, EPAM and Rockwell are offices of non-Waterloo companies and are left out."
+ ]
+}

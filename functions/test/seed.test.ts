@@ -12,7 +12,16 @@ const raw2 = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v
 
 const raw3 = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v3.json', import.meta.url), 'utf8'))
 
+const raw4 = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v4.json', import.meta.url), 'utf8'))
+
 describe('Waterloo seed', () => {
+  it('batch 4: sale price is a display criterion, so small sales stay hidden', () => {
+    const { records, hidden } = seedToRecords([raw, raw2, raw3, raw4], { now: '2026-01-01T00:00:00.000Z' })
+    expect(records.companies.get('pixstream')).toBeDefined()
+    expect(records.companies.has('mitra-imaging')).toBe(true)
+    expect(hidden.sort()).toEqual(['esentire', 'software-metrics', 'volker-craig'])
+    for (const c of records.companies.values()) Company.parse(c)
+  })
   it('loads batches 1 to 3; support organizations are institutions, not companies', () => {
     const { records } = seedToRecords([raw, raw2, raw3], { now: '2026-01-01T00:00:00.000Z' })
     expect(records.companies.get('communitech')?.type).toBe('institution')
