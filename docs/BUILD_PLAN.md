@@ -91,7 +91,7 @@ filters now apply to the separate `/people` page.
       as grey tags, "+N more", narration line, breadcrumb, slide transitions
 - [x] "Around the same time" strip; kinship (Family, Sibling, Cousin with degree on hover,
       Friend, Same time)
-- [x] Timeline view: grouped Gantt for a picked company; year slider listing all active
+- [x] (hidden since 2026-12-21, see ENABLED_VIEWS in web/src/lib/route.ts; Timeline and List tabs) Timeline view: grouped Gantt for a picked company; year slider listing all active
       companies
 - [x] List view (text version of every view)
 - [x] Person card, compact company card, community connector view; every name opens in

@@ -28,6 +28,9 @@ export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-mo
 
 export type View = 'ecosystem' | 'tree' | 'timeline' | 'list'
 
+/** Views switched on in the site. Timeline and List are built but hidden for now (DrMike, 2026-12-21); add them back here to restore the tabs, links and routes. */
+export const ENABLED_VIEWS: readonly View[] = ['ecosystem', 'tree']
+
 /** Short links: `/aeryon-labs` opens a company, `/jane-doe` opens a person's company with their card. */
 export const shortPath = (slug: string, v: View = 'tree', year?: number) => {
   const q = new URLSearchParams()
