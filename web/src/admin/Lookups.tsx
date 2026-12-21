@@ -40,6 +40,28 @@ export default function Lookups({ companies }: { companies: CompanyList['compani
       setError((e as Error).message)
     }
   }
+  /** Applies each row with whatever is ticked on it (everything by default), one after another. */
+  const approveAll = async () => {
+    const rows = data?.pending ?? []
+    setError(undefined)
+    setBusy(true)
+    let saved = 0
+    let failed = 0
+    let logoFailed = 0
+    for (const p of rows) {
+      try {
+        const r = await api.decideEnrichment({ companyId: p.companyId, decision: 'approve', apply: tick(p.companyId) })
+        if (r.applied.length) saved++
+        if (r.logoError) logoFailed++
+      } catch (e) {
+        failed++
+        setError((e as Error).message)
+      }
+    }
+    setNote(`Approved ${saved} of ${rows.length}${failed ? `, ${failed} failed` : ''}${logoFailed ? `, ${logoFailed} logo(s) not saved` : ''}. Publish to show it on the map.`)
+    setBusy(false)
+    await load()
+  }
   const tick = (id: string): Apply => ticks[id] ?? { website: true, foundedYear: true, logo: true }
 
   return (
@@ -61,6 +83,12 @@ export default function Lookups({ companies }: { companies: CompanyList['compani
         </select>
         <button type="button" className="pill" disabled={busy || !pick} onClick={() => void look([pick])}>Look up</button>
       </div>
+      {data && data.pending.length > 0 && (
+        <p>
+          <button type="button" className="cta" disabled={busy} onClick={() => void approveAll()}>Approve all ({data.pending.length})</button>
+          <span className="muted small"> Applies the ticked items on every row below; untick what you don't want first.</span>
+        </p>
+      )}
       {data && data.pending.length > 0 && (
         <table className="admin-table">
           <thead><tr><th>Company</th><th>Found</th><th>Sources</th><th /></tr></thead>
