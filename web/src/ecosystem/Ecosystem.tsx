@@ -4,6 +4,7 @@ import { Face } from '../tree/Face'
 import PersonCard from '../tree/PersonCard'
 import type { TreeModel } from '../tree/model'
 import { buildEcosystem, type Item, type Thread } from './layout'
+import { anchorStyle, CARD_W, distToPoints, distToRect, DWELL_MS, HIDE_MS, inRect, inTriangle, LEAVE_MS, nearCorners, NEAR_PX, SWAP_MS, type Pt } from './intent'
 import './ecosystem.css'
 
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0)
@@ -11,6 +12,18 @@ const letters = (name: string) => name.replace(/\(.*?\)/g, '').split(/\s+/).filt
 const KIND = { fund: 'Fund', 'angel-network': 'Angel network', program: 'Capital program' } as const
 
 type Sel = { type: 'org'; id: string } | { type: 'person'; id: string } | null
+/** The one open card: a thread's people or a logo's preview, anchored where the pointer was when it opened. */
+interface Card {
+  kind: 'thread' | 'logo'
+  key: string
+  at: Pt
+  pinned: boolean
+  /** Points along the thread (or the logo's centre) the pointer started from, and how far they reach. */
+  origin: Pt[]
+  originR: number
+  vis: { left: number; right: number; bottom: number }
+}
+type Timers = { open?: ReturnType<typeof setTimeout>; swap?: ReturnType<typeof setTimeout>; hide?: ReturnType<typeof setTimeout>; leave?: ReturnType<typeof setTimeout> }
 
 /**
  * The ecosystem home page: funds on top, companies in the middle, support organizations below, left to
@@ -25,7 +38,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const [hover, setHover] = useState<string | null>(null)
   const [hoverPerson, setHoverPerson] = useState<string | null>(null)
   const [hoverOrg, setHoverOrg] = useState<string | null>(null)
-  const [thread, setThread] = useState<{ key: string; x: number; y: number } | null>(null)
+  const [card, setCardState] = useState<Card | null>(null)
   const [sel, setSelRaw] = useState<Sel>(null)
   // Panels swap under a resting pointer without a mouse-leave, so opening or closing one also drops name highlights.
   const setSel = (v: Sel) => {
@@ -36,7 +49,14 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const [thisYear] = useState(() => new Date().getFullYear())
   const scroller = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // Hover-intent bookkeeping lives in refs so pointer handlers always see the latest values.
+  const cardNow = useRef<Card | null>(null)
+  const cardEl = useRef<HTMLDivElement | null>(null)
+  const ptr = useRef<Pt>({ x: 0, y: 0 })
+  const inTri = useRef(false)
+  const overCard = useRef(false)
+  const timers = useRef<Timers>({})
+  const lastLogo = useRef<string | null>(null)
 
   useEffect(() => {
     const on = () => {
@@ -95,17 +115,121 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
     }
     return s
   }, [litItem, backed, eco.threads, personOrgs])
-  const activeThread = thread ? threadByKey.get(thread.key) : undefined
+  const activeThread = card?.kind === 'thread' ? threadByKey.get(card.key) : undefined
+  const previewItem = card?.kind === 'logo' ? byId.get(card.key) : undefined
 
-  const keepCard = () => clearTimeout(hideTimer.current)
-  const leaveThread = () => {
-    clearTimeout(hideTimer.current)
-    hideTimer.current = setTimeout(() => setThread(null), 220)
-  }
   const pointer = (e: { clientX: number; clientY: number }) => {
     const r = stage.current!.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top }
   }
+  const stop = (...names: (keyof Timers)[]) => {
+    for (const n of names) {
+      clearTimeout(timers.current[n])
+      timers.current[n] = undefined
+    }
+  }
+  const setCard = (c: Card | null) => {
+    cardNow.current = c
+    setCardState(c)
+  }
+  const close = () => {
+    stop('open', 'swap', 'hide', 'leave')
+    overCard.current = false
+    inTri.current = false
+    setHover(null)
+    setCard(null)
+  }
+  /** Card rectangle in stage coordinates. */
+  const cardRect = () => {
+    const el = cardEl.current
+    const st = stage.current
+    if (!el || !st) return null
+    const a = el.getBoundingClientRect()
+    const b = st.getBoundingClientRect()
+    return { left: a.left - b.left, top: a.top - b.top, right: a.right - b.left, bottom: a.bottom - b.top }
+  }
+  const open = (spec: Pick<Card, 'kind' | 'key' | 'origin' | 'originR'>, at: Pt, pinned = false) => {
+    stop('open', 'swap', 'hide', 'leave')
+    inTri.current = false
+    overCard.current = false
+    const sc = scroller.current
+    const left = sc?.scrollLeft ?? 0
+    setCard({ ...spec, at, pinned, vis: { left, right: left + (sc?.clientWidth ?? eco.width), bottom: window.innerHeight - stage.current!.getBoundingClientRect().top } })
+  }
+  const threadSpec = (th: Thread, el: SVGPathElement) => {
+    const len = el.getTotalLength()
+    const origin = Array.from({ length: 25 }, (_, i) => el.getPointAtLength((len * i) / 24))
+    return { kind: 'thread' as const, key: th.key, origin: origin.map((q) => ({ x: q.x, y: q.y })), originR: 8 }
+  }
+  const logoSpec = (it: Item) => ({ kind: 'logo' as const, key: it.id, origin: [{ x: it.x, y: it.y }], originR: it.size / 2 })
+
+  /** The pointer settled on a thread or logo: open after a short dwell, or swap an open card after a longer one. */
+  const aim = (spec: () => Pick<Card, 'kind' | 'key' | 'origin' | 'originR'>, kind: Card['kind'], key: string, at: Pt) => {
+    ptr.current = at
+    const c = cardNow.current
+    if (c?.kind === kind && c.key === key) return stop('hide', 'swap', 'leave')
+    if (c) {
+      if (c.pinned || inTri.current || overCard.current) return // heading for the card: ignore what we cross
+      stop('swap')
+      timers.current.swap = setTimeout(() => open(spec(), ptr.current), SWAP_MS)
+      return
+    }
+    stop('open')
+    timers.current.open = setTimeout(() => open(spec(), ptr.current), DWELL_MS)
+  }
+  const idle = () => stop('open', 'swap')
+
+  const onStageMove = (e: { clientX: number; clientY: number }) => {
+    const p = pointer(e)
+    const last = ptr.current
+    ptr.current = p
+    const c = cardNow.current
+    const r = c ? cardRect() : null
+    if (!c || !r) return
+    if (inRect(p, r)) {
+      inTri.current = false
+      return
+    }
+    const [a, b] = nearCorners(p, r)
+    inTri.current = inTriangle(p, last, a, b)
+    if (c.pinned || overCard.current) return
+    if (inTri.current) return stop('hide')
+    if (distToPoints(p, c.origin) <= NEAR_PX + c.originR || distToRect(p, r) <= NEAR_PX) return stop('hide')
+    timers.current.hide ??= setTimeout(close, HIDE_MS)
+  }
+  const onStageLeave = () => {
+    const c = cardNow.current
+    if (c && !c.pinned && !overCard.current) timers.current.hide ??= setTimeout(close, HIDE_MS)
+  }
+  const enterCard = () => {
+    overCard.current = true
+    stop('hide', 'leave')
+  }
+  const leaveCard = () => {
+    overCard.current = false
+    if (cardNow.current && !cardNow.current.pinned) timers.current.leave = setTimeout(close, LEAVE_MS)
+  }
+  const pinThread = (th: Thread, el: SVGPathElement, at: Pt) => {
+    const c = cardNow.current
+    if (c?.kind === 'thread' && c.key === th.key) return setCard({ ...c, pinned: true })
+    setHover(null)
+    open(threadSpec(th, el), at, true)
+  }
+
+  // Escape closes the card and puts focus back on the logo it came from; unmounting clears timers.
+  useEffect(() => {
+    if (!card) return
+    const on = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const back = card.kind === 'logo' ? card.key : lastLogo.current
+      close()
+      if (back) stage.current?.querySelector<HTMLElement>(`[data-logo="${CSS.escape(back)}"]`)?.focus({ preventScroll: true })
+    }
+    document.addEventListener('keydown', on)
+    return () => document.removeEventListener('keydown', on)
+  }, [card])
+  useEffect(() => () => Object.values(timers.current).forEach((t) => clearTimeout(t)), [])
+
 
   const ticks = useMemo(() => {
     const out: { year: number; x: number }[] = []
@@ -142,7 +266,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
         <EcoList eco={eco} t={t} onOpen={(id) => setSel({ type: 'org', id })} />
       ) : (
         <div className="eco-scroll" ref={scroller}>
-          <div className={`eco-stage${eco.vertical ? ' vert' : ''}`} ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => (setSel(null), touch && (setHover(null), setThread(null)))}>
+          <div className={`eco-stage${eco.vertical ? ' vert' : ''}`} ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => (setSel(null), close())} onMouseMove={onStageMove} onMouseLeave={onStageLeave}>
             {eco.vertical ? (
               <>
                 <div className="eco-band capital vert" style={{ left: 0, width: eco.bands.capital[1] + 3 }}><span>Capital</span></div>
@@ -165,15 +289,13 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                       d={th.d}
                       className="thread-hit"
                       onMouseEnter={(e) => {
-                        keepCard()
-                        setThread({ key: th.key, ...pointer(e) })
+                        const el = e.currentTarget // read now: the event object is cleared before the dwell timer fires
+                        if (!touch) aim(() => threadSpec(th, el), 'thread', th.key, pointer(e))
                       }}
-                      onMouseMove={(e) => !activeThread && setThread({ key: th.key, ...pointer(e) })}
-                      onMouseLeave={leaveThread}
+                      onMouseLeave={idle}
                       onClick={(e) => {
                         e.stopPropagation()
-                        setHover(null)
-                        setThread({ key: th.key, ...pointer(e) })
+                        pinThread(th, e.currentTarget, pointer(e))
                       }}
                     />
                   </g>
@@ -189,25 +311,49 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                 it={it}
                 dim={!!lit && !lit.has(it.id)}
                 featured={it.id === featured}
-                onHover={(id) => !touch && setHover(id)}
-                onOpen={() => {
+                onEnter={(e) => {
+                  if (touch) return
+                  if (!(cardNow.current && (inTri.current || cardNow.current.pinned))) setHover(it.id)
+                  aim(() => logoSpec(it), 'logo', it.id, pointer(e))
+                }}
+                onLeave={() => {
+                  idle()
+                  const c = cardNow.current
+                  if (!touch && !(c && (inTri.current || c.pinned))) setHover(null)
+                }}
+                onKeyFocus={() => {
+                  lastLogo.current = it.id
+                  setHover(it.id)
+                  open(logoSpec(it), { x: it.x + it.size / 2, y: it.y - it.size / 2 })
+                }}
+                onBlurIt={() => {
+                  setHover(null)
+                  if (cardNow.current?.kind === 'logo' && cardNow.current.key === it.id && !overCard.current) close()
+                }}
+                onOpen={(e) => {
                   // On a touch screen the first tap previews (like hover); a second tap on the same logo opens it.
-                  if (touch && hover !== it.id) return setHover(it.id)
+                  if (touch && !(cardNow.current?.kind === 'logo' && cardNow.current.key === it.id)) {
+                    setHover(it.id)
+                    return open(logoSpec(it), pointer(e))
+                  }
+                  close()
                   setSel({ type: 'org', id: it.id })
                 }}
               />
             ))}
-            {hoveredItem && !thread && <Preview it={hoveredItem} t={t} funds={funds} backed={backed} fundPeople={fundPeople} width={eco.width} />}
-            {activeThread && thread && (
+            {previewItem && card && <Preview it={previewItem} card={card} t={t} funds={funds} backed={backed} fundPeople={fundPeople} stage={{ height: eco.height }} cardRef={cardEl} />}
+            {activeThread && card && (
               <ThreadCard
                 th={activeThread}
-                at={thread}
+                card={card}
                 t={t}
                 names={(id) => byId.get(id)?.name ?? t.name(id)}
-                width={eco.width}
-                onEnter={keepCard}
-                onLeave={leaveThread}
-                onPerson={(id) => (setThread(null), setHoverPerson(null), setSel({ type: 'person', id }))}
+                stage={{ height: eco.height }}
+                cardRef={cardEl}
+                onEnter={enterCard}
+                onLeave={leaveCard}
+                onClose={close}
+                onPerson={(id) => (close(), setHoverPerson(null), setSel({ type: 'person', id }))}
                 onHoverPerson={setHoverPerson}
               />
             )}
@@ -234,7 +380,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   )
 }
 
-function Logo({ it, dim, featured, onHover, onOpen }: { it: Item; dim: boolean; featured: boolean; onHover: (id: string | null) => void; onOpen: () => void }) {
+function Logo({ it, dim, featured, onEnter, onLeave, onKeyFocus, onBlurIt, onOpen }: { it: Item; dim: boolean; featured: boolean; onEnter: (e: React.MouseEvent) => void; onLeave: () => void; onKeyFocus: () => void; onBlurIt: () => void; onOpen: (e: React.MouseEvent) => void }) {
   const small = it.size <= 18
   return (
     <button
@@ -242,13 +388,14 @@ function Logo({ it, dim, featured, onHover, onOpen }: { it: Item; dim: boolean; 
       className={`logo ${it.layer}${small ? ' tiny' : ''}${it.closed ? ' closed' : ''}${dim ? ' dim' : ''}`}
       style={{ left: it.x - it.size / 2, top: it.y - it.size / 2, width: it.size, height: it.size, ['--c' as string]: `hsl(${hue(it.id)} 38% 36%)`, fontSize: Math.max(9, it.size * 0.36) }}
       aria-label={`${it.name}${it.yearGuessed ? '' : `, ${it.year}`}`}
-      onMouseEnter={() => onHover(it.id)}
-      onMouseLeave={() => onHover(null)}
-      onFocus={() => onHover(it.id)}
-      onBlur={() => onHover(null)}
+      data-logo={it.id}
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
+      onFocus={(e) => e.currentTarget.matches(':focus-visible') && onKeyFocus()}
+      onBlur={onBlurIt}
       onClick={(e) => {
         e.stopPropagation()
-        onOpen()
+        onOpen(e)
       }}
     >
       {!small && <span aria-hidden="true">{letters(it.name)}</span>}
@@ -261,14 +408,12 @@ function Logo({ it, dim, featured, onHover, onOpen }: { it: Item; dim: boolean; 
 /** Hovering or focusing a person's name lights their threads on the picture. */
 const hoverProps = (set: (id: string | null) => void) => (id: string) => ({ onMouseEnter: () => set(id), onMouseLeave: () => set(null), onFocus: () => set(id), onBlur: () => set(null) })
 
-function place(x: number, y: number, w: number, cardW = 280) {
-  return { left: Math.max(8, Math.min(w - cardW - 8, x)), top: Math.max(8, y) }
-}
+/** Where a card sits: its nearest corner 8px from where the pointer was when it opened, flipped to stay on screen. It never moves afterwards. */
+const placeCard = (card: Card, stage: { height: number }) => ({ position: 'absolute' as const, ...anchorStyle(card.at, card.vis, stage, Math.min(CARD_W, window.innerWidth - 40)) })
 
-function Preview({ it, t, funds, backed, fundPeople, width }: { it: Item; t: TreeModel; funds: Map<string, { kind: keyof typeof KIND; city?: string }>; backed: Map<string, string[]>; fundPeople: (id: string) => NonNullable<GraphData['fundRoles']>; width: number }) {
-  const pos = place(it.x + it.size / 2 + 10, it.y - it.size / 2, width)
+function Preview({ it, card, t, funds, backed, fundPeople, stage, cardRef }: { it: Item; card: Card; t: TreeModel; funds: Map<string, { kind: keyof typeof KIND; city?: string }>; backed: Map<string, string[]>; fundPeople: (id: string) => NonNullable<GraphData['fundRoles']>; stage: { height: number }; cardRef: React.Ref<HTMLDivElement> }) {
   return (
-    <div className="eco-card" style={pos} role="status">
+    <div className="eco-card" style={placeCard(card, stage)} role="status" ref={cardRef}>
       <b>{it.name}</b>
       {it.layer === 'capital' ? (
         <>
@@ -289,10 +434,11 @@ function Preview({ it, t, funds, backed, fundPeople, width }: { it: Item; t: Tre
   )
 }
 
-function ThreadCard({ th, at, t, names, width, onEnter, onLeave, onPerson, onHoverPerson }: { onHoverPerson: (id: string | null) => void; th: Thread; at: { x: number; y: number }; t: TreeModel; names: (id: string) => string; width: number; onEnter: () => void; onLeave: () => void; onPerson: (id: string) => void }) {
+function ThreadCard({ th, card, t, names, stage, cardRef, onEnter, onLeave, onClose, onPerson, onHoverPerson }: { onHoverPerson: (id: string | null) => void; th: Thread; card: Card; t: TreeModel; names: (id: string) => string; stage: { height: number }; cardRef: React.Ref<HTMLDivElement>; onEnter: () => void; onLeave: () => void; onClose: () => void; onPerson: (id: string) => void }) {
   const hp = hoverProps(onHoverPerson)
   return (
-    <div className="eco-card thread-card" style={place(at.x + 12, at.y + 12, width)} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+    <div className={`eco-card thread-card${card.pinned ? ' pinned' : ''}`} style={placeCard(card, stage)} ref={cardRef} onMouseEnter={onEnter} onMouseLeave={onLeave} onClick={(e) => e.stopPropagation()}>
+      {card.pinned && <button type="button" className="close" onClick={onClose} aria-label="Close">×</button>}
       <b>{names(th.from)} → {names(th.to)}</b>
       <p className="muted small">{th.people.length} {th.people.length === 1 ? 'person' : 'people'} made this move</p>
       <ul>
