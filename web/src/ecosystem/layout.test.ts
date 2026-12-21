@@ -3,9 +3,10 @@ import sample from '../../public/sample-graph.json'
 import type { GraphData } from '../graph/types'
 import { stressGraph } from '../lib/stress'
 import seed from '../../public/seed-graph.json'
-import { buildEcosystem, companyScores, footprint, sep, logoSize, makeXScale, threadPath, zoomFactor } from './layout'
+import { buildEcosystem, logoSize, makeXScale, zoomFactor } from './layout'
 
 const data = sample as unknown as GraphData
+const seedData = seed as unknown as GraphData
 
 describe('ecosystem layout', () => {
   it('sizes logos on a log scale, with one person as a small square', () => {
@@ -20,17 +21,18 @@ describe('ecosystem layout', () => {
     expect(x(1990)).toBeLessThan(x(2000))
     expect(x(1995) - x(1957)).toBeLessThan((x(2026) - x(1995)) * 0.4)
   })
-  it('puts funds on top, companies in the middle and institutions at the bottom, without overlaps', () => {
+  it('stacks funds above companies above community organizations, each in its own band', () => {
     const e = buildEcosystem(data, { education: true, thisYear: 2026 })
-    const by = (l: string) => e.items.filter((i) => i.layer === l)
-    expect(by('capital').length).toBe(data.funds!.length)
-    expect(by('support').length).toBe(data.companies.filter((c) => c.type === 'institution').length)
+    const by = (l: string) => e.items.filter((i) => i.layer === l && !i.shelf)
+    expect(e.bands.capital![1]).toBeLessThanOrEqual(e.bands.company![0] + 1)
+    expect(e.bands.company![1]).toBeLessThanOrEqual(e.bands.support![0] + 1)
     expect(Math.max(...by('capital').map((i) => i.y))).toBeLessThan(Math.min(...by('company').map((i) => i.y)))
     expect(Math.max(...by('company').map((i) => i.y))).toBeLessThan(Math.min(...by('support').map((i) => i.y)))
-    for (const layer of ['capital', 'company', 'support']) {
-      const l = by(layer)
-      for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y), `${l[i].id}/${l[j].id}`).toBeGreaterThan((l[i].size + l[j].size) / 2)
-    }
+  })
+  it('leaves out the capital band when there are no funds', () => {
+    const e = buildEcosystem(seedData, { education: true, thisYear: 2026 })
+    expect(seedData.funds?.length ?? 0).toBe(0)
+    expect(e.bands.capital).toBeUndefined()
   })
   it('builds threads between consecutive stops and adds school threads only when asked', () => {
     const withEdu = buildEcosystem(data, { education: true, thisYear: 2026 }).threads
@@ -41,36 +43,15 @@ describe('ecosystem layout', () => {
     expect(without.some((t) => inst.has(t.from))).toBe(false)
     expect(withEdu.some((t) => inst.has(t.from))).toBe(true)
   })
-  it('draws smooth curves that bow when two logos sit at the same height', () => {
-    const d = threadPath({ x: 100, y: 300 }, { x: 600, y: 300 }, 'a>b')
-    expect(d.startsWith('M 100.0 300.0 C')).toBe(true)
-    expect(d).not.toMatch(/C [\d.]+ 300\.0, [\d.]+ 300\.0/)
-  })
-  it('lays out a phone version with time running down and the layers as columns', () => {
-    const e = buildEcosystem(data, { education: true, thisYear: 2026, vertical: { width: 360 } })
-    expect(e.width).toBe(360)
-    expect(e.height).toBeGreaterThan(e.width)
-    const by = (l: string) => e.items.filter((i) => i.layer === l)
-    expect(Math.max(...by('capital').map((i) => i.x + i.size / 2))).toBeLessThan(Math.min(...by('company').map((i) => i.x - i.size / 2)))
-    expect(Math.max(...by('company').map((i) => i.x + i.size / 2))).toBeLessThan(Math.min(...by('support').map((i) => i.x - i.size / 2)))
-    for (const it of e.items) {
-      expect(it.x - it.size / 2).toBeGreaterThanOrEqual(0)
-      expect(it.x + it.size / 2).toBeLessThanOrEqual(360)
+  it('draws each thread leaving its first lane and ending on its second', () => {
+    const e = buildEcosystem(data, { education: true, thisYear: 2026 })
+    const at = new Map(e.items.map((i) => [i.id, i]))
+    for (const th of e.threads) {
+      const nums = th.d.match(/-?\d+(\.\d+)?/g)!.map(Number)
+      expect(nums[1]).toBeCloseTo(at.get(th.from)!.y, 0)
+      expect(nums.at(-1)).toBeCloseTo(at.get(th.to)!.y, 0)
     }
-    const old = by('company').reduce((a, b) => (a.year < b.year ? a : b))
-    const young = by('company').reduce((a, b) => (a.year > b.year ? a : b))
-    expect(old.y).toBeLessThan(young.y)
-    expect(e.threads.length).toBeGreaterThan(0)
   })
-  it('draws threads from companies into the funds where their people went', () => {
-    const e = buildEcosystem(data, { education: false, thisYear: 2026 })
-    const funds = new Set(data.funds!.map((f) => f.id))
-    const into = e.threads.filter((t) => funds.has(t.to))
-    expect(data.fundRoles!.length).toBeGreaterThan(0)
-    expect(into.length).toBeGreaterThan(0)
-    expect(into.every((t) => t.people.length > 0 && !funds.has(t.from))).toBe(true)
-  })
-
   it('draws a line for moves by people who are not named, counted but never named', () => {
     const [a, b, c] = data.companies.filter((x) => x.type === 'company').map((x) => x.id)
     const withAnon = { ...data, anonThreads: [{ from: a, to: b, count: 2 }, { from: b, to: c, count: 1, edu: true as const }, { from: a, to: 'not-on-the-map', count: 1 }] }
@@ -84,77 +65,114 @@ describe('ecosystem layout', () => {
     expect(buildEcosystem(withAnon, { education: false, thisYear: 2026 }).threads.find((x) => x.key === `${b}>${c}`)?.hidden ?? 0).toBe(0)
   })
 
+
   describe('zoom', () => {
     const big = stressGraph(300)
-    it('stretches the picture up to six times and shows more organizations as it goes', () => {
+    it('stretches the picture up to six times and never hides an organization', () => {
       expect(zoomFactor(0)).toBe(1)
       expect(zoomFactor(1)).toBe(6)
       const out = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 0, viewWidth: 1000 })
       const inn = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 1, viewWidth: 1000 })
       expect(out.width).toBe(1000)
       expect(inn.width).toBe(6000)
-      expect(out.items.filter((i) => i.layer === 'company').length).toBeLessThan(inn.items.filter((i) => i.layer === 'company').length)
-      expect(out.total.companies).toBe(inn.total.companies)
+      expect(out.items.length).toBe(inn.items.length)
+      expect(out.items.filter((i) => i.layer === 'company').length).toBe(out.total.companies)
     })
-    it('keeps the biggest companies when zoomed out and every year in the same place', () => {
+    it('keeps every year in the same relative place', () => {
       const out = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 0, viewWidth: 1000 })
-      const all = buildEcosystem(big, { education: true, thisYear: 2026 })
-      const cos = out.items.filter((i) => i.layer === 'company')
-      const smallestShown = Math.min(...cos.map((i) => i.people))
-      const biggestHidden = Math.max(0, ...all.items.filter((i) => i.layer === 'company' && !cos.some((c) => c.id === i.id)).map((i) => i.people))
-      expect(smallestShown).toBeGreaterThanOrEqual(Math.min(biggestHidden, smallestShown))
+      const all = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 1, viewWidth: 1000 })
       expect((out.x(2000) - 70) / (out.width - 140)).toBeCloseTo((all.x(2000) - 70) / (all.width - 140), 5)
     })
-    it('lets a spin-off inherit its parent\'s score so it shows before unrelated small companies', () => {
-      const s = companyScores([{ id: 'big', year: 1990, people: 1000 }, { id: 'kid', year: 2005, people: 2 }, { id: 'other', year: 2005, people: 2 }], { kid: 'big' })
-      expect(s.get('kid')!).toBeGreaterThan(s.get('other')!)
-      expect(s.get('kid')!).toBeLessThan(s.get('big')!)
+  })
+
+  describe('lanes', () => {
+    const cases: [string, GraphData][] = [['seed', seedData], ['stress', stressGraph(500)]]
+    for (const [name, g] of cases)
+      for (const zoom of [0, 1])
+        it(`${name} at zoom ${zoom}: names, bars and logos never collide, and nothing is cut off`, () => {
+          const e = buildEcosystem(g, { education: true, thisYear: 2026, zoom, viewWidth: 1200, viewHeight: 800 })
+          expect(e.laneH).toBeGreaterThanOrEqual(10)
+          const lanes = new Map<string, typeof e.items>()
+          for (const it of e.items) {
+            expect(it.x - it.size / 2).toBeGreaterThanOrEqual(0)
+            expect(it.x + it.size / 2).toBeLessThanOrEqual(e.width)
+            expect(it.y + it.size / 2).toBeLessThanOrEqual(e.height)
+            if (it.shelf) continue
+            const k = `${it.layer}${it.lane}`
+            lanes.set(k, [...(lanes.get(k) ?? []), it])
+          }
+          for (const row of lanes.values()) {
+            row.sort((a, b) => a.x - b.x)
+            for (let i = 0; i + 1 < row.length; i++) {
+              const a = row[i], b = row[i + 1]
+              expect(a.life.end, `${a.id} bar vs ${b.id}`).toBeLessThan(b.x - b.size / 2)
+              expect(a.x + a.size / 2, `${a.id} logo vs ${b.id}`).toBeLessThan(b.x - b.size / 2)
+              if (a.label) expect(a.x + a.size / 2 + 6 + a.labelRoom, `${a.id} name vs ${b.id}`).toBeLessThanOrEqual(b.x - b.size / 2)
+            }
+          }
+        })
+    it('fits the window: lanes share the height, and the picture only grows past it when lanes would get too thin', () => {
+      const e = buildEcosystem(seedData, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
+      expect(e.height).toBe(800)
+      const tiny = buildEcosystem(stressGraph(500), { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 500 })
+      expect(tiny.laneH).toBe(10)
     })
-    it('counts hidden spin-offs under the visible ancestor', () => {
-      const out = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 0, viewWidth: 900 })
-      const shown = new Set(out.items.map((i) => i.id))
-      for (const id of out.hiddenUnder.keys()) expect(shown.has(id)).toBe(true)
+    it('reuses a lane for a later company only after the earlier one has ended', () => {
+      const e = buildEcosystem(stressGraph(300), { education: true, thisYear: 2026, viewWidth: 1200, viewHeight: 800 })
+      const used = new Set(e.items.filter((i) => i.layer === 'company' && !i.shelf).map((i) => i.lane))
+      expect(used.size).toBeLessThan(e.items.filter((i) => i.layer === 'company' && !i.shelf).length)
+    })
+    it('puts spin-offs in the first free lane under their parent', () => {
+      const e = buildEcosystem(seedData, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
+      const by = new Map(e.items.map((i) => [i.id, i]))
+      let near = 0, total = 0
+      for (const [kid, parent] of Object.entries(seedData.primaryParent)) {
+        const k = by.get(kid), p = by.get(parent)
+        if (!k || !p || k.shelf || p.shelf || k.layer !== 'company') continue
+        total++
+        if (k.lane > p.lane && k.lane - p.lane <= 6) near++
+      }
+      expect(total).toBeGreaterThan(0)
+      expect(near).toBeGreaterThan(total / 2)
     })
   })
 
   describe('lifespan bars', () => {
-    it('runs open organizations to the right edge and closed ones to their closing year', () => {
-      const e = buildEcosystem(stressGraph(200), { education: true, thisYear: 2026, zoom: 1, viewWidth: 1000 })
-      for (const i of e.items) expect(i.life.end).toBeGreaterThanOrEqual(i.x)
-      const open = e.items.filter((i) => i.life.open)
-      expect(open.length).toBeGreaterThan(0)
-      expect(new Set(open.map((i) => i.life.end))).toEqual(new Set([e.width - 40]))
-      const ended = e.items.filter((i) => !i.life.open && i.life.to)
-      expect(ended.length).toBeGreaterThan(0)
-      for (const i of ended) expect(i.life.end).toBeCloseTo(Math.max(i.x, e.x(i.life.to!)), 5)
-      expect(e.items.some((i) => i.life.capped)).toBe(true)
+    it('ends a bar only at a known end year or an acquisition, never at the founding year', () => {
+      const e = buildEcosystem(seedData, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
+      const bb = e.items.find((i) => i.id === 'blackberry')!
+      expect(bb.life.end).toBeGreaterThan(bb.x + 100)
+      for (const i of e.items.filter((i) => !i.shelf && i.layer === 'company')) {
+        const c = seedData.companies.find((c) => c.id === i.id)!
+        const acq = (seedData.events[i.id] ?? []).some((ev) => ev.kind === 'acquisition')
+        if (!acq && !c.endYear) expect(i.life.capped).toBe(false)
+        if (i.life.capped) expect(acq || !!c.endYear).toBe(true)
+      }
+    })
+    it('claims "still operating" only when it is known, and fades out otherwise', () => {
+      const e = buildEcosystem(seedData, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
+      const unknown = e.items.filter((i) => i.life.unknown)
+      expect(unknown.length).toBeGreaterThan(0)
+      for (const i of unknown) {
+        expect(i.life.open).toBe(false)
+        expect(i.life.capped).toBe(false)
+      }
+      expect(e.items.filter((i) => i.life.open).every((i) => i.layer !== 'company' || (seedData.companies.find((c) => c.id === i.id)!.headcount ?? 0) > 0)).toBe(true)
+    })
+    it('never fades a logo as closed without a known end year', () => {
+      const e = buildEcosystem(seedData, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
+      for (const i of e.items.filter((i) => i.closed)) expect(seedData.companies.find((c) => c.id === i.id)?.endYear).toBeTruthy()
     })
   })
 
-  describe('no overlapping logos', () => {
-    const cases: [string, GraphData][] = [['seed', seed as unknown as GraphData], ['stress', stressGraph(300)]]
-    for (const [name, g] of cases)
-      for (const zoom of [0, 0.5, 1])
-        for (const viewWidth of [1000, 1900])
-          it(`${name} at zoom ${zoom}, ${viewWidth}px`, () => {
-            const e = buildEcosystem(g, { education: true, thisYear: 2026, zoom, viewWidth })
-            for (const layer of ['capital', 'company', 'support']) {
-              const l = e.items.filter((i) => i.layer === layer)
-              for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.max(Math.abs(l[i].x - l[j].x), Math.abs(l[i].y - l[j].y)), `${l[i].id}/${l[j].id}`).toBeGreaterThanOrEqual((l[i].size + l[j].size) / 2)
-              // Printed names count too: no name sits behind another logo or name.
-              for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
-                const a = footprint(l[i].layer, l[i].name, l[i].size, l[i].x, l[i].y, false, l[i].cell)
-                const b = footprint(l[j].layer, l[j].name, l[j].size, l[j].x, l[j].y, false, l[j].cell)
-                expect(sep(a, b), `${l[i].id}/${l[j].id} labels`).toBeGreaterThanOrEqual(0)
-              }
-            }
-          })
-  })
-
-  it('grows logos to use the space: zoomed in, logos are not tiny dots', () => {
-    const inn = buildEcosystem(seed as unknown as GraphData, { education: true, thisYear: 2026, zoom: 1, viewWidth: 1200 })
-    const sizes = inn.items.filter((i) => i.layer === 'company').map((i) => i.size).sort((a, b) => a - b)
-    expect(sizes[Math.floor(sizes.length / 2)]).toBeGreaterThanOrEqual(28)
-    expect(sizes.at(-1)!).toBeGreaterThan(60)
+  describe('organizations without a founding year', () => {
+    it('wait on a shelf below the axis instead of in the timeline', () => {
+      const e = buildEcosystem(seedData, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
+      const shelf = e.items.filter((i) => i.shelf)
+      expect(shelf.length).toBe(e.shelf!.count)
+      expect(shelf.length).toBeGreaterThan(0)
+      for (const i of shelf) expect(i.y).toBeGreaterThan(e.axisY)
+      for (const i of e.items.filter((i) => !i.shelf)) expect(i.y).toBeLessThan(e.axisY)
+    })
   })
 })

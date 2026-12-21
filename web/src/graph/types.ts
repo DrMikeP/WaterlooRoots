@@ -63,6 +63,8 @@ export interface GraphCompany {
   /** Official website and whether we hold a logo (served at /logo/<id>); both approved by an admin. */
   website?: string
   logo?: boolean
+  /** Confirmed state of the company; bars make no claim when it is missing. */
+  status?: 'operating' | 'acquired' | 'closed' | 'unknown'
   stats: { alumni: number; founderFactory: number; unclaimed?: number }
 }
 export interface GraphMembership {
