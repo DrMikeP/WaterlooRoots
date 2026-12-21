@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { pageTitle } from '../lib/title'
 import { teamApi, useMember, type TagPerson, type TagResult } from '../lib/member'
 import './claim.css'
 
@@ -29,7 +30,7 @@ function Tagger() {
   const [copied, setCopied] = useState<string>()
 
   useEffect(() => {
-    document.title = 'Your team · Waterloo Roots'
+    document.title = pageTitle('Your team')
     teamApi.companies().then((c) => {
       setCompanies(c)
       if (c.length === 1) setCompanyId(c[0].id)

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { pageTitle } from '../lib/title'
 import type { Draft, Submission } from '../lib/claim'
 import { memberApi, sendMemberLink, teamApi, useMember, type Notice } from '../lib/member'
 import Editor from './Editor'
@@ -58,7 +59,7 @@ function Profile() {
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(0)
   useEffect(() => {
-    document.title = 'My profile · Waterloo Roots'
+    document.title = pageTitle('My profile')
     memberApi.draft().then(setDraft, (e: Error) => setError(e.message))
   }, [saved])
   const save = async (s: Submission) => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { pageTitle } from '../lib/title'
 import { claimApi, type Draft, type Submission } from '../lib/claim'
 import { sendMemberLink } from '../lib/member'
 import Editor from './Editor'
@@ -12,7 +13,7 @@ export default function Claim({ token }: { token: string }) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    document.title = 'Confirm your Waterloo Roots profile'
+    document.title = pageTitle('Confirm your profile')
     const robots = document.createElement('meta')
     robots.name = 'robots'
     robots.content = 'noindex, nofollow'

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAdmin } from '../lib/admin'
+import { pageTitle } from '../lib/title'
 import Admins from './Admins'
 import Companies from './Companies'
 import Import from './Import'
@@ -11,6 +12,9 @@ type Tab = 'overview' | 'import' | 'people' | 'companies' | 'admins'
 export default function AdminApp() {
   const { state, message, sendLink, signOut } = useAdmin()
   const [tab, setTab] = useState<Tab>('overview')
+  useEffect(() => {
+    document.title = pageTitle('Admin')
+  }, [])
 
   return (
     <div className="admin">

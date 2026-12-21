@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { pageTitle } from '../lib/title'
 import type { GraphData } from '../graph/types'
 import { ENABLED_VIEWS, prefersReducedMotion, shortPath, useRoute, type View } from '../lib/route'
 import Ecosystem from '../ecosystem/Ecosystem'
@@ -49,10 +50,11 @@ export default function Home({ data }: { data: GraphData }) {
   const openPerson = (pid: string) => go(shortPath(pid))
 
   useEffect(() => {
-    if (personId) document.title = `${t.people.get(personId)?.name} · Waterloo Roots`
-    else if (instId) document.title = `${t.name(instId)} · Waterloo Roots`
-    else if (id) document.title = `${t.name(id)} · Waterloo Roots`
-  }, [id, personId, instId, t])
+    if (personId) document.title = pageTitle(t.people.get(personId)?.name)
+    else if (instId) document.title = pageTitle(t.name(instId))
+    else if (!slug && view === 'ecosystem') document.title = pageTitle()
+    else if (id) document.title = pageTitle(t.name(id))
+  }, [id, personId, instId, t, slug, view])
 
   if (!id && !instId) return <p className="landing">No companies yet.</p>
 
