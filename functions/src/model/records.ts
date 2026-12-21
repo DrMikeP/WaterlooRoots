@@ -206,11 +206,12 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; 
 
   const finished = finishGraph(
     people,
-    [...r.companies].map(([id, c]) => ({ id, name: c.name, variants: [c.name, ...c.aliases], type: c.type, isWaterlooArea: c.isWaterlooArea, endYear: c.endYear })),
+    [...r.companies].map(([id, c]) => ({ id, name: c.name, variants: [c.name, ...c.aliases], type: c.type, isWaterlooArea: c.isWaterlooArea, endYear: c.endYear, headcount: c.headcount })),
     memberships,
     links,
     otherRoles,
     education,
+    true,
   )
   const companies = finished.map((c) => {
     const rec = r.companies.get(c.id)

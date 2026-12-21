@@ -74,6 +74,7 @@ export function seedToRecords(raw: unknown, opts: { criteria?: DisplayCriteria; 
       ...(c.hqCity && { hqCity: c.hqCity }),
       type: c.type,
       ...(c.endYear && { endYear: c.endYear }),
+      ...(c.headcount?.peak && { headcount: c.headcount.peak }),
       isWaterlooArea: true,
       sectors: c.sectors,
       status: c.status,

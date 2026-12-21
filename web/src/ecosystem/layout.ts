@@ -104,8 +104,9 @@ export function buildEcosystem(data: GraphData, opts: Options) {
   for (const c of data.companies) {
     if (c.placeholder) continue
     // Waterloo-connected companies only (the family-tree companies), plus support organizations.
-    if (c.type === 'company' && !data.activeYears[c.id]) continue
-    const people = new Set([...data.memberships.filter((m) => m.companyId === c.id).map((m) => m.personId), ...data.education.filter((e) => e.institutionId === c.id).map((e) => e.personId)]).size + (c.stats.unclaimed ?? 0)
+    if (c.type === 'company' && !data.activeYears[c.id] && !c.foundedYear && !c.isWaterlooArea) continue
+    const named = new Set([...data.memberships.filter((m) => m.companyId === c.id).map((m) => m.personId), ...data.education.filter((e) => e.institutionId === c.id).map((e) => e.personId)]).size + (c.stats.unclaimed ?? 0)
+    const people = Math.max(named, c.headcount ?? 0)
     const known = c.foundedYear ?? data.activeYears[c.id]?.from
     const year = known ?? firstSeen(c.id) ?? thisYear
     const ending = c.endYear ?? data.activeYears[c.id]?.to ?? null

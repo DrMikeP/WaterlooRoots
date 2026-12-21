@@ -55,6 +55,8 @@ export interface GraphCompany {
   placeholder?: boolean
   isWaterlooArea?: boolean
   endYear?: number
+  /** Peak headcount from a public source; sizes the logo before people claim their roles. */
+  headcount?: number
   foundedYear?: number
   /** Official website and whether we hold a logo (served at /logo/<id>); both approved by an admin. */
   website?: string
