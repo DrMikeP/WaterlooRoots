@@ -101,6 +101,8 @@ export const Company = z.object({
   /** Admin-set; when unset a company counts as Waterloo-area if someone on the map founded it. */
   isWaterlooArea: z.boolean().optional(),
   endYear: year.optional(),
+  /** Peak headcount from a public source (seed data); sizes the logo until real people claim their roles. */
+  headcount: z.number().int().positive().optional(),
   sectors: z.array(z.string()).default([]),
   status: z.enum(['active', 'acquired', 'ipo', 'closed']).optional(),
   updatedAt: z.string(),

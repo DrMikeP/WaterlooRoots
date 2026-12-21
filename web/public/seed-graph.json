@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-21T04:04:41.835Z",
+ "generatedAt": "2026-12-21T04:20:17.345Z",
  "people": [
   {
    "id": "mike-lazaridis",
@@ -726,6 +726,7 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "headcount": 20000,
    "foundedYear": 1984,
    "stats": {
     "alumni": 4,
@@ -740,9 +741,39 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "headcount": 22900,
    "foundedYear": 1991,
    "stats": {
     "alumni": 5,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "descartes",
+   "name": "Descartes Systems Group",
+   "variants": [
+    "Descartes Systems Group"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "headcount": 2000,
+   "foundedYear": 1981,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "sandvine",
+   "name": "Sandvine",
+   "variants": [
+    "Sandvine"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "foundedYear": 2001,
+   "stats": {
+    "alumni": 0,
     "founderFactory": 0
    }
   },
@@ -796,6 +827,7 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "headcount": 1000,
    "foundedYear": 2015,
    "stats": {
     "alumni": 3,
@@ -886,6 +918,19 @@
    }
   },
   {
+   "id": "upside-robotics",
+   "name": "Upside Robotics",
+   "variants": [
+    "Upside Robotics"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
    "id": "pixstream",
    "name": "PixStream",
    "variants": [
@@ -907,6 +952,7 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "headcount": 1200,
    "foundedYear": 1999,
    "stats": {
     "alumni": 1,
@@ -951,6 +997,19 @@
    "isWaterlooArea": true,
    "stats": {
     "alumni": 2,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "auvik",
+   "name": "Auvik Networks",
+   "variants": [
+    "Auvik Networks"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
     "founderFactory": 0
    }
   },
@@ -1010,6 +1069,33 @@
    }
   },
   {
+   "id": "axonify",
+   "name": "Axonify",
+   "variants": [
+    "Axonify"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "dejero",
+   "name": "Dejero",
+   "variants": [
+    "Dejero"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "foundedYear": 2008,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
    "id": "intellijoint-surgical",
    "name": "Intellijoint Surgical",
    "variants": [
@@ -1045,6 +1131,7 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "headcount": 1000,
    "foundedYear": 1980,
    "stats": {
     "alumni": 1,
@@ -1074,9 +1161,38 @@
    "type": "company",
    "isWaterlooArea": true,
    "endYear": 2009,
+   "headcount": 1400,
    "foundedYear": 1907,
    "stats": {
     "alumni": 1,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "communitech",
+   "name": "Communitech",
+   "variants": [
+    "Communitech"
+   ],
+   "type": "institution",
+   "isWaterlooArea": true,
+   "foundedYear": 1997,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "accelerator-centre",
+   "name": "Accelerator Centre",
+   "variants": [
+    "Accelerator Centre"
+   ],
+   "type": "institution",
+   "isWaterlooArea": true,
+   "foundedYear": 2006,
+   "stats": {
+    "alumni": 0,
     "founderFactory": 0
    }
   },
@@ -1095,6 +1211,254 @@
    }
   },
   {
+   "id": "university-of-waterloo",
+   "name": "University of Waterloo",
+   "variants": [
+    "University of Waterloo"
+   ],
+   "type": "institution",
+   "isWaterlooArea": true,
+   "foundedYear": 1959,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "mitra-imaging",
+   "name": "Mitra Imaging",
+   "variants": [
+    "Mitra Imaging"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "bluegill",
+   "name": "Bluegill",
+   "variants": [
+    "Bluegill"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "unitron",
+   "name": "Unitron",
+   "variants": [
+    "Unitron"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "slipstream",
+   "name": "SlipStream",
+   "variants": [
+    "SlipStream"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "tsavo-media",
+   "name": "Tsavo Media",
+   "variants": [
+    "Tsavo Media"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "livepage",
+   "name": "LivePage",
+   "variants": [
+    "LivePage"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "emj",
+   "name": "EMJ",
+   "variants": [
+    "EMJ"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "dspfactory",
+   "name": "DspFactory",
+   "variants": [
+    "DspFactory"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "printeron",
+   "name": "PrinterOn",
+   "variants": [
+    "PrinterOn"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "ss-technologies",
+   "name": "SS Technologies",
+   "variants": [
+    "SS Technologies"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "reqwireless",
+   "name": "Reqwireless",
+   "variants": [
+    "Reqwireless"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "tribehr",
+   "name": "TribeHR",
+   "variants": [
+    "TribeHR"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "gbg",
+   "name": "GBG",
+   "variants": [
+    "GBG"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "postrank",
+   "name": "PostRank",
+   "variants": [
+    "PostRank"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "kaparel",
+   "name": "Kaparel",
+   "variants": [
+    "Kaparel"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "videolocus",
+   "name": "VideoLocus",
+   "variants": [
+    "VideoLocus"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "rapidmind",
+   "name": "RapidMind",
+   "variants": [
+    "RapidMind"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
+   "id": "bufferbox",
+   "name": "BufferBox",
+   "variants": [
+    "BufferBox"
+   ],
+   "type": "company",
+   "isWaterlooArea": true,
+   "stats": {
+    "alumni": 0,
+    "founderFactory": 0
+   }
+  },
+  {
    "id": "arctic-wolf",
    "name": "Arctic Wolf",
    "variants": [
@@ -1102,6 +1466,7 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "headcount": 2000,
    "foundedYear": 2012,
    "stats": {
     "alumni": 2,
@@ -2488,6 +2853,14 @@
    "from": 1991,
    "to": 1994
   },
+  "descartes": {
+   "from": 1981,
+   "to": 1981
+  },
+  "sandvine": {
+   "from": 2001,
+   "to": 2001
+  },
   "kik": {
    "from": 2009,
    "to": 2009
@@ -2551,6 +2924,10 @@
   "faire": {
    "from": 2017,
    "to": 2017
+  },
+  "dejero": {
+   "from": 2008,
+   "to": 2008
   },
   "intellijoint-surgical": {
    "from": 2010,

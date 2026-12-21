@@ -74,6 +74,8 @@ export interface GraphCompany {
   placeholder?: boolean
   isWaterlooArea?: boolean
   endYear?: number
+  /** Peak headcount from a public source; sizes the logo before people claim their roles. */
+  headcount?: number
   foundedYear?: number
   website?: string
   logo?: boolean
@@ -307,12 +309,14 @@ export function finishGraph(
   links: GraphLink[],
   otherRoles: GraphData['otherRoles'],
   education: GraphEducation[] = [],
+  /** Keep companies nobody on the map is attached to (their people are not public yet). */
+  keepAll = false,
 ): GraphCompany[] {
   const spinouts = findSpinouts(people, mems)
   const byCompany = new Map<string, GraphMembership[]>()
   for (const m of mems) byCompany.set(m.companyId, [...(byCompany.get(m.companyId) ?? []), m])
   const companies: GraphCompany[] = companyInfo
-    .filter((c) => byCompany.has(c.id) || otherRoles.some((o) => o.companyId === c.id) || education.some((e) => e.institutionId === c.id))
+    .filter((c) => keepAll || byCompany.has(c.id) || otherRoles.some((o) => o.companyId === c.id) || education.some((e) => e.institutionId === c.id))
     .map((c) => {
       const ms = byCompany.get(c.id) ?? []
       const founderStarts = ms.filter((m) => m.kind === 'founder' && m.startYear).map((m) => m.startYear!)
@@ -325,6 +329,7 @@ export function finishGraph(
         ...((info.placeholder ?? isPlaceholderName(c.name)) && { placeholder: true }),
         ...(info.isWaterlooArea !== undefined ? { isWaterlooArea: info.isWaterlooArea } : isKnownWaterlooArea(c.name) ? { isWaterlooArea: true } : {}),
         ...(info.endYear && { endYear: info.endYear }),
+        ...(info.headcount && { headcount: info.headcount }),
         foundedYear: founderStarts.length ? Math.min(...founderStarts) : undefined,
         stats: { alumni: new Set(ms.map((m) => m.personId)).size, founderFactory: spinouts.filter((s) => s.from === c.id).length },
       }
@@ -356,6 +361,7 @@ export interface CompanyInfo {
   placeholder?: boolean
   isWaterlooArea?: boolean
   endYear?: number
+  headcount?: number
 }
 
 /** The derived family-tree fields for a finished set of companies and roles. */
