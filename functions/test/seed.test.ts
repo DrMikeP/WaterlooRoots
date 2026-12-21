@@ -1,0 +1,40 @@
+import fs from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { buildSnapshot, isNameable } from '../src/model/records.js'
+import { Company, CompanyEvent, PersonPublic, Role } from '../src/model/schema.js'
+import { evaluateCompany } from '../src/seed/criteria.js'
+import { SeedFile } from '../src/seed/schema.js'
+import { seedToRecords } from '../src/seed/toRecords.js'
+
+const raw = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v1.json', import.meta.url), 'utf8'))
+
+describe('Waterloo seed', () => {
+  it('is valid: every fact names a known source and every role a known company', () => {
+    expect(() => SeedFile.parse(raw)).not.toThrow()
+  })
+
+  it('produces records that pass the app schemas, with named founders visible', () => {
+    const { records } = seedToRecords(raw, { now: '2026-01-01T00:00:00.000Z' })
+    for (const c of records.companies.values()) Company.parse(c)
+    for (const p of records.people.values()) { PersonPublic.parse(p); expect(isNameable(p)).toBe(true) }
+    for (const r of records.roles.values()) Role.parse(r)
+    for (const e of records.events.values()) CompanyEvent.parse(e)
+    expect(records.people.get('mike-lazaridis')).toBeDefined()
+    expect(() => buildSnapshot(records, {}, '2026-01-01T00:00:00.000Z')).not.toThrow()
+  })
+
+  it('shows pinned companies and hides ones that meet no criterion', () => {
+    const seed = SeedFile.parse(raw)
+    const up = seed.companies.find((c) => c.id === 'upside-robotics')!
+    expect(evaluateCompany(up, seed, {}).show).toBe(true)
+    const bare = { ...up, pinned: undefined }
+    const r = evaluateCompany(bare, seed, { venture: true })
+    expect(r.show).toBe(false)
+  })
+
+  it('applies criteria: only companies passing a test are loaded', () => {
+    const { shown, hidden } = seedToRecords(raw, { criteria: { minPeakHeadcount: 5000 } })
+    expect(shown.map((s) => s.id).sort()).toEqual(['blackberry', 'finite-robotics', 'opentext', 'upside-robotics'])
+    expect(hidden).toContain('kik')
+  })
+})
