@@ -141,7 +141,7 @@ export default function Home({ data }: { data: GraphData }) {
           onShowInTree={(p) => go(shortPath(t.homeCompany(p) ?? ''))}
         />
       )}
-      <footer className="site-footer">Only confirmed links are shown. Built from public profiles by and for the Waterloo tech community.</footer>
+      {view !== 'ecosystem' && <footer className="site-footer">Only confirmed links are shown. Built from public profiles by and for the Waterloo tech community.</footer>}
     </div>
   )
 }
