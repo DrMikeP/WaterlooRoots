@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import Funds from './Funds'
 import Lookups from './Lookups'
 import { api, type CompanyList, type EventInput } from '../lib/admin'
 
@@ -84,7 +83,6 @@ export default function Companies() {
         <button type="submit" className="cta">Add</button>
       </form>
       <Lookups companies={data.companies} />
-      <Funds companies={data.companies} />
       <h2>Acquisitions, mergers and renames</h2>
       <table className="admin-table">
         <thead><tr><th>Company</th><th>Event</th><th>Year</th><th>Source</th><th /></tr></thead>

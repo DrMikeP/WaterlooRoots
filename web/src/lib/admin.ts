@@ -84,6 +84,11 @@ export function useAdmin() {
 }
 
 export interface Overview {
+  /** Batches waiting in the research queue, visitor requests to be added, records changed since the last publish, companies with no founding year. */
+  toReview: number
+  requests: number
+  notLive: number
+  missingFacts: number
   people: number
   hidden: number
   companies: number

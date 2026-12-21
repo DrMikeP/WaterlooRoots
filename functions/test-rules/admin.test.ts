@@ -70,7 +70,15 @@ describe('previewImport and saveImport', () => {
     expect((await db.doc('people/ada-example').get()).get('createdBy')).toBe('admin:boss@example.com')
     const pub = await publish(db)
     expect(pub.people).toBe(0) // everyone is hidden, so the public map is empty
-    expect((await overview(db)).published?.people).toBe(0)
+    const after = await overview(db)
+    expect(after.published?.people).toBe(0)
+    expect(after.notLive).toBe(0) // everything was just published
+    // The home page's counts: waiting research, visitor requests, changes since the last publish.
+    await db.collection('apiQueue').add({ status: 'pending' })
+    await db.collection('addRequests').add({ status: 'open' })
+    await db.collection('addRequests').add({ status: 'done' })
+    await db.doc('people/ada-example').update({ updatedAt: new Date(Date.now() + 60_000).toISOString() })
+    expect(await overview(db)).toMatchObject({ toReview: 1, requests: 1, notLive: 1 })
   })
   it('applies founder confirmations given by the admin', async () => {
     await saveImport(db, { profiles: people, confirmedFounders: [{ person: 'cy-test', company: 'Maple Robotics' }] }, 'boss@example.com')
