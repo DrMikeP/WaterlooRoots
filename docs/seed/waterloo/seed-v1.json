@@ -14,6 +14,7 @@
     "wp-maplesoft": { "label": "Wikipedia: Maplesoft", "url": "https://en.wikipedia.org/wiki/Maplesoft" },
     "wp-mks": { "label": "Wikipedia: Mortice Kern Systems", "url": "https://en.wikipedia.org/wiki/Mortice_Kern_Systems" },
     "wp-aeryon": { "label": "Wikipedia: Aeryon Labs", "url": "https://en.wikipedia.org/wiki/Aeryon_Labs" },
+    "uw-aeryon": { "label": "University of Waterloo: Undergraduate passion for flying robots turns into soaring business", "url": "https://uwaterloo.ca/news/undergraduate-passion-flying-robots-turns-soaring-business" },
     "pei-aeryon": { "label": "Private Equity International: FLIR acquires VC-backed Aeryon Labs", "url": "https://www.privateequityinternational.com/flir-systems-acquires-vc-backed-aeryon-labs-for-266-mln/" },
     "ac-envgo": { "label": "Accelerator Centre: AC:Incubate spotlight on ENVGO", "url": "https://www.acceleratorcentre.com/articles/building-thought-leadership/AC:Incubate" },
     "uw-envgo-seed": { "label": "University of Waterloo Engineering: ENVGO secures $2.7M", "url": "https://uwaterloo.ca/engineering/news/alumnis-flying-boat-startup-secures-27m" },
@@ -74,7 +75,7 @@
     { "id": "aeryon-labs", "name": "Aeryon Labs", "foundedYear": 2007, "hqCity": "Waterloo", "status": "acquired", "sectors": ["drones"],
       "vc": { "raised": true, "note": "described as VC-backed", "source": "pei-aeryon" },
       "events": [{ "kind": "acquisition", "intoName": "FLIR Systems", "year": 2019, "source": "wp-aeryon" }],
-      "sources": ["wp-aeryon", "pei-aeryon"] },
+      "sources": ["wp-aeryon", "pei-aeryon", "uw-aeryon"] },
     { "id": "envgo", "name": "ENVGO", "foundedYear": 2021, "hqCity": "Waterloo", "status": "active", "sectors": ["marine", "electric boats"],
       "vc": { "raised": true, "note": "US$2.7M seed (CAD, all equity) led by Two Small Fish Ventures, with Garage Capital; announced 2025-06-12", "source": "uw-envgo-seed" },
       "events": [], "sources": ["uw-envgo-seed", "ac-envgo"] },
@@ -130,8 +131,10 @@
     { "id": "trevor-thompson", "name": "Trevor Thompson", "roles": [{ "company": "mks", "kind": "founder", "titles": ["Co-founder"], "start": 1984, "source": "wp-mks" }] },
     { "id": "steve-izma", "name": "Steve Izma", "roles": [{ "company": "mks", "kind": "founder", "titles": ["Co-founder"], "start": 1984, "source": "wp-mks" }] },
     { "id": "mike-peasgood", "name": "Mike Peasgood", "roles": [
-      { "company": "aeryon-labs", "kind": "founder", "titles": ["Co-founder"], "source": "ac-envgo" },
+      { "company": "aeryon-labs", "kind": "founder", "titles": ["Co-founder"], "source": "uw-aeryon" },
       { "company": "envgo", "kind": "founder", "titles": ["Co-founder and CEO"], "start": 2021, "source": "uw-envgo-seed" } ] },
+    { "id": "dave-kroetsch", "name": "Dave Kroetsch", "roles": [{ "company": "aeryon-labs", "kind": "founder", "titles": ["Co-founder"], "source": "uw-aeryon" }] },
+    { "id": "steffen-lindner", "name": "Steffen Lindner", "roles": [{ "company": "aeryon-labs", "kind": "founder", "titles": ["Co-founder"], "source": "uw-aeryon" }] },
     { "id": "april-blaylock", "name": "April Blaylock", "roles": [{ "company": "envgo", "kind": "founder", "titles": ["Co-founder"], "start": 2021, "source": "uw-envgo-seed" }] },
     { "id": "paul-masojc", "name": "Paul Masojc", "roles": [
       { "company": "aeryon-labs", "kind": "employee", "titles": ["Engineering project manager"], "source": "ac-envgo" },
@@ -153,7 +156,6 @@
     { "id": "ian-mcphee", "name": "Ian McPhee", "roles": [{ "company": "watcom", "kind": "founder", "titles": ["Co-founder"], "start": 1981, "source": "wp-watcom" }] }
   ],
   "_open": [
-    "Aeryon Labs: Dave Kroetsch and Steffen Lindner are not named as founders by any source fetched yet; add them once a public source is found (only Mike Peasgood is sourced).",
     "Upside Robotics: the About page gives first names only (Jana, CEO; Sam, CTO) and no founding year, so no person profiles yet.",
     "FleetCarma: founding year not stated in the sources; Matt Stevens as co-founder comes from Finite Robotics' About page.",
     "PixStream: acquisition by ATI (2000) is not confirmed by a source yet. Steve Bacso (named in DrMike's example) is also unsourced.",
