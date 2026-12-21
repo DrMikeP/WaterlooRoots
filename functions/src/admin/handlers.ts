@@ -153,14 +153,23 @@ export async function saveImport(db: Firestore, input: unknown, adminEmail: stri
 }
 
 export async function overview(db: Firestore) {
-  const [people, companies, roles, hires, pub] = await Promise.all([
+  const [people, companies, roles, hires, pub, queue, requests] = await Promise.all([
     db.collection('people').get(),
     db.collection('companies').get(),
     db.collection('roles').count().get(),
     db.collection('hires').count().get(),
     db.doc('publicGraph/current').get(),
+    db.collection('apiQueue').where('status', '==', 'pending').count().get(),
+    db.collection('addRequests').where('status', '==', 'open').count().get(),
   ])
+  // Records changed since the last publish: what the live site does not show yet.
+  const since = pub.exists ? String(pub.get('generatedAt')) : ''
+  const changedAfter = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => docs.filter((d) => String(d.get('updatedAt') ?? d.get('createdAt') ?? '') > since).length
   return {
+    toReview: queue.data().count,
+    requests: requests.data().count,
+    notLive: pub.exists ? changedAfter(people.docs) + changedAfter(companies.docs) : people.size + companies.size,
+    missingFacts: companies.docs.filter((d) => d.get('type') !== 'institution' && !d.get('foundedYear')).length,
     people: people.size,
     hidden: people.docs.filter((d) => d.get('hiddenFromPublic') === true).length,
     companies: companies.size,

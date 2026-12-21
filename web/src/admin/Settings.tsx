@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/admin'
-import AddRequests from './AddRequests'
-import ApiKeys from './ApiKeys'
 
-export default function Admins({ me }: { me: string }) {
+export default function Settings({ me }: { me: string }) {
   const [emails, setEmails] = useState<string[]>([])
   const [error, setError] = useState<string>()
   const load = () => api.admins().then(setEmails, (e: Error) => setError(e.message))
@@ -22,7 +20,8 @@ export default function Admins({ me }: { me: string }) {
 
   return (
     <div>
-      <h1>Admins</h1>
+      <h1>Settings</h1>
+      <h2>Admins</h2>
       <p className="muted">To add an admin, run scripts/gcp/add-admin.sh in Cloud Shell (docs/SETUP.md). Removing takes effect immediately.</p>
       {error && <p className="alert">{error}</p>}
       <table className="admin-table">
@@ -36,8 +35,28 @@ export default function Admins({ me }: { me: string }) {
           ))}
         </tbody>
       </table>
-      <AddRequests />
-      <ApiKeys />
+      <Email />
     </div>
+  )
+}
+
+function Email() {
+  const [note, setNote] = useState<string>()
+  return (
+    <>
+      <h2>Email</h2>
+      <p className="muted">Founder-tag referral emails go out from hello@mail.waterlooroots.ca. Send yourself a sample to check the domain, the key and the mailing address.</p>
+      <button
+        type="button"
+        className="pill"
+        onClick={() => {
+          setNote('Sending…')
+          api.sendTestEmail().then((r) => setNote(`Sent to ${r.sentTo}. Check the inbox (and spam).`), (e: Error) => setNote(e.message))
+        }}
+      >
+        Send me a test email
+      </button>
+      {note && <p role="status">{note}</p>}
+    </>
   )
 }
