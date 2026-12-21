@@ -405,10 +405,13 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                 )
               })}
             </svg>
+            {eco.gutter && (
+              <span className={`eco-tick eco-gutter${eco.vertical ? ' vert' : ''}`} style={eco.vertical ? { top: eco.gutter.start, left: 2, transform: 'none' } : { left: eco.gutter.start + 6, top: eco.height - 26, transform: 'none' }} title="The founding year of these organizations hasn't been found yet">Year unknown</span>
+            )}
             {ticks.map((tk) => (
               <span key={tk.year} className={`eco-tick${eco.vertical ? ' vert' : ''}`} style={eco.vertical ? { top: tk.x, left: 2 } : { left: tk.x, top: eco.height - 26 }}>{tk.year}</span>
             ))}
-            {eco.items.map((it) => (
+            {eco.items.filter((it) => it.cell === undefined).map((it) => (
               <i
                 key={`life-${it.id}`}
                 aria-hidden="true"
@@ -522,7 +525,7 @@ function Logo({ it, dim, featured, onEnter, onLeave, onKeyFocus, onBlurIt, onOpe
       }}
     >
       {it.logo ? <img className="logo-img" src={`/logo/${it.id}`} alt="" loading="lazy" decoding="async" /> : !small && <span aria-hidden="true">{letters(it.name)}</span>}
-      {(it.size >= 40 || it.layer !== 'company') && <em className="logo-label">{it.name}</em>}
+      {(it.size >= 40 || it.layer !== 'company') && <em className="logo-label" style={it.cell ? { maxWidth: Math.max(40, it.cell - 2) } : undefined}>{it.name}</em>}
       {featured && <i className="pin" title="Featured today" aria-label="Featured today">★</i>}
     </button>
   )

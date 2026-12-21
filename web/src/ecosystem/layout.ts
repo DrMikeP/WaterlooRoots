@@ -17,6 +17,8 @@ export interface Item {
   people: number
   size: number
   closed: boolean
+  /** Width of the grid cell for a year-unknown organization, so its label can be kept inside it. */
+  cell?: number
   /** Lifespan bar: runs from the logo along the time axis to `end` (px). `open` = still operating (arrow); `capped` = ended by an acquisition (square cap). */
   life: { to: number | null; open: boolean; capped: boolean; end: number }
   /** An admin-approved logo is held for this organization (served at /logo/<id>). */
@@ -149,9 +151,16 @@ export function buildEcosystem(data: GraphData, opts: Options) {
   }
   const cross = vertical ? opts.vertical!.width : HEIGHT
   const k = vertical ? 0.62 : 1 // logo scale
-  const gap = vertical ? 6 : 14
+  const gap = vertical ? 5 : 8
   const step = vertical ? 4 : 5
-  const x = makeXScale(years.length ? Math.min(...years) : 1990, Math.max(thisYear, ...(years.length ? years : [thisYear])), along)
+  // Organizations whose year nobody has found yet would all pile up at "today"; they get their own gutter at the far end instead.
+  const unknown = Math.max(0, ...(['capital', 'company', 'support'] as const).map((l) => raw.filter((r) => r.layer === l && r.yearGuessed).length))
+  const cell = vertical ? 32 : 56
+  const bandSpan = (vertical ? opts.vertical!.width : HEIGHT) * 0.6 - 40
+  const gutterCols = unknown ? Math.max(1, Math.ceil(unknown / Math.max(1, Math.floor(bandSpan / cell)))) : 0
+  const gutterW = unknown ? Math.min(Math.round(0.4 * along), gutterCols * cell + 24) : 0
+  const gutterStart = along - gutterW
+  const x = makeXScale(years.length ? Math.min(...years) : 1990, Math.max(thisYear, ...(years.length ? years : [thisYear])), along - gutterW)
   // Bands run across the picture: rows on a laptop, columns on a phone.
   const bands: Record<Layer, [number, number]> = vertical
     ? { capital: [3, CAPITAL_END * cross - 3], company: [CAPITAL_END * cross + 3, SUPPORT_START * cross - 3], support: [SUPPORT_START * cross + 3, cross - 3] }
@@ -168,8 +177,23 @@ export function buildEcosystem(data: GraphData, opts: Options) {
     const attempt = (shrink: number) => {
       const placed: Item[] = []
       let ok = true
+      const guessed = gutterW ? list.filter((r) => r.yearGuessed) : []
+      const rows = Math.max(1, Math.ceil(guessed.length / Math.max(1, gutterCols)))
       for (const r of list) {
         const size = Math.max(minSize, Math.round(baseSize(r) * shrink))
+        if (gutterW && r.yearGuessed) {
+          // Year unknown: a regular grid in the gutter, each logo as big as its cell allows.
+          const i = guessed.indexOf(r)
+          const cols = Math.max(1, gutterCols)
+          const cellX = (gutterW - 24) / cols
+          const cellY = (bottom - top) / rows
+          const gs = Math.max(minSize, Math.min(size * 2, 96, Math.floor(Math.min(cellX, cellY) - gap)))
+          const gx = gutterStart + 12 + ((i % cols) + 0.5) * cellX
+          const gy = top + (Math.floor(i / cols) + 0.5) * cellY
+          const lfg = lives.get(r.id) ?? { to: null, open: true, capped: false }
+          placed.push({ ...r, size: gs, cell: Math.floor(cellX), life: { ...lfg, end: along - (vertical ? 16 : 40) }, x: vertical ? gy : gx, y: vertical ? gx : gy })
+          continue
+        }
         const px = x(r.year)
         // Try positions outward from the middle line; keep the roomiest one if none is clear.
         let y = mid
@@ -180,7 +204,7 @@ export function buildEcosystem(data: GraphData, opts: Options) {
           const cy = mid + off
           if (cy - size / 2 < top || cy + size / 2 > bottom) continue
           let room = Infinity
-          for (const p of placed) room = Math.min(room, Math.hypot((vertical ? p.y : p.x) - px, (vertical ? p.x : p.y) - cy) - (p.size + size) / 2 - gap)
+          for (const p of placed) room = Math.min(room, Math.max(Math.abs((vertical ? p.y : p.x) - px), Math.abs((vertical ? p.x : p.y) - cy)) - (p.size + size) / 2 - gap)
           if (room >= 0) {
             y = cy
             found = true
@@ -213,12 +237,30 @@ export function buildEcosystem(data: GraphData, opts: Options) {
       }
       result = fit
     }
-    items.push(...result.placed)
+    // Then let logos use the space they have: each grows (bigger ones faster) until it touches a neighbour, the band edge or its cap.
+    const placed = result.placed
+    if (result.ok) {
+      const start = new Map(placed.map((p) => [p, p.size]))
+      const cap = (p: Item) => Math.min((bottom - top) * 0.42, Math.max(48, start.get(p)! * 4))
+      for (let round = 0; round < 80; round++) {
+        let grew = false
+        for (const p of placed) {
+          const ns = p.size + Math.max(1, Math.round(start.get(p)! / 16))
+          const cross = vertical ? p.x : p.y
+          if (ns > cap(p) || cross - ns / 2 < top || cross + ns / 2 > bottom) continue
+          if (placed.some((q) => q !== p && Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) < (q.size + ns) / 2 + gap)) continue
+          p.size = ns
+          grew = true
+        }
+        if (!grew) break
+      }
+    }
+    items.push(...placed)
   }
   // Keyboard (tab) order follows the picture: capital, companies, community, each oldest first.
   const order = { capital: 0, company: 1, support: 2 }
   items.sort((a, b) => order[a.layer] - order[b.layer] || a.year - b.year || a.name.localeCompare(b.name))
-  return { items, threads: buildThreads(data, new Map(items.map((i) => [i.id, i])), opts.education, vertical), x, vertical, height: vertical ? along : HEIGHT, width: vertical ? cross : along, bands, hiddenUnder, total, factor }
+  return { items, threads: buildThreads(data, new Map(items.map((i) => [i.id, i])), opts.education, vertical), x, vertical, height: vertical ? along : HEIGHT, width: vertical ? cross : along, bands, hiddenUnder, total, factor, gutter: gutterW ? { start: gutterStart, width: gutterW } : null }
 }
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
