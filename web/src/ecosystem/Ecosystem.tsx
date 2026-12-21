@@ -398,7 +398,7 @@ function Logo({ it, dim, featured, onEnter, onLeave, onKeyFocus, onBlurIt, onOpe
         onOpen(e)
       }}
     >
-      {!small && <span aria-hidden="true">{letters(it.name)}</span>}
+      {it.logo ? <img className="logo-img" src={`/logo/${it.id}`} alt="" loading="lazy" decoding="async" /> : !small && <span aria-hidden="true">{letters(it.name)}</span>}
       {(it.size >= 40 || it.layer !== 'company') && <em className="logo-label">{it.name}</em>}
       {featured && <i className="pin" title="Featured today" aria-label="Featured today">★</i>}
     </button>
@@ -484,6 +484,7 @@ function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onP
       ) : (
         <>
           <p className="muted">{inst ? 'Support organization' : t.years(id)}{t.hasExit(id) ? ` · ${t.exitText(id)}` : ''}</p>
+          {c?.website && <p><a className="link" href={c.website} target="_blank" rel="noopener noreferrer nofollow">{new URL(c.website).hostname.replace(/^www\./, '')} ↗</a></p>}
           {!inst && t.founders(id).length > 0 && (
             <>
               <h3 className="card-sub">Founders</h3>

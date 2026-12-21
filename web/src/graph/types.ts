@@ -56,6 +56,9 @@ export interface GraphCompany {
   isWaterlooArea?: boolean
   endYear?: number
   foundedYear?: number
+  /** Official website and whether we hold a logo (served at /logo/<id>); both approved by an admin. */
+  website?: string
+  logo?: boolean
   stats: { alumni: number; founderFactory: number; unclaimed?: number }
 }
 export interface GraphMembership {

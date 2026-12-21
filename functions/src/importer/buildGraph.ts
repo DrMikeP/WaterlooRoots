@@ -75,6 +75,8 @@ export interface GraphCompany {
   isWaterlooArea?: boolean
   endYear?: number
   foundedYear?: number
+  website?: string
+  logo?: boolean
   /** `unclaimed`: people on the map here whose names are not public yet (launch mode). */
   stats: { alumni: number; founderFactory: number; unclaimed?: number }
 }

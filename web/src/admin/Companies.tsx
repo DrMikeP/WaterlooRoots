@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Funds from './Funds'
+import Lookups from './Lookups'
 import { api, type CompanyList, type EventInput } from '../lib/admin'
 
 const blank: EventInput = { kind: 'acquisition', companyId: '', year: new Date().getFullYear() }
@@ -97,6 +98,7 @@ export default function Companies() {
           {!data.events.length && <tr><td colSpan={5} className="muted">No events yet.</td></tr>}
         </tbody>
       </table>
+      <Lookups companies={data.companies} />
       <Funds companies={data.companies} />
     </div>
   )

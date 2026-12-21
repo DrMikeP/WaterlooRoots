@@ -17,6 +17,8 @@ export interface Item {
   people: number
   size: number
   closed: boolean
+  /** An admin-approved logo is held for this organization (served at /logo/<id>). */
+  logo?: boolean
   x: number
   y: number
 }
@@ -76,7 +78,7 @@ export function buildEcosystem(data: GraphData, opts: Options) {
     const known = c.foundedYear ?? data.activeYears[c.id]?.from
     const year = known ?? firstSeen(c.id) ?? thisYear
     const ending = c.endYear ?? data.activeYears[c.id]?.to ?? null
-    raw.push({ id: c.id, layer: c.type === 'institution' ? 'support' : 'company', name: c.name, year, yearGuessed: !c.foundedYear && !data.activeYears[c.id], people, closed: ending !== null && ending < thisYear - 1 && !(data.events[c.id]?.length) })
+    raw.push({ id: c.id, layer: c.type === 'institution' ? 'support' : 'company', name: c.name, year, yearGuessed: !c.foundedYear && !data.activeYears[c.id], people, ...(c.logo && { logo: true }), closed: ending !== null && ending < thisYear - 1 && !(data.events[c.id]?.length) })
   }
   for (const f of data.funds ?? []) {
     const backed = (data.investments ?? []).filter((i) => i.fundId === f.id)

@@ -20,6 +20,10 @@
         "function": { "functionId": "og", "region": "northamerica-northeast2" }
       },
       {
+        "source": "/logo/**",
+        "function": { "functionId": "logo", "region": "northamerica-northeast2" }
+      },
+      {
         "source": "/u/**",
         "function": { "functionId": "unsub", "region": "northamerica-northeast2" }
       },

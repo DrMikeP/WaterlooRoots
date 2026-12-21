@@ -141,7 +141,16 @@ export interface FundList {
   fundRoles: { id: string; fundId: string; personId: string; fundName: string; personName: string; title?: string; startYear?: number; endYear?: number; current?: boolean }[]
 }
 
+export interface Enrichments {
+  usage: { lookups: number; inputTokens: number; outputTokens: number; searches: number; dailyLimit: number; perRun: number }
+  unlooked: number
+  pending: { companyId: string; companyName: string; website?: string; foundedYear?: number; logoUrl?: string; sources: string[]; confidence: 'high' | 'medium' | 'low'; note?: string; current: { website?: string; foundedYear?: number; hasLogo: boolean } }[]
+}
+
 export const api = {
+  enrichments: () => call<void, Enrichments>('adminListEnrichments')().then((r) => r.data),
+  enrich: (ids?: string[]) => call<{ ids?: string[] }, { results: { companyId: string; outcome: string; error?: string }[] }>('adminEnrichCompanies')({ ids }).then((r) => r.data),
+  decideEnrichment: (d: { companyId: string; decision: 'approve' | 'reject'; apply?: { website?: boolean; foundedYear?: boolean; logo?: boolean } }) => call<typeof d, { applied: string[]; logoError?: string }>('adminDecideEnrichment')(d).then((r) => r.data),
   funds: () => call<void, FundList>('adminListFunds')().then((r) => r.data),
   saveFund: (f: { name: string; kind: string; foundedYear?: number; city?: string }) => call<typeof f, { id: string }>('adminSaveFund')(f).then((r) => r.data),
   deleteFund: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteFund')({ id }).then((r) => r.data),
