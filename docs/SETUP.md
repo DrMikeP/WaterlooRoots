@@ -216,3 +216,15 @@ until you show people and press Publish.
 
 Everything else (code, rules, functions, CI, deploys, seed data) Claude does through the
 GitHub repository.
+
+## Goose research on the seed gaps
+
+Goose looks up the facts the Waterloo seed lacks (founded year, headquarters, peak headcount, closing year, venture funding) and writes them to a new batch file for review. In Cloud Shell, in a clone of the repo:
+
+```
+cd functions && npm ci && npm run build
+ANTHROPIC_API_KEY=$(gcloud secrets versions access latest --secret=ANTHROPIC_API_KEY --project=waterlooroots) \
+  node lib/cli/gooseSeed.js --limit 10 ../docs/seed/waterloo      # add --dry-run to just list the gaps
+```
+
+It writes `docs/seed/waterloo/seed-goose-N.json`. Every fact carries an https source (never LinkedIn). Open a pull request with the file; after review, `node lib/cli/seedImport.js docs/seed/waterloo/seed-*.json --out web/public/seed-graph.json` rebuilds the front-page snapshot.
