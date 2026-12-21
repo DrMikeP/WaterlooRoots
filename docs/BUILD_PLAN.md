@@ -174,9 +174,30 @@ there are real hire and team links to show.
 - [ ] Narration sentence, list-view text version, phone layout, members-only dashed suggestions
 - [ ] Snapshot adds confirmed `collaborations`; tests for overlap, generations and path
 
-## Phase 4b: Investors and funds, the rain (decided 2026-12-20; PRODUCT_SPEC §4.1d)
+## Phase 4a: Ecosystem home page (decided 2026-12-21; PRODUCT_SPEC §4.0). NEXT.
 
-Starts after the people view.
+Comes before the investors work. A private prototype (v6) is in the project's shared files
+under `ux-redesign/`.
+
+- [ ] Route `/` shows the ecosystem; `/<slug>` still opens the family tree; Ecosystem is the
+      first view tab
+- [ ] Snapshot `ecosystem`: for each organization shown, its layer (fund / company /
+      support), start year (founded year, else the earliest confirmed role), size value
+      (peak headcount, else people on the map) and closed flag; `threads[]` = `{ from, to,
+      people: [{ personId, year }], education: bool }` from consecutive confirmed career stops;
+      precomputed beeswarm positions so the browser doesn't lay out
+- [ ] Rendering: HTML logo buttons (real logo or coloured initials) over one SVG thread layer
+      (switch to canvas above ~2,000 threads); compressed pre-1995 axis; opens scrolled to now
+- [ ] Hover and focus previews; thread card with clickable people; company and fund hover
+      light up threads or backed companies; click opens the existing panels; panel links go to
+      the family tree
+- [ ] Education-threads toggle, list view, phone layout (time runs down), featured-company pin
+- [ ] Tests: thread derivation, layer assignment, beeswarm with no overlaps, a11y (keyboard order, focus previews)
+
+## Phase 4b: Investors and funds (decided 2026-12-20; trimmed 2026-12-21)
+
+Starts after the ecosystem home page. The Investors tab, career seasons and visible rain are
+dropped for now (PRODUCT_SPEC §4.1d update).
 
 - [ ] Company types `fund`, `angel-network`, `capital-program` and `collective`; the importer
       flags capital roles from titles and suggests types; admin confirms. Lineage skips capital
@@ -186,11 +207,10 @@ Starts after the people view.
       to founders; Goose investment suggestions (with Phase 8 enrichment)
 - [ ] Snapshot: `capital`, `givesBack` and `seasons`; outside-capital rule (backs a
       Waterloo-connected company and has a network partner)
-- [ ] Rain band on the company card; "Its people now invest through"; "After the exit, N
-      people went on to invest"
-- [ ] Fund page (Rain from ↑ | fund | Falls on ↓) at `/<fund-slug>`
-- [ ] Investors tab: water cycle, fund cards by type, career seasons; season strip and
-      "Invests through" on the person card; list-view text version; phone layout
+- [ ] "Backed by" row on the company card; "Its people now invest through"; "After the
+      exit, N people went on to invest"
+- [ ] Fund panel and fund page (Rain from | fund | Falls on) at `/<fund-slug>`
+- [ ] Ecosystem: hovering a fund lights up its confirmed investments
 - [ ] Waterloo-connection suggestion for `isWaterlooArea` (a founder studied or worked in
       Waterloo first)
 
