@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "retrievedAt": "2026-12-21T04:39:14.193Z",
+ "sources": {
+  "goose-1": {
+   "label": "Crunchbase – BlueGill Technologies",
+   "url": "https://www.crunchbase.com/organization/bluegill-technologies"
+  },
+  "goose-2": {
+   "label": "CheckFree Holdings Form S-4/A (SEC)",
+   "url": "https://www.sec.gov/Archives/edgar/data/0000949341/000095015200003039/0000950152-00-003039.txt"
+  },
+  "goose-3": {
+   "label": "Top 25 Waterloo Technology Acquisitions",
+   "url": "https://randalljhoward.com/waterloo-acquisitions/"
+  },
+  "goose-4": {
+   "label": "American Banker – CheckFree Closing Offi",
+   "url": "https://www.americanbanker.com/news/technology-in-brief-deals-and-deployments-by-financial-institutions-and-other-news-ab252637"
+  },
+  "goose-5": {
+   "label": "Wikipedia: BufferBox",
+   "url": "https://en.wikipedia.org/wiki/BufferBox"
+  },
+  "goose-6": {
+   "label": "CB Insights: BufferBox",
+   "url": "https://www.cbinsights.com/company/bufferbox"
+  },
+  "goose-7": {
+   "label": "TechCrunch: Google acquires BufferBox",
+   "url": "https://techcrunch.com/2012/11/30/google-acquires-waterloo-based-e-commerce-startup-amazon-locker-competitor-and-yc-graduate-bufferbox/"
+  },
+  "goose-8": {
+   "label": "Design-Reuse: AMIS Holdings to acquire D",
+   "url": "https://www.design-reuse.com/news/202508082-amis-holdings-signs-agreement-to-acquire-dspfactory-ltd-to-strengthen-dsp-design-capabilities-for-medical-and-industrial-markets/"
+  },
+  "goose-9": {
+   "label": "Crunchbase: Dspfactory",
+   "url": "https://www.crunchbase.com/organization/dspfactory"
+  },
+  "goose-10": {
+   "label": "Semiconductor Digest: AMIS to acquire Ds",
+   "url": "https://sst.semiconductor-digest.com/2004/09/amis-holdings-signs-agreement-to-acquire-dspfactory-ltd/"
+  },
+  "goose-11": {
+   "label": "PitchBook: DspFactory",
+   "url": "https://pitchbook.com/profiles/company/56982-52"
+  }
+ },
+ "companies": [],
+ "people": [],
+ "companyFacts": [
+  {
+   "id": "bluegill",
+   "foundedYear": 1996,
+   "hqCity": "Ann Arbor",
+   "sources": [
+    "goose-1",
+    "goose-2",
+    "goose-3",
+    "goose-4"
+   ]
+  },
+  {
+   "id": "bufferbox",
+   "foundedYear": 2011,
+   "hqCity": "Waterloo",
+   "sources": [
+    "goose-5",
+    "goose-6",
+    "goose-7"
+   ]
+  },
+  {
+   "id": "dspfactory",
+   "foundedYear": 1998,
+   "hqCity": "Waterloo",
+   "sources": [
+    "goose-8",
+    "goose-9",
+    "goose-10",
+    "goose-11"
+   ]
+  }
+ ]
+}

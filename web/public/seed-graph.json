@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-21T04:20:17.345Z",
+ "generatedAt": "2026-12-21T04:39:14.300Z",
  "people": [
   {
    "id": "mike-lazaridis",
@@ -1245,6 +1245,7 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "foundedYear": 1996,
    "stats": {
     "alumni": 0,
     "founderFactory": 0
@@ -1323,6 +1324,7 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "foundedYear": 1998,
    "stats": {
     "alumni": 0,
     "founderFactory": 0
@@ -1453,6 +1455,7 @@
    ],
    "type": "company",
    "isWaterlooArea": true,
+   "foundedYear": 2011,
    "stats": {
     "alumni": 0,
     "founderFactory": 0
@@ -2948,6 +2951,18 @@
   "electrohome": {
    "from": 1907,
    "to": 2009
+  },
+  "bluegill": {
+   "from": 1996,
+   "to": 1996
+  },
+  "dspfactory": {
+   "from": 1998,
+   "to": 1998
+  },
+  "bufferbox": {
+   "from": 2011,
+   "to": 2011
   },
   "arctic-wolf": {
    "from": 2012,
