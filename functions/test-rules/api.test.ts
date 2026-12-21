@@ -137,3 +137,47 @@ describe('review queue', () => {
     await authenticate(db, `Bearer ${made.key}`, new Date('2026-12-21T10:01:10Z'))
   })
 })
+
+describe('logos in batches', () => {
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)])
+  const saved: { id: string; type: string; size: number }[] = []
+  const deps = {
+    fetchLogo: async (url: string) => {
+      if (url.includes('bad')) throw new Error('refused')
+      return { bytes: png, contentType: 'image/png' as const }
+    },
+    saveLogo: async (id: string, bytes: Buffer, type: string) => void saved.push({ id, type, size: bytes.length }),
+  }
+  const seedOne = () => applyBatch(db, { sources: src, companies: [{ id: 'acme', name: 'Acme', status: 'active', headcount: { peak: 200, source: 's1' }, sources: ['s1'] }, { id: 'beta', name: 'Beta', status: 'active', headcount: { peak: 200, source: 's1' }, sources: ['s1'] }] }, 'seed')
+  const withLogo = (id: string, logo: object) => ({ sources: src, companyFacts: [{ id, logo, sources: ['s1'] }] })
+  beforeEach(() => void (saved.length = 0))
+
+  it('stores a logo given as a link or as inline bytes and marks the company', async () => {
+    await seedOne()
+    const r = await applyBatch(db, withLogo('acme', { url: 'https://example.com/logo.png' }), 'a', {}, deps)
+    expect(r.logos).toEqual(['acme'])
+    expect(saved).toEqual([{ id: 'acme', type: 'image/png', size: png.length }])
+    expect((await db.doc('companies/acme').get()).get('logo.contentType')).toBe('image/png')
+    const r2 = await applyBatch(db, withLogo('beta', { contentType: 'image/png', data: png.toString('base64') }), 'a', {}, deps)
+    expect(r2.logos).toEqual(['beta'])
+    expect(JSON.parse((await db.doc('publicGraph/current').get()).get('json')).companies.find((c: { id: string }) => c.id === 'beta').logo).toBe(true)
+  })
+  it('keeps an existing logo unless replace is set, and reports a failed link without losing the rest', async () => {
+    await seedOne()
+    await applyBatch(db, withLogo('acme', { url: 'https://example.com/a.png' }), 'a', {}, deps)
+    saved.length = 0
+    expect((await applyBatch(db, withLogo('acme', { url: 'https://example.com/b.png' }), 'a', {}, deps)).logos).toEqual([])
+    expect((await applyBatch(db, withLogo('acme', { url: 'https://example.com/b.png' }), 'a', { replace: true }, deps)).logos).toEqual(['acme'])
+    const r = await applyBatch(db, { sources: src, companyFacts: [{ id: 'beta', foundedYear: 2002, logo: { url: 'https://example.com/bad.png' }, sources: ['s1'] }] }, 'a', {}, deps)
+    expect(r.logoErrors[0]).toContain('beta')
+    expect(r.updatedCompanies).toEqual(['beta'])
+  })
+  it('refuses svg, non-https links, fake image bytes and oversized inline logos', async () => {
+    await seedOne()
+    await expect(applyBatch(db, withLogo('acme', { contentType: 'image/svg+xml', data: 'PHN2Zy8+' }), 'a', {}, deps)).rejects.toBeInstanceOf(BatchError)
+    await expect(applyBatch(db, withLogo('acme', { url: 'http://example.com/a.png' }), 'a', {}, deps)).rejects.toBeInstanceOf(BatchError)
+    await expect(applyBatch(db, withLogo('acme', { contentType: 'image/png', data: Buffer.from('<svg onload=alert(1)>').toString('base64') }), 'a', {}, deps)).rejects.toBeInstanceOf(BatchError)
+    await expect(applyBatch(db, withLogo('acme', { contentType: 'image/png', data: Buffer.concat([png, Buffer.alloc(160_000)]).toString('base64') }), 'a', {}, deps)).rejects.toBeInstanceOf(BatchError)
+    expect(saved).toEqual([])
+  })
+})

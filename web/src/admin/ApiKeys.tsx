@@ -69,7 +69,7 @@ export default function ApiKeys() {
         <details key={r.id} open={r.status === 'pending'} className="admin-card">
           <summary>
             <strong>{r.by}</strong> · {r.at.slice(0, 16).replace('T', ' ')} · {r.status}
-            {' · '}{r.summary.newCompanies.length} new, {r.summary.updatedCompanies.length} updated companies, {r.summary.people} people
+            {' · '}{r.summary.newCompanies.length} new, {r.summary.updatedCompanies.length} updated companies, {r.summary.people} people{r.summary.logos?.length ? `, ${r.summary.logos.length} logos` : ''}
           </summary>
           {r.note && <p className="alert">{r.note}</p>}
           {!!r.summary.notStored.length && <p className="muted">Not stored (meet no display criterion): {r.summary.notStored.join(', ')}</p>}
