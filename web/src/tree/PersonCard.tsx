@@ -4,7 +4,7 @@ import type { TreeModel } from './model'
 
 /** Person card: side panel on wide screens, bottom sheet on phones. */
 export default function PersonCard({
-  t, id, onClose, onCompany, onPerson, onShowInTree,
+  t, id, onClose, onCompany, onPerson, onShowInTree, onHoverCompany,
 }: {
   t: TreeModel
   id: string
@@ -12,6 +12,8 @@ export default function PersonCard({
   onCompany: (id: string) => void
   onPerson: (id: string) => void
   onShowInTree: (id: string) => void
+  /** Hovering or focusing a company name in the career list (the ecosystem page lights that company). */
+  onHoverCompany?: (id: string | null) => void
 }) {
   const p = t.people.get(id)
   if (!p) return null
@@ -19,7 +21,7 @@ export default function PersonCard({
   const verb = { founded: 'Founded', 'worked-at-institution': 'Worked at', worked: 'Worked at', studied: 'Studied at' } as const
   const nameBtn = (cid: string) =>
     t.isLocal(cid) || t.isInstitution(cid) ? (
-      <button type="button" className="link" onClick={() => onCompany(cid)}>{t.name(cid)}</button>
+      <button type="button" className="link" onClick={() => onCompany(cid)} onMouseEnter={() => onHoverCompany?.(cid)} onMouseLeave={() => onHoverCompany?.(null)} onFocus={() => onHoverCompany?.(cid)} onBlur={() => onHoverCompany?.(null)}>{t.name(cid)}</button>
     ) : (
       <span>{t.name(cid)}</span>
     )

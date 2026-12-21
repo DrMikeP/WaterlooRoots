@@ -23,8 +23,16 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const [boxW, setBoxW] = useState(0)
   const [touch] = useState(() => window.matchMedia?.('(hover: none)').matches ?? false)
   const [hover, setHover] = useState<string | null>(null)
+  const [hoverPerson, setHoverPerson] = useState<string | null>(null)
+  const [hoverOrg, setHoverOrg] = useState<string | null>(null)
   const [thread, setThread] = useState<{ key: string; x: number; y: number } | null>(null)
-  const [sel, setSel] = useState<Sel>(null)
+  const [sel, setSelRaw] = useState<Sel>(null)
+  // Panels swap under a resting pointer without a mouse-leave, so opening or closing one also drops name highlights.
+  const setSel = (v: Sel) => {
+    setHoverPerson(null)
+    setHoverOrg(null)
+    setSelRaw(v)
+  }
   const [thisYear] = useState(() => new Date().getFullYear())
   const scroller = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -57,19 +65,36 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   }, [narrow])
 
   const hoveredItem = hover ? byId.get(hover) : undefined
+  // A company name hovered in the person panel lights up like hovering its logo, without the preview card.
+  const litItem = hoveredItem ?? (hoverOrg ? byId.get(hoverOrg) : undefined)
+  // Hovering a person's name in a card or the side panel lights every thread they are on, and the organizations those threads join.
+  const personThreads = useMemo(() => (hoverPerson ? new Set(eco.threads.filter((th) => th.people.some((p) => p.personId === hoverPerson)).map((th) => th.key)) : null), [hoverPerson, eco.threads])
+  const personOrgs = useMemo(() => {
+    if (!personThreads) return null
+    const s = new Set<string>()
+    for (const th of eco.threads) if (personThreads.has(th.key)) {
+        s.add(th.from)
+        s.add(th.to)
+      }
+    for (const m of data.memberships) if (m.personId === hoverPerson && byId.has(m.companyId)) s.add(m.companyId)
+    for (const f of data.fundRoles ?? []) if (f.personId === hoverPerson) s.add(f.fundId)
+    if (education) for (const e of data.education) if (e.personId === hoverPerson && byId.has(e.institutionId)) s.add(e.institutionId)
+    return s
+  }, [personThreads, eco.threads, data, hoverPerson, byId, education])
   const lit = useMemo(() => {
-    if (!hoveredItem) return null
-    const s = new Set([hoveredItem.id])
-    if (hoveredItem.layer === 'capital') for (const c of backed.get(hoveredItem.id) ?? []) s.add(c)
+    if (personOrgs) return personOrgs
+    if (!litItem) return null
+    const s = new Set([litItem.id])
+    if (litItem.layer === 'capital') for (const c of backed.get(litItem.id) ?? []) s.add(c)
     else {
       for (const th of eco.threads) {
-        if (th.from !== hoveredItem.id && th.to !== hoveredItem.id) continue
+        if (th.from !== litItem.id && th.to !== litItem.id) continue
         s.add(th.from)
         s.add(th.to)
       }
     }
     return s
-  }, [hoveredItem, backed, eco.threads])
+  }, [litItem, backed, eco.threads, personOrgs])
   const activeThread = thread ? threadByKey.get(thread.key) : undefined
 
   const keepCard = () => clearTimeout(hideTimer.current)
@@ -131,8 +156,8 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
             )}
             <svg className="eco-threads" width={eco.width} height={eco.height} aria-hidden="true">
               {eco.threads.map((th) => {
-                const on = activeThread?.key === th.key || (lit && lit.has(th.from) && lit.has(th.to) && hoveredItem?.layer !== 'capital')
-                const dim = (activeThread && !on) || (lit && !on)
+                const on = personThreads ? personThreads.has(th.key) : activeThread?.key === th.key || (lit && lit.has(th.from) && lit.has(th.to) && litItem?.layer !== 'capital')
+                const dim = (activeThread && !on) || ((lit || personThreads) && !on)
                 return (
                   <g key={th.key}>
                     <path d={th.d} className={`thread${on ? ' on' : ''}${dim ? ' dim' : ''}`} strokeWidth={on ? 2.4 : 1 + Math.min(3, th.people.length - 1) * 0.7} />
@@ -182,7 +207,8 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                 width={eco.width}
                 onEnter={keepCard}
                 onLeave={leaveThread}
-                onPerson={(id) => (setThread(null), setSel({ type: 'person', id }))}
+                onPerson={(id) => (setThread(null), setHoverPerson(null), setSel({ type: 'person', id }))}
+                onHoverPerson={setHoverPerson}
               />
             )}
           </div>
@@ -192,7 +218,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
         Left to right by founding year; hover a logo to light up its threads, or a fund to light up the companies it backed. Each faint thread is one or more people moving from one organization to the next. Logos are placeholders until real ones are added.
       </p>
 
-      {sel?.type === 'org' && <OrgPanel id={sel.id} t={t} data={data} funds={funds} backed={backed} fundPeople={fundPeople} onClose={() => setSel(null)} onTree={onOpenTree} onPerson={(id) => setSel({ type: 'person', id })} />}
+      {sel?.type === 'org' && <OrgPanel onHoverPerson={setHoverPerson} id={sel.id} t={t} data={data} funds={funds} backed={backed} fundPeople={fundPeople} onClose={() => setSel(null)} onTree={onOpenTree} onPerson={(id) => setSel({ type: 'person', id })} />}
       {sel?.type === 'person' && (
         <PersonCard
           t={t}
@@ -201,6 +227,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
           onCompany={onOpenTree}
           onPerson={(id) => setSel({ type: 'person', id })}
           onShowInTree={(p) => onOpenTree(t.homeCompany(p) ?? p)}
+          onHoverCompany={setHoverOrg}
         />
       )}
     </section>
@@ -231,6 +258,9 @@ function Logo({ it, dim, featured, onHover, onOpen }: { it: Item; dim: boolean; 
   )
 }
 
+/** Hovering or focusing a person's name lights their threads on the picture. */
+const hoverProps = (set: (id: string | null) => void) => (id: string) => ({ onMouseEnter: () => set(id), onMouseLeave: () => set(null), onFocus: () => set(id), onBlur: () => set(null) })
+
 function place(x: number, y: number, w: number, cardW = 280) {
   return { left: Math.max(8, Math.min(w - cardW - 8, x)), top: Math.max(8, y) }
 }
@@ -259,7 +289,8 @@ function Preview({ it, t, funds, backed, fundPeople, width }: { it: Item; t: Tre
   )
 }
 
-function ThreadCard({ th, at, t, names, width, onEnter, onLeave, onPerson }: { th: Thread; at: { x: number; y: number }; t: TreeModel; names: (id: string) => string; width: number; onEnter: () => void; onLeave: () => void; onPerson: (id: string) => void }) {
+function ThreadCard({ th, at, t, names, width, onEnter, onLeave, onPerson, onHoverPerson }: { onHoverPerson: (id: string | null) => void; th: Thread; at: { x: number; y: number }; t: TreeModel; names: (id: string) => string; width: number; onEnter: () => void; onLeave: () => void; onPerson: (id: string) => void }) {
+  const hp = hoverProps(onHoverPerson)
   return (
     <div className="eco-card thread-card" style={place(at.x + 12, at.y + 12, width)} onMouseEnter={onEnter} onMouseLeave={onLeave}>
       <b>{names(th.from)} → {names(th.to)}</b>
@@ -269,7 +300,7 @@ function ThreadCard({ th, at, t, names, width, onEnter, onLeave, onPerson }: { t
           const person = t.people.get(p.personId)
           return person ? (
             <li key={p.personId}>
-              <button type="button" className="chip" onClick={() => onPerson(p.personId)}><Face person={person} /> {person.name}{p.year ? <span className="muted small"> · {p.year}</span> : null}</button>
+              <button type="button" className="chip" {...hp(p.personId)} onClick={() => onPerson(p.personId)}><Face person={person} /> {person.name}{p.year ? <span className="muted small"> · {p.year}</span> : null}</button>
             </li>
           ) : null
         })}
@@ -278,7 +309,8 @@ function ThreadCard({ th, at, t, names, width, onEnter, onLeave, onPerson }: { t
   )
 }
 
-function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onPerson }: { id: string; t: TreeModel; data: GraphData; fundPeople: (id: string) => NonNullable<GraphData['fundRoles']>; funds: Map<string, { name: string; kind: keyof typeof KIND; city?: string; foundedYear?: number }>; backed: Map<string, string[]>; onClose: () => void; onTree: (slug: string) => void; onPerson: (id: string) => void }) {
+function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onPerson, onHoverPerson }: { onHoverPerson: (id: string | null) => void; id: string; t: TreeModel; data: GraphData; fundPeople: (id: string) => NonNullable<GraphData['fundRoles']>; funds: Map<string, { name: string; kind: keyof typeof KIND; city?: string; foundedYear?: number }>; backed: Map<string, string[]>; onClose: () => void; onTree: (slug: string) => void; onPerson: (id: string) => void }) {
+  const hp = hoverProps(onHoverPerson)
   const fund = funds.get(id)
   const c = data.companies.find((x) => x.id === id)
   const inst = c?.type === 'institution'
@@ -299,7 +331,7 @@ function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onP
           {fundPeople(id).length > 0 && (
             <>
               <h3 className="card-sub">People</h3>
-              <ul className="eco-links">{fundPeople(id).map((r) => { const p = t.people.get(r.personId)!; return <li key={r.personId}><button type="button" className="chip" onClick={() => onPerson(p.id)}><Face person={p} /> {p.name}{r.title ? <span className="muted small"> · {r.title}</span> : null}</button></li> })}</ul>
+              <ul className="eco-links">{fundPeople(id).map((r) => { const p = t.people.get(r.personId)!; return <li key={r.personId}><button type="button" className="chip" {...hp(p.id)} onClick={() => onPerson(p.id)}><Face person={p} /> {p.name}{r.title ? <span className="muted small"> · {r.title}</span> : null}</button></li> })}</ul>
             </>
           )}
         </>
@@ -309,7 +341,7 @@ function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onP
           {!inst && t.founders(id).length > 0 && (
             <>
               <h3 className="card-sub">Founders</h3>
-              <ul className="eco-links">{t.founders(id).map((p) => <li key={p.id}><button type="button" className="chip" onClick={() => onPerson(p.id)}><Face person={p} /> {p.name}</button></li>)}</ul>
+              <ul className="eco-links">{t.founders(id).map((p) => <li key={p.id}><button type="button" className="chip" {...hp(p.id)} onClick={() => onPerson(p.id)}><Face person={p} /> {p.name}</button></li>)}</ul>
             </>
           )}
           {!inst && (t.roots(id).length > 0 || t.branches(id).length > 0) && (
@@ -322,7 +354,7 @@ function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onP
             </>
           )}
           <h3 className="card-sub">{inst ? 'People who passed through' : 'People'}</h3>
-          <ul className="eco-links">{people.slice(0, 12).map((p) => <li key={p!.id}><button type="button" className="chip" onClick={() => onPerson(p!.id)}><Face person={p!} /> {p!.name}</button></li>)}</ul>
+          <ul className="eco-links">{people.slice(0, 12).map((p) => <li key={p!.id}><button type="button" className="chip" {...hp(p!.id)} onClick={() => onPerson(p!.id)}><Face person={p!} /> {p!.name}</button></li>)}</ul>
           {unclaimed > 0 && <p className="muted small">+ {unclaimed} more who haven't claimed their profile yet; their names stay private.</p>}
           {!inst && <p><button type="button" className="cta" onClick={() => onTree(id)}>Open in the family tree</button></p>}
         </>
