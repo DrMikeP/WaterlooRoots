@@ -137,6 +137,34 @@ describe('ecosystem layout', () => {
     })
   })
 
+  describe('thread crossings', () => {
+    /** Two threads cross when their time spans overlap and their lanes swap order between the two ends. */
+    const crossings = (g: GraphData, tidy: boolean) => {
+      const e = buildEcosystem(g, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800, tidy })
+      const at = new Map(e.items.map((i) => [i.id, i]))
+      const ed = e.threads.map((t) => ({ ya: at.get(t.from)!.y, yb: at.get(t.to)!.y, lo: Math.min(at.get(t.from)!.x, at.get(t.to)!.x), hi: Math.max(at.get(t.from)!.x, at.get(t.to)!.x, t.year ? e.x(t.year) : 0) }))
+      let n = 0
+      for (let i = 0; i < ed.length; i++) for (let j = i + 1; j < ed.length; j++) if (!(ed[i].hi < ed[j].lo || ed[j].hi < ed[i].lo) && (ed[i].ya - ed[j].ya) * (ed[i].yb - ed[j].yb) < 0) n++
+      return { n, e }
+    }
+    for (const [name, g] of [['sample', data]] as [string, GraphData][])
+      it(`${name}: reordering lanes never leaves more crossings than the family order`, () => {
+        const a = crossings(g, true)
+        const b = crossings(g, false)
+        expect(a.e.threads.length).toBeGreaterThan(0)
+        expect(a.n).toBeLessThanOrEqual(b.n)
+      })
+    it('gives the same picture every time and keeps every lane used once', () => {
+      const a = buildEcosystem(stressGraph(120), { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
+      const b = buildEcosystem(stressGraph(120), { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
+      expect(a.items.map((i) => [i.id, i.y])).toEqual(b.items.map((i) => [i.id, i.y]))
+      for (const layer of ['company'] as const) {
+        const lanes = new Set(a.items.filter((i) => i.layer === layer && !i.shelf).map((i) => i.lane))
+        expect(Math.max(...lanes) + 1).toBe(lanes.size)
+      }
+    })
+  })
+
   describe('lifespan bars', () => {
     it('ends a bar only at a known end year or an acquisition, never at the founding year', () => {
       const e = buildEcosystem(seedData, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
