@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Goose from './Goose'
 import { api, type ApiQueueRow } from '../lib/admin'
 
 type Key = Awaited<ReturnType<typeof api.apiKeys>>[number]
@@ -92,6 +93,7 @@ export default function ApiKeys() {
         <label><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Overwrite existing facts and logos</label>
       </p>
       {upNote && <p role="status">{upNote}</p>}
+      <Goose onFinished={() => void loadQueue()} />
       <h3>Research queue</h3>
       {!queue.length && <p className="muted">Nothing has been sent yet.</p>}
       {queue.map((r) => (

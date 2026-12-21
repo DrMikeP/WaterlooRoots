@@ -185,6 +185,9 @@ export const api = {
   createApiKey: (label: string) => call<{ label: string }, { key: string; id: string }>('adminCreateApiKey')({ label }).then((r) => r.data),
   revokeApiKey: (id: string) => call<{ id: string }, void>('adminRevokeApiKey')({ id }).then(() => undefined),
   setApiKeyAutoAccept: (id: string, on: boolean) => call<{ id: string; on: boolean }, void>('adminSetApiKeyAutoAccept')({ id, on }).then(() => undefined),
+  gooseRuns: () => call<void, GooseInfo>('adminGooseRuns')().then((r) => r.data),
+  // Waits for the whole run (up to 9 minutes), so the default 70 s client timeout is raised.
+  runGoose: (limit: number) => httpsCallable<{ limit: number }, GooseRun>(functions, 'adminRunGoose', { timeout: 560_000 })({ limit }).then((r) => r.data),
   addRequests: () => call<void, AddRequestRow[]>('adminListAddRequests')().then((r) => r.data),
   resolveAddRequest: (id: string, status: 'done' | 'dismissed') => call<{ id: string; status: string }, void>('adminResolveAddRequest')({ id, status }).then(() => undefined),
   apiQueue: () => call<void, ApiQueueRow[]>('adminListApiQueue')().then((r) => r.data),
@@ -202,6 +205,8 @@ export const api = {
   publish: () => call<void, { people: number; companies: number; links: number }>('adminPublish')().then((r) => r.data),
 }
 
+export interface GooseRun { id: string; status: 'running' | 'done' | 'failed'; startedAt: string; by: string; total: number; done: number; failed: number; found: number; queued: number; log: string[]; message?: string }
+export interface GooseInfo { runs: GooseRun[]; gaps: number; batchSizes: number[]; dailyLimit: number }
 export interface AddRequestRow { id: string; name: string; email: string; note: string; linkedinUrl?: string; companyId?: string; fromId?: string; toId?: string; status: 'open' | 'done' | 'dismissed'; createdAt: string }
 export interface ApiQueueRow {
   id: string
