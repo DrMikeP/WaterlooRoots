@@ -102,9 +102,11 @@ This creates a deploy-only service account and lets **only** the GitHub reposito
    chat. Instead store it in Google Secret Manager from Cloud Shell:
 
    ```bash
-   printf '%s' 'PASTE_KEY_HERE' | gcloud secrets create RESEND_API_KEY \
-     --project=waterlooroots --data-file=-
+   bash <(curl -fsSL https://raw.githubusercontent.com/DrMikeP/WaterlooRoots/main/scripts/gcp/set-secret.sh) RESEND_API_KEY
    ```
+
+   It asks you to paste the key (nothing shows on screen), stores it, and lets the functions
+   and the GitHub deploy use it. Run it again to replace a key.
 
 ### I. Custom domain for the website (Phase 9)
 
@@ -135,8 +137,7 @@ Free for well over the number of members we expect.
    store it from Cloud Shell:
 
    ```bash
-   printf '%s' 'PASTE_KEY_HERE' | gcloud secrets create ANTHROPIC_API_KEY \
-     --project=waterlooroots --data-file=-
+   bash <(curl -fsSL https://raw.githubusercontent.com/DrMikeP/WaterlooRoots/main/scripts/gcp/set-secret.sh) ANTHROPIC_API_KEY
    ```
 
 ### M. LinkedIn developer app for "Connect LinkedIn" (Phase 6b)
@@ -158,8 +159,7 @@ LinkedIn requires every app to be linked to a LinkedIn **Company Page**, so firs
    the **Client Secret** from Cloud Shell, not in chat:
 
    ```bash
-   printf '%s' 'PASTE_SECRET_HERE' | gcloud secrets create LINKEDIN_CLIENT_SECRET \
-     --project=waterlooroots --data-file=-
+   bash <(curl -fsSL https://raw.githubusercontent.com/DrMikeP/WaterlooRoots/main/scripts/gcp/set-secret.sh) LINKEDIN_CLIENT_SECRET
    ```
 
 ---
