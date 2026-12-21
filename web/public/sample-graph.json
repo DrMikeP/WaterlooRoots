@@ -1535,6 +1535,43 @@
    "year": 2014
   }
  ],
+ "fundRoles": [
+  {
+   "fundId": "northern-seed-fund",
+   "personId": "ingrid-halvorsen",
+   "title": "Partner",
+   "startYear": 2009,
+   "current": true
+  },
+  {
+   "fundId": "northern-seed-fund",
+   "personId": "naomi-fitzgerald",
+   "title": "Venture partner",
+   "startYear": 2013,
+   "current": true
+  },
+  {
+   "fundId": "lakeshore-angels",
+   "personId": "priya-venkataraman",
+   "title": "Angel",
+   "startYear": 2015,
+   "current": true
+  },
+  {
+   "fundId": "spruce-capital",
+   "personId": "tomas-okafor",
+   "title": "Advisor",
+   "startYear": 2014,
+   "current": true
+  },
+  {
+   "fundId": "spruce-capital",
+   "personId": "aisha-rahman",
+   "title": "Partner",
+   "startYear": 2020,
+   "current": true
+  }
+ ],
  "lineage": [
   {
    "from": "brightwave-systems",

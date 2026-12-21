@@ -20,6 +20,7 @@ export interface GraphData {
   /** Funds and angel networks that backed companies on the map (no amounts). */
   funds?: GraphFund[]
   investments?: { fundId: string; companyId: string; year?: number }[]
+  fundRoles?: { fundId: string; personId: string; title?: string; startYear?: number; endYear?: number; current?: boolean }[]
   /** True for the made-up sample data shown until real data is published. */
   sample?: boolean
 }

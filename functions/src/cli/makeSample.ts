@@ -79,6 +79,12 @@ records.investments = new Map(
     { fundId, companyId, year, confirmed: true, addedBy: 'sample' },
   ]),
 )
+records.fundRoles = new Map(
+  ([['northern-seed-fund', 'ingrid-halvorsen', 'Partner', 2009], ['northern-seed-fund', 'naomi-fitzgerald', 'Venture partner', 2013], ['lakeshore-angels', 'priya-venkataraman', 'Angel', 2015], ['spruce-capital', 'tomas-okafor', 'Advisor', 2014], ['spruce-capital', 'aisha-rahman', 'Partner', 2020]] as const).map(([fundId, personId, title, startYear]) => [
+    `${fundId}--${personId}`,
+    { fundId, personId, title, startYear, current: true, confirmed: true, addedBy: 'sample' },
+  ]),
+)
 // Fixed date, so the sample file only changes when the data does.
 const snap = buildSnapshot(records, {}, '2026-01-01T00:00:00.000Z')
 fs.writeFileSync(out, JSON.stringify({ ...snap, sample: true }, null, 1))

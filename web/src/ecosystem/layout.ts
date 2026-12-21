@@ -157,6 +157,7 @@ export function buildThreads(data: GraphData, at: Map<string, { x: number; y: nu
     stops.set(personId, [...(stops.get(personId) ?? []), { id, year: start ?? end ?? 0, end: end ?? start ?? 0 }])
   }
   for (const m of data.memberships) add(m.personId, m.companyId, m.startYear, m.current ? undefined : m.endYear)
+  for (const f of data.fundRoles ?? []) add(f.personId, f.fundId, f.startYear, f.current ? undefined : f.endYear)
   if (education) for (const e of data.education) add(e.personId, e.institutionId, e.startYear, e.endYear)
   const groups = new Map<string, Thread>()
   for (const [personId, list] of stops) {

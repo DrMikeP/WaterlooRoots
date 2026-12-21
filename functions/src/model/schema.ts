@@ -180,4 +180,18 @@ export const Investment = z.object({
   addedBy: z.string(),
 })
 export type Investment = z.infer<typeof Investment>
+/** fundRoles/{fundId--personId}: a person who works or invested at a fund or angel network (partner, angel, advisor...). Public only when confirmed and the person may be named. */
+export const FundRole = z.object({
+  fundId: id,
+  personId: id,
+  title: z.string().max(120).optional(),
+  startYear: year.optional(),
+  endYear: year.optional(),
+  current: z.boolean().optional(),
+  confirmed: z.boolean(),
+  confirmedBy: z.string().optional(),
+  addedBy: z.string(),
+})
+export type FundRole = z.infer<typeof FundRole>
+export const fundRoleId = (fundId: string, personId: string) => `${fundId}--${personId}`
 export const investmentId = (fundId: string, companyId: string) => `${fundId}--${companyId}`

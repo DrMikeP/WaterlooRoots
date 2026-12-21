@@ -26,6 +26,8 @@ export interface GraphData {
   /** Funds and angel networks that backed companies on the map (no amounts). */
   funds?: { id: string; name: string; kind: 'fund' | 'angel-network' | 'program'; foundedYear?: number; city?: string }[]
   investments?: { fundId: string; companyId: string; year?: number }[]
+  /** People at funds (partners, angels, advisors); a career stop that threads can follow. */
+  fundRoles?: { fundId: string; personId: string; title?: string; startYear?: number; endYear?: number; current?: boolean }[]
   featured?: string
   /** Importer output only: roles before acquisition folding, which is what gets stored. */
   rawMemberships?: GraphMembership[]
