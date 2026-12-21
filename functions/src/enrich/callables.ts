@@ -5,6 +5,8 @@ import { defineSecret } from 'firebase-functions/params'
 import { onRequest } from 'firebase-functions/v2/https'
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
 import { isAllowedAdmin } from '../admin/handlers.js'
+import { researchOne } from '../seed/goose.js'
+import { GooseError, listGooseRuns, runGoose } from '../seed/gooseRun.js'
 import { lookupCompany } from './claude.js'
 import { decideEnrichment, EnrichError, enrichCompanies, listEnrichments } from './handlers.js'
 import { fetchLogo } from './safeFetch.js'
@@ -18,7 +20,7 @@ function admin<T, R>(fn: (data: T, email: string) => Promise<R>, opts: { secrets
     try {
       return await fn(req.data, req.auth.token.email)
     } catch (e) {
-      if (e instanceof EnrichError) throw new HttpsError(e.code, e.message)
+      if (e instanceof EnrichError || e instanceof GooseError) throw new HttpsError(e.code, e.message)
       throw e
     }
   })
@@ -26,6 +28,9 @@ function admin<T, R>(fn: (data: T, email: string) => Promise<R>, opts: { secrets
 
 /** Looks up a few companies (named, or the next ones with no website) and queues suggestions for approval. */
 export const adminEnrichCompanies = admin((d: { ids?: string[] } | undefined) => enrichCompanies(getFirestore(), (c) => lookupCompany(ANTHROPIC_API_KEY.value(), c), Array.isArray(d?.ids) ? d.ids.map(String) : undefined), { secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 540, memory: '512MiB' })
+/** Goose research from the admin page: waits for the run (up to 9 minutes) while the page shows progress from `adminGooseRuns`. */
+export const adminRunGoose = admin((d: { limit?: number } | undefined, email) => runGoose(getFirestore(), { limit: d?.limit, by: email, research: (c, want) => researchOne(ANTHROPIC_API_KEY.value(), c, want) }), { secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 540, memory: '512MiB' })
+export const adminGooseRuns = admin(() => listGooseRuns(getFirestore()))
 export const adminListEnrichments = admin(() => listEnrichments(getFirestore()))
 export const adminDecideEnrichment = admin(
   (d: { companyId: string; decision: string; apply?: { website?: boolean; foundedYear?: boolean; logo?: boolean } }, email) =>

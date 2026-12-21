@@ -83,6 +83,9 @@ export default function Companies() {
         </label>
         <button type="submit" className="cta">Add</button>
       </form>
+      <Lookups companies={data.companies} />
+      <Funds companies={data.companies} />
+      <h2>Acquisitions, mergers and renames</h2>
       <table className="admin-table">
         <thead><tr><th>Company</th><th>Event</th><th>Year</th><th>Source</th><th /></tr></thead>
         <tbody>
@@ -98,8 +101,6 @@ export default function Companies() {
           {!data.events.length && <tr><td colSpan={5} className="muted">No events yet.</td></tr>}
         </tbody>
       </table>
-      <Lookups companies={data.companies} />
-      <Funds companies={data.companies} />
     </div>
   )
 }
