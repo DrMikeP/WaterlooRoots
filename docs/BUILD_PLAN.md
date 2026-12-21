@@ -179,6 +179,9 @@ there are real hire and team links to show.
 Comes before the investors work. A private prototype (v6) is in the project's shared files
 under `ux-redesign/`.
 
+- [ ] Zoom (PRODUCT_SPEC §4.0 "Zoom"): slider + Ctrl/⌘-scroll on desktop, pinch on phones; starts fully zoomed out for first-time visitors, remembered after; logo budget and family-first score; "+N" badges that zoom in; logos glide between zoom levels; long threads fade. Private prototype v7 in the project's shared files (`ux-redesign/`, `?data=stress` loads a synthetic 520-company set for testing the feel)
+- [ ] Lifespan bars (PRODUCT_SPEC §4.0 "Lifespan bars"): `endedYear` on companies (admin, founder or Goose), inferred end until set; arrow for still operating, square cap for acquired; newer on top
+- [ ] Brand icons: logo A (amber W with roots on near-black) as favicon (svg + ico), apple-touch-icon, 192/512 and maskable icons and web manifest are in `web/public/` (added with this plan change)
 - [x] Phone layout (under 700px): time runs top to bottom, three columns (capital, companies, community); first tap previews, second tap opens the panel (touch screens only); panel is a bottom sheet
 - [x] Automated accessibility checks (`web/src/ecosystem/a11y.test.tsx`): landmark, real buttons with names, tab order capital → companies → community oldest first, phone layout switch. Focus previews are checked by hand.
 - [x] Route `/` shows the ecosystem; `/<slug>` still opens the family tree; Ecosystem is the

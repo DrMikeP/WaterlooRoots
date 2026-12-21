@@ -130,6 +130,40 @@ at similar heights bows into an arc, so it never runs through the logos in betwe
 weight grows with the number of people. Threads are light grey; the hovered one turns amber
 and the rest fade.
 
+**Zoom (decided 2026-12-21).** The map stays readable as the database grows.
+
+- One zoom control does two jobs: it stretches the timeline (up to 6× the screen width at
+  full zoom, `width = screen × (1 + 5·z^1.6)` for z from 0 to 1) and lowers the size cut-off.
+  Desktop: a slider with − and + buttons above the map (arrow keys work), and Ctrl/⌘ + scroll
+  or trackpad pinch zooms around the pointer. Phones: pinch the map itself, no slider.
+- First-time visitors start fully zoomed out (only the biggest organizations). After that the
+  page remembers each visitor's zoom (local storage).
+- Which logos show: a budget of about 14 logos per 1,000 px of timeline, so the view never
+  gets more crowded, only wider. Each company gets a score = max(log size, parent's score −
+  gap), where parent is its primary parent line (§4.1) and gap = 0.5 + (1 − pull) × 4 with
+  pull = 0.6. The top-scoring companies show. This makes spin-offs of companies already on
+  screen appear before unrelated small companies. A company that can't fit near its founding
+  year is held back. Funds and support organizations follow the same rule inside their layers.
+- A logo with hidden spin-offs gets a small "+N" badge (N counts every hidden descendant).
+  Clicking or tapping it zooms in around that company.
+- The header shows honest counts: "17 of 520 companies · 4 of 40 investors".
+- Nothing jumps: placement keeps each logo's previous height when it can; logos that stay
+  glide to their new place (0.35 s), new ones fade in, removed ones fade out
+  (`prefers-reduced-motion` turns this off).
+- Threads that span more than half the screen (or 600 px) fade to near-invisible until one of
+  their ends is hovered, so zooming in shows local moves, not lines across the whole map.
+
+**Lifespan bars (decided 2026-12-21).** Every organization has a thin (4 px) translucent bar in
+its own colour, running from the centre of its logo to the right, to the year it closed.
+
+- Still operating: the bar runs to the right edge (today) and ends in an arrow pointing on.
+- Acquired: the bar ends at the acquisition year with a small square end cap.
+- Newer logos and their bars layer on top of older ones (stacking order = founding year).
+- Bars are ignored when placing logos and don't catch clicks or hovers.
+- End year: the new `endedYear` field on a company (admin or founder, or a Goose suggestion
+  approved by an admin); until it is set, the end is inferred: open if anyone holds a current
+  role there, otherwise the last year anyone worked there. Acquisitions (§4.1) end the bar.
+
 **Interaction**
 
 - **Hover or focus a company or support organization:** its threads light up, and a preview
