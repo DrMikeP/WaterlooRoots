@@ -2,12 +2,16 @@ import '../config.js'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
+import type { SecretParam } from 'firebase-functions/params'
+import { MailConfigError, sendTestEmail } from '../mail/outbox.js'
+import { RESEND_API_KEY } from '../mail/handlers.js'
+import { MailError, sendViaResend } from '../mail/resend.js'
 import { createClaimInvite, ClaimError } from '../claims/handlers.js'
 import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
 
 /** Runs an admin operation; the caller must hold the `admin` claim (set by claimAdmin). */
-function admin<T, R>(fn: (data: T, email: string) => Promise<R> | R, opts: { memory?: '256MiB' | '512MiB' | '1GiB'; timeoutSeconds?: number } = {}) {
-  return onCall({ memory: opts.memory ?? '256MiB', timeoutSeconds: opts.timeoutSeconds ?? 60, maxInstances: 3 }, async (req: CallableRequest<T>) => {
+function admin<T, R>(fn: (data: T, email: string) => Promise<R> | R, opts: { memory?: '256MiB' | '512MiB' | '1GiB'; timeoutSeconds?: number; secrets?: SecretParam[] } = {}) {
+  return onCall({ memory: opts.memory ?? '256MiB', timeoutSeconds: opts.timeoutSeconds ?? 60, maxInstances: 3, ...(opts.secrets && { secrets: opts.secrets }) }, async (req: CallableRequest<T>) => {
     if (req.auth?.token.admin !== true || !req.auth.token.email) throw new HttpsError('permission-denied', 'Admins only')
     // The claim can outlive an ID token, so the allowlist is re-checked on every call.
     if (!(await isAllowedAdmin(getFirestore(), req.auth.token.email, req.auth.token.email_verified))) throw new HttpsError('permission-denied', 'Admins only')
@@ -32,6 +36,20 @@ export const claimAdmin = onCall({ maxInstances: 3 }, async (req) => {
   return { admin: true }
 })
 
+/** Sends a sample email to the signed-in admin's own address, never anywhere else. */
+export const adminSendTestEmail = admin(
+  async (_d: void, email) => {
+    try {
+      await sendTestEmail(getFirestore(), (mail, key) => sendViaResend(RESEND_API_KEY.value(), mail, key), email)
+      return { sentTo: email }
+    } catch (e) {
+      if (e instanceof MailConfigError) throw new HttpsError('failed-precondition', e.message)
+      if (e instanceof MailError) throw new HttpsError('unavailable', e.message)
+      throw e
+    }
+  },
+  { secrets: [RESEND_API_KEY] },
+)
 export const adminOverview = admin(() => overview(getFirestore()))
 export const adminListPeople = admin(() => listPeople(getFirestore()))
 export const adminParsePdfs = admin((d: { files: { name: string; data: string }[] }) => parsePdfs(d.files), { memory: '1GiB', timeoutSeconds: 120 })

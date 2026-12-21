@@ -156,6 +156,7 @@ export const api = {
   companies: () => call<void, CompanyList>('adminListCompanies')().then((r) => r.data),
   saveEvent: (e: EventInput) => call<EventInput, { id: string }>('adminSaveEvent')(e).then((r) => r.data),
   deleteEvent: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteEvent')({ id }).then((r) => r.data),
+  sendTestEmail: () => call<void, { sentTo: string }>('adminSendTestEmail')().then((r) => r.data),
   overview: () => call<void, Overview>('adminOverview')().then((r) => r.data),
   people: () => call<void, PersonRow[]>('adminListPeople')().then((r) => r.data),
   parsePdfs: (files: { name: string; data: string }[]) =>

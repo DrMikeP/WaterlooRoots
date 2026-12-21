@@ -2,7 +2,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { deliverQueued, isSuppressed, sha, unsubscribeByToken } from '../src/mail/outbox.js'
+import { deliverQueued, isSuppressed, MailConfigError, sendTestEmail, sha, unsubscribeByToken } from '../src/mail/outbox.js'
 import { type Mail, MailError } from '../src/mail/resend.js'
 import { tagTeammates } from '../src/claims/team.js'
 
@@ -82,5 +82,14 @@ describe('outbox delivery', () => {
     const [r] = await tagTeammates(db, 'fran-founder', { companyId: 'maple-robotics', people: [{ name: 'Sam Smith', email: 'Sam@Example.com' }] }, 'https://waterlooroots.ca')
     expect(r.outcome).toBe('link')
     expect((await db.collection('outbox').get()).size).toBe(0)
+  })
+  it('sends a clearly marked test email to the admin only, and refuses without a mailing address', async () => {
+    const r = recorder()
+    await sendTestEmail(db, r.send, 'admin@example.com')
+    expect(r.sent[0].mail.to).toBe('admin@example.com')
+    expect(r.sent[0].mail.subject.startsWith('[Test] ')).toBe(true)
+    expect((await db.collection('outbox').get()).size).toBe(0)
+    await db.doc('config/mail').delete()
+    await expect(sendTestEmail(db, r.send, 'admin@example.com')).rejects.toBeInstanceOf(MailConfigError)
   })
 })

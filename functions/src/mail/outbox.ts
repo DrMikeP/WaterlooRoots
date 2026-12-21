@@ -70,6 +70,15 @@ export async function deliverQueued(db: Firestore, send: Send, opts: { limit?: n
   return out
 }
 
+/** A sample referral to the admin's own address, to check the domain, key and mailing address end to end. */
+export async function sendTestEmail(db: Firestore, send: Send, to: string, origin = 'https://waterlooroots.ca') {
+  const postal = ((await db.doc('config/mail').get()).get('postalAddress') as string | undefined)?.trim()
+  if (!postal) throw new MailConfigError('Set the mailing address first (scripts/gcp/set-mail-address.sh); every email needs it in the footer.')
+  const rendered = renderReferral({ fromName: 'Fran Founder', personName: 'Sam Sample', companyName: 'Maple Robotics', link: `${origin}/claim/test`, unsubscribeUrl: `${origin}/u/test`, postalAddress: postal })
+  return send({ from: `Fran Founder via Waterloo Roots <${SENDER_ADDRESS}>`, to, replyTo: REPLY_TO, ...rendered, subject: `[Test] ${rendered.subject}` }, `test-${randomBytes(8).toString('hex')}`)
+}
+export class MailConfigError extends Error {}
+
 /** Records an unsubscribe for the address behind a one-click token. Returns false for an unknown token. */
 export async function unsubscribeByToken(db: Firestore, token: string, now = new Date()): Promise<boolean> {
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(token)) return false
