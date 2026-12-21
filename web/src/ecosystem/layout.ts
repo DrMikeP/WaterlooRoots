@@ -129,7 +129,7 @@ export function buildEcosystem(data: GraphData, opts: Options) {
     const people = Math.max(named, c.headcount ?? 0)
     const known = c.foundedYear ?? data.activeYears[c.id]?.from
     const year = known ?? firstSeen(c.id) ?? thisYear
-    const ending = c.endYear ?? data.activeYears[c.id]?.to ?? null
+    const ending = c.endYear ?? null
     const acq = (data.events[c.id] ?? []).find((e) => e.kind === 'acquisition')
     const stillOpen = c.type === 'institution' || ending === null || ending >= thisYear - 1
     lives.set(c.id, acq ? { to: acq.year, open: false, capped: true } : stillOpen ? { to: null, open: true, capped: false } : { to: ending, open: false, capped: false })
