@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { GraphData } from '../graph/types'
 import { Face } from '../tree/Face'
 import PersonCard from '../tree/PersonCard'
 import type { TreeModel } from '../tree/model'
-import { buildEcosystem, type Item, type Thread } from './layout'
+import { buildEcosystem, zoomFactor, type Item, type Thread } from './layout'
 import { anchorStyle, CARD_W, distToPoints, distToRect, DWELL_MS, HIDE_MS, inRect, inTriangle, LEAVE_MS, nearCorners, NEAR_PX, SWAP_MS, type Pt } from './intent'
 import './ecosystem.css'
 
+const ZOOM_KEY = 'waterloo-roots-zoom'
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0)
 const letters = (name: string) => name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 const KIND = { fund: 'Fund', 'angel-network': 'Angel network', program: 'Capital program' } as const
@@ -35,6 +36,17 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const [narrow, setNarrow] = useState(() => window.innerWidth < 700)
   const [boxW, setBoxW] = useState(0)
   const [touch] = useState(() => window.matchMedia?.('(hover: none)').matches ?? false)
+  // Zoom 0 = fully zoomed out (first visit); the page remembers each visitor's setting.
+  const [zoom, setZoomRaw] = useState(() => {
+    try {
+      const v = parseFloat(localStorage.getItem(ZOOM_KEY) ?? '')
+      return v >= 0 && v <= 1 ? v : 0
+    } catch {
+      return 0
+    }
+  })
+  const zoomNow = useRef(zoom)
+  const anchor = useRef<{ frac: number; at: number } | null>(null)
   const [hover, setHover] = useState<string | null>(null)
   const [hoverPerson, setHoverPerson] = useState<string | null>(null)
   const [hoverOrg, setHoverOrg] = useState<string | null>(null)
@@ -65,9 +77,14 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
     }
     on()
     window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
+    const ro = scroller.current && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(on) : null
+    if (ro && scroller.current) ro.observe(scroller.current)
+    return () => {
+      window.removeEventListener('resize', on)
+      ro?.disconnect()
+    }
   }, [])
-  const eco = useMemo(() => buildEcosystem(data, { education, vertical: narrow ? { width: boxW > 0 ? boxW - 2 : Math.min(window.innerWidth, 700) - 56 } : undefined }), [data, education, narrow, boxW])
+  const eco = useMemo(() => buildEcosystem(data, { education, zoom, viewWidth: boxW > 0 ? boxW - 2 : undefined, vertical: narrow ? { width: boxW > 0 ? boxW - 2 : Math.min(window.innerWidth, 700) - 56 } : undefined }), [data, education, narrow, boxW, zoom])
   const byId = useMemo(() => new Map(eco.items.map((i) => [i.id, i])), [eco])
   const threadByKey = useMemo(() => new Map(eco.threads.map((th) => [th.key, th])), [eco])
   const funds = useMemo(() => new Map((data.funds ?? []).map((f) => [f.id, f])), [data])
@@ -83,6 +100,76 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   useEffect(() => {
     if (!narrow) scroller.current?.scrollTo({ left: scroller.current.scrollWidth })
   }, [narrow])
+
+  // Zoom around a point (the pointer, a pinch centre, or the middle of the window), keeping it under the same pixel.
+  const setZoom = (next: number, at?: { x: number; y: number }) => {
+    const z = Math.max(0, Math.min(1, next))
+    const sc = scroller.current, st = stage.current
+    if (sc && st && z !== zoomNow.current) {
+      if (!narrow) {
+        const px = at ? at.x - sc.getBoundingClientRect().left : sc.clientWidth / 2
+        anchor.current = { frac: (sc.scrollLeft + px) / st.offsetWidth, at: px }
+      } else {
+        const py = at ? at.y : window.innerHeight / 2
+        anchor.current = { frac: (py - st.getBoundingClientRect().top) / st.offsetHeight, at: py }
+      }
+    }
+    zoomNow.current = z
+    setZoomRaw(z)
+    try {
+      localStorage.setItem(ZOOM_KEY, String(z))
+    } catch {
+      // private mode: the zoom just isn't remembered
+    }
+  }
+  useLayoutEffect(() => {
+    const a = anchor.current
+    const sc = scroller.current, st = stage.current
+    if (!a || !sc || !st) return
+    anchor.current = null
+    if (!narrow) sc.scrollLeft = a.frac * st.offsetWidth - a.at
+    else window.scrollBy(0, st.getBoundingClientRect().top + a.frac * st.offsetHeight - a.at)
+  }, [eco.width, eco.height, narrow])
+  const setZoomRef = useRef(setZoom)
+  useEffect(() => {
+    setZoomRef.current = setZoom
+  })
+  // Ctrl/⌘ + scroll zooms at the pointer; a two-finger pinch stretches the time axis directly.
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || list) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      setZoomRef.current(zoomNow.current - e.deltaY * 0.004, { x: e.clientX, y: e.clientY })
+    }
+    let pinch: { d: number; f: number } | null = null
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) pinch = { d: dist(e.touches), f: zoomFactor(zoomNow.current) }
+    }
+    const onMove = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return
+      e.preventDefault()
+      const f = Math.max(1, Math.min(6, pinch.f * (dist(e.touches) / pinch.d)))
+      setZoomRef.current(Math.pow((f - 1) / 5, 1 / 1.6), { x: (e.touches[0].clientX + e.touches[1].clientX) / 2, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 })
+    }
+    const onEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinch = null
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('touchend', onEnd)
+    el.addEventListener('touchcancel', onEnd)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+    }
+  }, [list])
 
   const hoveredItem = hover ? byId.get(hover) : undefined
   // A company name hovered in the person panel lights up like hovering its logo, without the preview card.
@@ -260,9 +347,17 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
       {/* The text list is the screen-reader (and keyboard) way in: hidden until focused while the picture is showing. */}
       <button type="button" className={list ? 'pill' : 'pill sr-only-focusable'} onClick={() => setList((v) => !v)}>{list ? 'Show the picture' : 'List view'}</button>
       {!list && (
-        <label className="eco-toggle" title="Show the people who moved between a school and a company">
-          <input type="checkbox" checked={education} onChange={(e) => setEducation(e.target.checked)} /> Schools
-        </label>
+        <div className="eco-controls">
+          <span className="eco-count" aria-live="polite">{counts.companies} of {eco.total.companies} companies</span>
+          <div className="eco-zoom" role="group" aria-label="Zoom">
+            <button type="button" aria-label="Zoom out" disabled={zoom <= 0} onClick={() => setZoom(zoom - 0.15)}>−</button>
+            <input type="range" min={0} max={100} step={1} value={Math.round(zoom * 100)} aria-label="Zoom: zoomed out shows only the biggest organizations, zoomed in shows all" aria-valuetext={`${eco.total.companies === counts.companies ? 'all' : `${counts.companies} of ${eco.total.companies}`} companies`} onChange={(e) => setZoom(Number(e.target.value) / 100)} />
+            <button type="button" aria-label="Zoom in" disabled={zoom >= 1} onClick={() => setZoom(zoom + 0.15)}>+</button>
+          </div>
+          <label className="eco-toggle" title="Show the people who moved between a school and a company">
+            <input type="checkbox" checked={education} onChange={(e) => setEducation(e.target.checked)} /> Schools
+          </label>
+        </div>
       )}
 
       {list ? (
@@ -309,8 +404,22 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
               <span key={tk.year} className={`eco-tick${eco.vertical ? ' vert' : ''}`} style={eco.vertical ? { top: tk.x, left: 2 } : { left: tk.x, top: eco.height - 26 }}>{tk.year}</span>
             ))}
             {eco.items.map((it) => (
+              <Fragment key={it.id}>
+              {!!eco.hiddenUnder.get(it.id) && (
+                <button
+                  type="button"
+                  className="eco-more"
+                  style={{ left: it.x + it.size / 2 - 8, top: it.y - it.size / 2 - 8 }}
+                  aria-label={`${eco.hiddenUnder.get(it.id)} more companies that came out of ${it.name}. Zoom in to show them`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setZoom(zoom + 0.3, { x: e.clientX, y: e.clientY })
+                  }}
+                >
+                  +{eco.hiddenUnder.get(it.id)}
+                </button>
+              )}
               <Logo
-                key={it.id}
                 it={it}
                 dim={!!lit && !lit.has(it.id)}
                 featured={it.id === featured}
@@ -343,6 +452,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                   setSel({ type: 'org', id: it.id })
                 }}
               />
+              </Fragment>
             ))}
             {previewItem && card && <Preview it={previewItem} card={card} t={t} funds={funds} backed={backed} fundPeople={fundPeople} stage={{ height: eco.height }} cardRef={cardEl} />}
             {activeThread && card && (

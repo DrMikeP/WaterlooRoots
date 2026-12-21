@@ -55,6 +55,34 @@ interface Options {
   thisYear?: number
   /** Phone layout: time runs top to bottom and the three layers are columns this wide. */
   vertical?: { width: number }
+  /**
+   * Semantic zoom, 0 (fully zoomed out: only the biggest organizations) to 1 (everything, six times wider).
+   * Left out, every organization shows at the default width.
+   */
+  zoom?: number
+  /** Width of the window the picture is shown in; the zoomed-out picture fits it exactly. */
+  viewWidth?: number
+}
+
+/** Stage stretch for a zoom setting 0..1: 1x when zoomed out, up to 6x. */
+export const zoomFactor = (z: number) => 1 + 5 * Math.pow(Math.max(0, Math.min(1, z)), 1.6)
+
+/**
+ * Which companies show: score = log(size), but a company also inherits its parent's score minus a
+ * "family gap" (0.5 + (1 - pull) * 4 log units per generation), so spin-offs of companies already on
+ * screen come in before unrelated small ones.
+ */
+export function companyScores(items: { id: string; year: number; people: number }[], parentOf: Record<string, string>, pull = 0.6) {
+  const gap = 0.5 + (1 - pull) * 4
+  const scores = new Map<string, number>()
+  const has = new Set(items.map((i) => i.id))
+  for (const it of [...items].sort((a, b) => a.year - b.year || a.id.localeCompare(b.id))) {
+    const own = Math.log(Math.max(1, it.people))
+    const p = parentOf[it.id]
+    const inherited = p && p !== it.id && has.has(p) && scores.has(p) ? scores.get(p)! - gap : -Infinity
+    scores.set(it.id, Math.max(own, inherited))
+  }
+  return scores
 }
 
 /** Length of the phone timeline, in px. */
@@ -86,9 +114,31 @@ export function buildEcosystem(data: GraphData, opts: Options) {
     raw.push({ id: f.id, layer: 'capital', name: f.name, year: f.foundedYear ?? (years.length ? Math.min(...years) : thisYear), yearGuessed: !f.foundedYear, people: backed.length, closed: false })
   }
 
-  const years = raw.map((r) => r.year)
   const vertical = !!opts.vertical
-  const along = vertical ? VERTICAL_LENGTH : WIDTH
+  const zooming = opts.zoom !== undefined
+  const factor = zooming ? zoomFactor(opts.zoom!) : 1
+  const along = Math.round(vertical ? (zooming ? 1400 * factor : VERTICAL_LENGTH) : zooming ? Math.max(900, opts.viewWidth ?? WIDTH) * factor : WIDTH)
+  const total = { companies: raw.filter((r) => r.layer === 'company').length, funds: raw.filter((r) => r.layer === 'capital').length }
+  // Zoomed out, keep only the biggest organizations; the budget grows with the width so density stays about the same.
+  const years = raw.map((r) => r.year) // the time axis is set by everything, so it doesn't shift as zoom hides organizations
+  const hiddenUnder = new Map<string, number>()
+  if (zooming) {
+    const budget = Math.max(6, Math.round((vertical ? 10 : 14) * (along / 1000)))
+    const cos = raw.filter((r) => r.layer === 'company')
+    const scores = companyScores(cos, data.primaryParent ?? {})
+    const keep = new Set([
+      ...cos.sort((a, b) => scores.get(b.id)! - scores.get(a.id)! || b.people - a.people || a.id.localeCompare(b.id)).slice(0, budget).map((r) => r.id),
+      ...raw.filter((r) => r.layer === 'capital').sort((a, b) => b.people - a.people || a.id.localeCompare(b.id)).slice(0, Math.max(4, Math.round(budget * 0.18))).map((r) => r.id),
+      ...raw.filter((r) => r.layer === 'support').map((r) => r.id),
+    ])
+    for (const r of cos) {
+      if (keep.has(r.id)) continue
+      let p = data.primaryParent?.[r.id]
+      for (let g = 0; p && !keep.has(p) && g < 12; g++) p = data.primaryParent?.[p]
+      if (p && keep.has(p)) hiddenUnder.set(p, (hiddenUnder.get(p) ?? 0) + 1)
+    }
+    raw.splice(0, raw.length, ...raw.filter((r) => keep.has(r.id)))
+  }
   const cross = vertical ? opts.vertical!.width : HEIGHT
   const k = vertical ? 0.62 : 1 // logo scale
   const gap = vertical ? 6 : 20
@@ -133,7 +183,7 @@ export function buildEcosystem(data: GraphData, opts: Options) {
   // Keyboard (tab) order follows the picture: capital, companies, community, each oldest first.
   const order = { capital: 0, company: 1, support: 2 }
   items.sort((a, b) => order[a.layer] - order[b.layer] || a.year - b.year || a.name.localeCompare(b.name))
-  return { items, threads: buildThreads(data, new Map(items.map((i) => [i.id, i])), opts.education, vertical), x, vertical, height: vertical ? along : HEIGHT, width: vertical ? cross : WIDTH, bands }
+  return { items, threads: buildThreads(data, new Map(items.map((i) => [i.id, i])), opts.education, vertical), x, vertical, height: vertical ? along : HEIGHT, width: vertical ? cross : along, bands, hiddenUnder, total, factor }
 }
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)

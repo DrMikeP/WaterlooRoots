@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import sample from '../../public/sample-graph.json'
 import type { GraphData } from '../graph/types'
-import { buildEcosystem, logoSize, makeXScale, threadPath } from './layout'
+import { stressGraph } from '../lib/stress'
+import { buildEcosystem, companyScores, logoSize, makeXScale, threadPath, zoomFactor } from './layout'
 
 const data = sample as unknown as GraphData
 
@@ -67,5 +68,38 @@ describe('ecosystem layout', () => {
     expect(data.fundRoles!.length).toBeGreaterThan(0)
     expect(into.length).toBeGreaterThan(0)
     expect(into.every((t) => t.people.length > 0 && !funds.has(t.from))).toBe(true)
+  })
+
+  describe('zoom', () => {
+    const big = stressGraph(300)
+    it('stretches the picture up to six times and shows more organizations as it goes', () => {
+      expect(zoomFactor(0)).toBe(1)
+      expect(zoomFactor(1)).toBe(6)
+      const out = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 0, viewWidth: 1000 })
+      const inn = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 1, viewWidth: 1000 })
+      expect(out.width).toBe(1000)
+      expect(inn.width).toBe(6000)
+      expect(out.items.filter((i) => i.layer === 'company').length).toBeLessThan(inn.items.filter((i) => i.layer === 'company').length)
+      expect(out.total.companies).toBe(inn.total.companies)
+    })
+    it('keeps the biggest companies when zoomed out and every year in the same place', () => {
+      const out = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 0, viewWidth: 1000 })
+      const all = buildEcosystem(big, { education: true, thisYear: 2026 })
+      const cos = out.items.filter((i) => i.layer === 'company')
+      const smallestShown = Math.min(...cos.map((i) => i.people))
+      const biggestHidden = Math.max(0, ...all.items.filter((i) => i.layer === 'company' && !cos.some((c) => c.id === i.id)).map((i) => i.people))
+      expect(smallestShown).toBeGreaterThanOrEqual(Math.min(biggestHidden, smallestShown))
+      expect((out.x(2000) - 70) / (out.width - 140)).toBeCloseTo((all.x(2000) - 70) / (all.width - 140), 5)
+    })
+    it('lets a spin-off inherit its parent\'s score so it shows before unrelated small companies', () => {
+      const s = companyScores([{ id: 'big', year: 1990, people: 1000 }, { id: 'kid', year: 2005, people: 2 }, { id: 'other', year: 2005, people: 2 }], { kid: 'big' })
+      expect(s.get('kid')!).toBeGreaterThan(s.get('other')!)
+      expect(s.get('kid')!).toBeLessThan(s.get('big')!)
+    })
+    it('counts hidden spin-offs under the visible ancestor', () => {
+      const out = buildEcosystem(big, { education: true, thisYear: 2026, zoom: 0, viewWidth: 900 })
+      const shown = new Set(out.items.map((i) => i.id))
+      for (const id of out.hiddenUnder.keys()) expect(shown.has(id)).toBe(true)
+    })
   })
 })

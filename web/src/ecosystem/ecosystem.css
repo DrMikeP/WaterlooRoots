@@ -1,9 +1,19 @@
 .eco { margin: 0.5rem 0 1rem; position: relative; }
 /* Quiet controls over the picture: the school-thread toggle sits in its top-right corner. */
-.eco-toggle { position: absolute; top: 0.6rem; right: 0.8rem; z-index: 5; font-size: 0.8rem; display: flex; gap: 0.3rem; align-items: center; background: rgb(255 255 255 / 0.7); border: 1px solid var(--line); border-radius: 999px; padding: 0.15rem 0.6rem; color: var(--ink); cursor: pointer; }
+.eco-controls { position: absolute; top: 0.6rem; right: 0.8rem; z-index: 5; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 1.6rem); }
+.eco-count { font-size: 0.78rem; color: var(--soft); background: rgb(255 255 255 / 0.7); border-radius: 999px; padding: 0.15rem 0.6rem; }
+html[data-theme='dark'] .eco-count { background: rgb(20 19 15 / 0.7); }
+.eco-zoom { display: flex; align-items: center; gap: 0.2rem; background: rgb(255 255 255 / 0.7); border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.35rem; }
+html[data-theme='dark'] .eco-zoom { background: rgb(20 19 15 / 0.7); }
+.eco-zoom button { border: 0; background: transparent; font-size: 1.1rem; line-height: 1; width: 1.6rem; height: 1.6rem; border-radius: 50%; cursor: pointer; color: var(--ink); }
+.eco-zoom button:disabled { opacity: 0.3; cursor: default; }
+.eco-zoom input { width: 7rem; accent-color: var(--accent); }
+.eco-more { position: absolute; z-index: 2; font-size: 0.68rem; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: zoom-in; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+.eco-more:hover, .eco-more:focus-visible { background: var(--accent); color: #fff; }
+.eco-toggle { position: static; font-size: 0.8rem; display: flex; gap: 0.3rem; align-items: center; background: rgb(255 255 255 / 0.7); border: 1px solid var(--line); border-radius: 999px; padding: 0.15rem 0.6rem; color: var(--ink); cursor: pointer; }
 html[data-theme='dark'] .eco-toggle { background: rgb(20 19 15 / 0.7); }
 .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
-.eco-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.eco-scroll { touch-action: pan-x pan-y; overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .eco-stage {
   position: relative;
   /* Sky (funds) at the top, growth (companies) in the middle, soil (community) at the bottom. Kept pale so logos and threads stay readable. */
@@ -22,7 +32,9 @@ html[data-theme='dark'] html[data-theme='dark'] .eco-threads { position: absolut
 .thread.dim { stroke-opacity: 0.04; }
 .thread-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; pointer-events: stroke; }
 .eco-tick { position: absolute; transform: translateX(-50%); font-size: 0.72rem; color: var(--soft); pointer-events: none; }
-.logo { position: absolute; border: 0; padding: 0; border-radius: 22%; background: var(--c); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); transition: opacity 0.15s, transform 0.15s; cursor: pointer; }
+.logo { position: absolute; border: 0; padding: 0; border-radius: 22%; background: var(--c); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); transition: opacity 0.15s, transform 0.15s, left 0.4s ease, top 0.4s ease; cursor: pointer; animation: eco-in 0.4s ease both; }
+@keyframes eco-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .logo { transition: opacity 0.15s, transform 0.15s; animation: none; } }
 .logo:hover, .logo:focus-visible { transform: scale(1.08); z-index: 3; }
 .logo.dim { opacity: 0.22; }
 .logo.closed { opacity: 0.65; }

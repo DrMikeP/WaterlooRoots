@@ -8,6 +8,7 @@ import AdminApp from './admin/AdminApp'
 import Home from './tree/Home'
 import type { GraphData } from './graph/types'
 import { app } from './lib/firebase'
+import { stressGraph } from './lib/stress'
 
 declare global {
   interface Window {
@@ -22,6 +23,7 @@ declare global {
 // A private test build can embed a graph as window.__GRAPH__.
 async function loadGraph(): Promise<GraphData | null> {
   if (window.__GRAPH__) return window.__GRAPH__
+  if (new URLSearchParams(location.search).get('data') === 'stress') return stressGraph()
   for (const url of ['/graph.json', '/seed-graph.json', '/sample-graph.json']) {
     try {
       const res = await fetch(url)
