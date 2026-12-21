@@ -4,14 +4,38 @@ import { eventId, roleId, type Company } from '../model/schema.js'
 import { DEFAULT_CRITERIA, evaluateCompany, type DisplayCriteria } from './criteria.js'
 import { SeedFile } from './schema.js'
 
-/** Batches are separate files so each can be reviewed alone; they are merged before checking. */
+/**
+ * Batches are separate files so each can be reviewed alone; they are merged before checking.
+ * A later batch can add facts to a company an earlier batch lists, with `companyFacts`:
+ * [{ id, foundedYear?, hqCity?, endYear?, headcount?, vc?, revenue?, exit?, events?, sources? }].
+ * It only fills what is missing; a value that disagrees with an earlier one is an error to review.
+ */
+const FACT_KEYS = ['foundedYear', 'hqCity', 'endYear', 'headcount', 'vc', 'revenue', 'exit'] as const
+
 export function mergeSeeds(raws: unknown[]): unknown {
-  const files = raws as { sources: object; companies: unknown[]; people: unknown[]; version: number; retrievedAt: string }[]
+  type Obj = Record<string, unknown>
+  type File = { sources: Obj; companies: Obj[]; people: unknown[]; companyFacts?: Obj[]; version: number; retrievedAt: string }
+  const files = raws as File[]
+  const companies = files.flatMap((f) => f.companies).map((c) => ({ ...c }))
+  for (const f of files) {
+    for (const patch of f.companyFacts ?? []) {
+      const c = companies.find((x) => x.id === patch.id)
+      if (!c) throw new Error(`companyFacts: unknown company "${String(patch.id)}"`)
+      for (const k of FACT_KEYS) {
+        if (patch[k] == null) continue
+        if (c[k] == null) c[k] = patch[k]
+        else if (JSON.stringify(c[k]) !== JSON.stringify(patch[k])) throw new Error(`companyFacts: ${String(c.id)}.${k} disagrees with an earlier batch; review and resolve`)
+      }
+      c.sources = [...new Set([...(c.sources as string[]), ...((patch.sources as string[] | undefined) ?? [])])]
+      const have = new Set((c.events as Obj[]).map((e) => `${String(e.kind)}:${String(e.year)}`))
+      for (const e of (patch.events as Obj[] | undefined) ?? []) if (!have.has(`${String(e.kind)}:${String(e.year)}`)) (c.events as Obj[]).push(e)
+    }
+  }
   return {
     version: Math.max(...files.map((f) => f.version)),
     retrievedAt: files.map((f) => f.retrievedAt).sort().at(-1),
     sources: Object.assign({}, ...files.map((f) => f.sources)),
-    companies: files.flatMap((f) => f.companies),
+    companies,
     people: files.flatMap((f) => f.people),
   }
 }
