@@ -8,7 +8,16 @@ import { seedToRecords } from '../src/seed/toRecords.js'
 
 const raw = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v1.json', import.meta.url), 'utf8'))
 
+const raw2 = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v2.json', import.meta.url), 'utf8'))
+
 describe('Waterloo seed', () => {
+  it('loads batches 1 and 2 together, with roles across batches', () => {
+    const { records, hidden } = seedToRecords([raw, raw2], { now: '2026-01-01T00:00:00.000Z' })
+    expect(records.companies.size).toBe(25 - hidden.length)
+    expect(records.roles.get('adam-belsher--blackberry')).toBeDefined()
+    for (const p of records.people.values()) PersonPublic.parse(p)
+  })
+
   it('is valid: every fact names a known source and every role a known company', () => {
     expect(() => SeedFile.parse(raw)).not.toThrow()
   })

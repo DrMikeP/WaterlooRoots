@@ -1,6 +1,6 @@
 /**
  * Loads the Waterloo seed file. Safe to re-run as the file grows.
- *   node lib/cli/seedImport.js <seed.json> [--all] [--out snapshot.json] [--save [--production]]
+ *   node lib/cli/seedImport.js <seed.json>... [--all] [--out snapshot.json] [--save [--production]]
  * Prints which companies pass the display criteria, and why. --out writes the public graph
  * snapshot for review. --save writes to the Firestore emulator (FIRESTORE_EMULATOR_HOST) unless
  * --production is also given, then publishes the public snapshot.
@@ -14,14 +14,14 @@ const flag = (n: string) => { const i = args.indexOf(n); if (i >= 0) args.splice
 const opt = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined }
 const all = flag('--all'), save = flag('--save'), production = flag('--production')
 const out = opt('--out')
-const [file] = args
-if (!file) { console.error('usage: seedImport <seed.json> [--all] [--out snapshot.json] [--save [--production]]'); process.exit(2) }
+const files = args
+if (!files.length) { console.error('usage: seedImport <seed.json>... [--all] [--out snapshot.json] [--save [--production]]'); process.exit(2) }
 if (save && !process.env.FIRESTORE_EMULATOR_HOST && !production) {
   console.error('--save writes to the Firestore emulator. Set FIRESTORE_EMULATOR_HOST, or add --production to write to the live database.')
   process.exit(2)
 }
 
-const { records, shown, hidden } = seedToRecords(JSON.parse(fs.readFileSync(file, 'utf8')), { all })
+const { records, shown, hidden } = seedToRecords(files.map((f) => JSON.parse(fs.readFileSync(f, 'utf8'))), { all })
 for (const s of shown) console.error(`  show  ${s.id}: ${s.reasons.join('; ')}`)
 for (const h of hidden) console.error(`  hide  ${h}: meets no display criterion`)
 console.error(`\n${records.companies.size} companies, ${records.people.size} people, ${records.roles.size} roles, ${records.events.size} events`)
