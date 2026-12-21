@@ -96,7 +96,62 @@ with a subtle dashed style for members; admins resolve disputes.
 
 ## 4. Features
 
-### 4.1 Public front page: the company family tree
+### 4.0 Home page: the ecosystem (decided 2026-12-21)
+
+The home page (`/`) is one wide picture of the whole Waterloo ecosystem, made to be shared by
+partners such as Communitech, the Accelerator Centre, Velocity and UW. Personal and company
+links (`/<slug>`) still open straight into the family tree (§4.1), and every name on this page
+leads there.
+
+**Layout.** Time runs left to right by founding year, with the years before 1995 compressed.
+The page opens scrolled to the present. There are three horizontal layers, each with a quiet
+label and a soft background tint:
+
+| Layer | Contents | Look |
+|---|---|---|
+| Top (~20%) | Funds, angel networks, capital programs (§3 Capital) | Round logos with a blue ring |
+| Middle (~60%) | Waterloo-connected companies (§3) | Rounded-square logos |
+| Bottom (~20%) | Support organizations: UW, Laurier, Conestoga, Communitech, Accelerator Centre, Velocity, Catalyst137... | Square logos with a green outline |
+
+- **Logo size:** side = 26 px + 16 × log₂(peak headcount). The fallback is people on the map.
+  A company with one person on the map is a small coloured square. A closed company is
+  drawn slightly faded.
+- **Vertical placement:** a beeswarm inside each layer, so logos never overlap. Vertical
+  position has no meaning.
+- **Logos:** the real logo from Goose enrichment (§4.9), with coloured initials as the
+  fallback.
+- **The rain is implicit:** nothing falls or animates. Funds sit above companies, and that
+  is enough.
+
+**People threads.** One faint curved thread joins each pair of organizations that a person
+moved between in consecutive career stops, including education (UW → first job). There is a
+toggle to hide education threads. Threads are smooth cubic curves. A thread between two logos
+at similar heights bows into an arc, so it never runs through the logos in between. Line
+weight grows with the number of people. Threads are light grey; the hovered one turns amber
+and the rest fade.
+
+**Interaction**
+
+- **Hover or focus a company or support organization:** its threads light up, and a preview
+  card shows its name, founded year, acquisition, roots and branches count, and founders as
+  faces.
+- **Hover or focus a fund:** the companies it backed (confirmed investments, §4.1d) light up
+  and the rest fade. The preview says "Backed Vidyard, Clearpath and 3 more". This is the
+  only place the rain shows.
+- **Hover a thread:** a card titled "BlackBerry → Vidyard · 1 person made this move", listing
+  faces, names and years. The card stays while the pointer moves onto it, and clicking a person
+  opens their person panel.
+- **Click any logo:** opens the existing details panel (company, fund or connector card).
+  Clicking any company or person there opens the family tree centred on it.
+- **Featured company:** today's featured company gets a small "Featured today" pin, and
+  one click opens its tree.
+
+**Accessibility and phones.** Logos are real buttons in time order; focus shows the same
+preview and lights the threads. "List view" gives the same content as text. On phones, time
+runs top to bottom in three columns, and a tap acts as the hover. Only confirmed roles and
+investments are used.
+
+### 4.1 Company family tree (opened from any link or click)
 
 Decided with DrMike on 2026-12-20, from a UX review of the first map. The front page tells
 one company's story at a time and lets visitors explore step by step, instead of showing
@@ -136,7 +191,8 @@ every person and link at once. The whole-network people graph moves to its own p
 
 **Opening view**
 
-- No link: the **featured company**, rotating daily among companies with a story on both
+- From the ecosystem home page (§4.0) or any link. When the tree is opened with no company
+  chosen, it shows the **featured company**, rotating daily among companies with a story on both
   sides (admins can pin one). Breadcrumb reads "Today's featured company".
 - Short links use clean paths: `waterlooroots.ca/aeryon-labs` opens on that company;
   `waterlooroots.ca/<person-slug>` opens on that person's current company (most recent
@@ -452,6 +508,13 @@ Both prompts can be answered later from `/me` and from the person's own people v
 ("Help complete your view"), and they never block anything.
 
 ### 4.1d Investors and funds: the rain
+
+**Update 2026-12-21:** the separate Investors view (water cycle, fund cards, career seasons)
+is dropped for now, because the ecosystem home page (§4.0) covers it. The rain stays
+implicit, with no falling rain and no rain band: funds sit at the top of the ecosystem page,
+and hovering one lights up the companies it backed. Capital types, investments and the
+collection rules below still apply. The company card shows confirmed backers as a plain
+"Backed by" row.
 
 Decided 2026-12-20. Many investors are founders who sold a company and now back the next
 ones. On the map they are the rain that lets the forest grow. The words *rain*, *Rain from*
