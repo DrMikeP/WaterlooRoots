@@ -60,4 +60,12 @@ describe('ecosystem layout', () => {
     expect(old.y).toBeLessThan(young.y)
     expect(e.threads.length).toBeGreaterThan(0)
   })
+  it('draws threads from companies into the funds where their people went', () => {
+    const e = buildEcosystem(data, { education: false, thisYear: 2026 })
+    const funds = new Set(data.funds!.map((f) => f.id))
+    const into = e.threads.filter((t) => funds.has(t.to))
+    expect(data.fundRoles!.length).toBeGreaterThan(0)
+    expect(into.length).toBeGreaterThan(0)
+    expect(into.every((t) => t.people.length > 0 && !funds.has(t.from))).toBe(true)
+  })
 })

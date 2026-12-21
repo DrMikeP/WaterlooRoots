@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildGraph } from '../src/importer/buildGraph.js'
-import { buildSnapshot, graphToRecords } from '../src/model/records.js'
+import { buildSnapshot, graphToRecords, redactUnclaimed } from '../src/model/records.js'
 import { Company, Hire, PersonPublic, Role } from '../src/model/schema.js'
 import { profile } from './fixtures.js'
 import { parseLinkedInProfile } from '../src/importer/linkedinPdf.js'
@@ -79,5 +79,20 @@ describe('buildSnapshot (public)', () => {
   it('never carries private or founders-only fields', () => {
     const json = JSON.stringify(buildSnapshot(r))
     for (const key of ['email', 'phone', 'contactEmail', 'notifyPref', 'createdBy']) expect(json).not.toContain(`"${key}"`)
+  })
+
+  it('carries confirmed people at funds, and hides unconfirmed ones and people who may not be named', () => {
+    const rec = { ...r }
+    const ada = [...rec.people.keys()][0]
+    const bo = [...rec.people.keys()][1]
+    rec.funds = new Map([['seed-fund', { slug: 'seed-fund', name: 'Seed Fund', kind: 'fund' as const, updatedAt: '2026-01-01' }]])
+    rec.fundRoles = new Map([
+      [`seed-fund--${ada}`, { fundId: 'seed-fund', personId: ada, title: 'Partner', startYear: 2019, current: true, confirmed: true, addedBy: 'test' }],
+      [`seed-fund--${bo}`, { fundId: 'seed-fund', personId: bo, confirmed: false, addedBy: 'test' }],
+    ])
+    const snap = buildSnapshot(rec)
+    expect(snap.funds?.map((f) => f.id)).toEqual(['seed-fund']) // a fund with people shows even without an investment
+    expect(snap.fundRoles).toEqual([{ fundId: 'seed-fund', personId: ada, title: 'Partner', startYear: 2019, current: true }])
+    expect(redactUnclaimed(snap, () => false).fundRoles).toEqual([])
   })
 })

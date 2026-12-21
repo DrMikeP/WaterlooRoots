@@ -1,7 +1,7 @@
 /** Firestore reads and writes for the graph records (Admin SDK; bypasses security rules). */
 import type { Firestore } from 'firebase-admin/firestore'
 import { buildSnapshot, isNameable, redactUnclaimed, type Records } from './records.js'
-import { Company, CompanyEvent, Fund, Hire, Investment, PersonPublic, Role } from './schema.js'
+import { Company, CompanyEvent, Fund, FundRole, Hire, Investment, PersonPublic, Role } from './schema.js'
 
 /** Firestore documents are capped at 1 MiB; past this, move the snapshot to Cloud Storage. */
 const MAX_SNAPSHOT_BYTES = 900_000
@@ -60,7 +60,7 @@ export async function saveRecords(db: Firestore, r: Records): Promise<{ written:
 }
 
 export async function loadRecords(db: Firestore): Promise<Records> {
-  const [people, companies, roles, hires, events, funds, investments] = await Promise.all(['people', 'companies', 'roles', 'hires', 'companyEvents', 'funds', 'investments'].map((c) => db.collection(c).get()))
+  const [people, companies, roles, hires, events, funds, investments, fundRoles] = await Promise.all(['people', 'companies', 'roles', 'hires', 'companyEvents', 'funds', 'investments', 'fundRoles'].map((c) => db.collection(c).get()))
   return {
     people: new Map(people.docs.map((d) => [d.id, PersonPublic.parse(d.data())])),
     companies: new Map(companies.docs.map((d) => [d.id, Company.parse(d.data())])),
@@ -69,6 +69,7 @@ export async function loadRecords(db: Firestore): Promise<Records> {
     events: new Map(events.docs.map((d) => [d.id, CompanyEvent.parse(d.data())])),
     funds: new Map(funds.docs.map((d) => [d.id, Fund.parse(d.data())])),
     investments: new Map(investments.docs.map((d) => [d.id, Investment.parse(d.data())])),
+    fundRoles: new Map(fundRoles.docs.map((d) => [d.id, FundRole.parse(d.data())])),
   }
 }
 

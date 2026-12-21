@@ -138,6 +138,7 @@ export interface CompanyList {
 export interface FundList {
   funds: { id: string; name: string; kind: 'fund' | 'angel-network' | 'program'; foundedYear?: number; city?: string }[]
   investments: { id: string; fundId: string; companyId: string; fundName: string; companyName: string; year?: number }[]
+  fundRoles: { id: string; fundId: string; personId: string; fundName: string; personName: string; title?: string; startYear?: number; endYear?: number; current?: boolean }[]
 }
 
 export const api = {
@@ -145,6 +146,8 @@ export const api = {
   saveFund: (f: { name: string; kind: string; foundedYear?: number; city?: string }) => call<typeof f, { id: string }>('adminSaveFund')(f).then((r) => r.data),
   deleteFund: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteFund')({ id }).then((r) => r.data),
   saveInvestment: (i: { fundId: string; companyId: string; year?: number }) => call<typeof i, { id: string }>('adminSaveInvestment')(i).then((r) => r.data),
+  saveFundRole: (r: { fundId: string; personId: string; title?: string; startYear?: number; endYear?: number; current?: boolean }) => call<typeof r, { id: string }>('adminSaveFundRole')(r).then((x) => x.data),
+  deleteFundRole: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteFundRole')({ id }).then((r) => r.data),
   deleteInvestment: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteInvestment')({ id }).then((r) => r.data),
   setPublicSource: (personId: string, url: string | null) => call<{ personId: string; url: string | null }, { personId: string }>('adminSetPublicSource')({ personId, url }).then((r) => r.data),
   createClaim: (personId: string) => call<{ personId: string }, { token: string; expiresAt: string }>('adminCreateClaim')({ personId }).then((r) => r.data),

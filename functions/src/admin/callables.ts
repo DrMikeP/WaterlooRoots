@@ -3,7 +3,7 @@ import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
 import { createClaimInvite, ClaimError } from '../claims/handlers.js'
-import { AdminError, deleteEvent, deleteFund, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
+import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
 
 /** Runs an admin operation; the caller must hold the `admin` claim (set by claimAdmin). */
 function admin<T, R>(fn: (data: T, email: string) => Promise<R> | R, opts: { memory?: '256MiB' | '512MiB' | '1GiB'; timeoutSeconds?: number } = {}) {
@@ -57,4 +57,6 @@ export const adminListFunds = admin(() => listFunds(getFirestore()))
 export const adminSaveFund = admin((d: unknown) => saveFund(getFirestore(), d))
 export const adminDeleteFund = admin((d: { id: string }) => deleteFund(getFirestore(), d.id))
 export const adminSaveInvestment = admin((d: unknown, email) => saveInvestment(getFirestore(), d, email))
+export const adminSaveFundRole = admin((d: unknown, email) => saveFundRole(getFirestore(), d, email))
+export const adminDeleteFundRole = admin((d: { id: string }) => deleteFundRole(getFirestore(), d.id))
 export const adminDeleteInvestment = admin((d: { id: string }) => deleteInvestment(getFirestore(), d.id))

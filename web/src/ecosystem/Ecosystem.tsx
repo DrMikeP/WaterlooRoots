@@ -43,6 +43,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const byId = useMemo(() => new Map(eco.items.map((i) => [i.id, i])), [eco])
   const threadByKey = useMemo(() => new Map(eco.threads.map((th) => [th.key, th])), [eco])
   const funds = useMemo(() => new Map((data.funds ?? []).map((f) => [f.id, f])), [data])
+  const fundPeople = (id: string) => (data.fundRoles ?? []).filter((r) => r.fundId === id && t.people.has(r.personId))
   const featured = t.featured()
   const backed = useMemo(() => {
     const m = new Map<string, string[]>()
@@ -171,7 +172,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                 }}
               />
             ))}
-            {hoveredItem && !thread && <Preview it={hoveredItem} t={t} funds={funds} backed={backed} width={eco.width} />}
+            {hoveredItem && !thread && <Preview it={hoveredItem} t={t} funds={funds} backed={backed} fundPeople={fundPeople} width={eco.width} />}
             {activeThread && thread && (
               <ThreadCard
                 th={activeThread}
@@ -191,7 +192,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
         Left to right by founding year; hover a logo to light up its threads, or a fund to light up the companies it backed. Each faint thread is one or more people moving from one organization to the next. Logos are placeholders until real ones are added.
       </p>
 
-      {sel?.type === 'org' && <OrgPanel id={sel.id} t={t} data={data} funds={funds} backed={backed} onClose={() => setSel(null)} onTree={onOpenTree} onPerson={(id) => setSel({ type: 'person', id })} />}
+      {sel?.type === 'org' && <OrgPanel id={sel.id} t={t} data={data} funds={funds} backed={backed} fundPeople={fundPeople} onClose={() => setSel(null)} onTree={onOpenTree} onPerson={(id) => setSel({ type: 'person', id })} />}
       {sel?.type === 'person' && (
         <PersonCard
           t={t}
@@ -234,7 +235,7 @@ function place(x: number, y: number, w: number, cardW = 280) {
   return { left: Math.max(8, Math.min(w - cardW - 8, x)), top: Math.max(8, y) }
 }
 
-function Preview({ it, t, funds, backed, width }: { it: Item; t: TreeModel; funds: Map<string, { kind: keyof typeof KIND; city?: string }>; backed: Map<string, string[]>; width: number }) {
+function Preview({ it, t, funds, backed, fundPeople, width }: { it: Item; t: TreeModel; funds: Map<string, { kind: keyof typeof KIND; city?: string }>; backed: Map<string, string[]>; fundPeople: (id: string) => NonNullable<GraphData['fundRoles']>; width: number }) {
   const pos = place(it.x + it.size / 2 + 10, it.y - it.size / 2, width)
   return (
     <div className="eco-card" style={pos} role="status">
@@ -242,7 +243,8 @@ function Preview({ it, t, funds, backed, width }: { it: Item; t: TreeModel; fund
       {it.layer === 'capital' ? (
         <>
           <p className="muted small">{KIND[funds.get(it.id)?.kind ?? 'fund']}{funds.get(it.id)?.city ? ` · ${funds.get(it.id)!.city}` : ''}</p>
-          <p className="small">Backed {(backed.get(it.id) ?? []).map((c) => t.name(c)).join(', ')}</p>
+          <p className="small">Backed {(backed.get(it.id) ?? []).map((c) => t.name(c)).join(', ') || 'no companies on the map yet'}</p>
+          {fundPeople(it.id).length > 0 && <p className="small">People: {fundPeople(it.id).map((r) => t.people.get(r.personId)?.name).filter(Boolean).join(', ')}</p>}
         </>
       ) : it.layer === 'support' ? (
         <p className="muted small">{it.yearGuessed ? 'On the map since' : 'Founded'} {it.year} · {it.people} {it.people === 1 ? 'person' : 'people'} on the map passed through</p>
@@ -276,7 +278,7 @@ function ThreadCard({ th, at, t, names, width, onEnter, onLeave, onPerson }: { t
   )
 }
 
-function OrgPanel({ id, t, data, funds, backed, onClose, onTree, onPerson }: { id: string; t: TreeModel; data: GraphData; funds: Map<string, { name: string; kind: keyof typeof KIND; city?: string; foundedYear?: number }>; backed: Map<string, string[]>; onClose: () => void; onTree: (slug: string) => void; onPerson: (id: string) => void }) {
+function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onPerson }: { id: string; t: TreeModel; data: GraphData; fundPeople: (id: string) => NonNullable<GraphData['fundRoles']>; funds: Map<string, { name: string; kind: keyof typeof KIND; city?: string; foundedYear?: number }>; backed: Map<string, string[]>; onClose: () => void; onTree: (slug: string) => void; onPerson: (id: string) => void }) {
   const fund = funds.get(id)
   const c = data.companies.find((x) => x.id === id)
   const inst = c?.type === 'institution'
@@ -294,6 +296,12 @@ function OrgPanel({ id, t, data, funds, backed, onClose, onTree, onPerson }: { i
           <p className="muted">{KIND[fund.kind]}{fund.city ? ` · ${fund.city}` : ''}{fund.foundedYear ? ` · since ${fund.foundedYear}` : ''}</p>
           <h3 className="card-sub">Backed</h3>
           <ul className="eco-links">{(backed.get(id) ?? []).map((cid) => <li key={cid}><button type="button" className="link" onClick={() => onTree(cid)}>{t.name(cid)}</button></li>)}</ul>
+          {fundPeople(id).length > 0 && (
+            <>
+              <h3 className="card-sub">People</h3>
+              <ul className="eco-links">{fundPeople(id).map((r) => { const p = t.people.get(r.personId)!; return <li key={r.personId}><button type="button" className="chip" onClick={() => onPerson(p.id)}><Face person={p} /> {p.name}{r.title ? <span className="muted small"> · {r.title}</span> : null}</button></li> })}</ul>
+            </>
+          )}
         </>
       ) : (
         <>

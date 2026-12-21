@@ -11,7 +11,7 @@ import { z } from 'zod'
 import { buildGraph, type EventInput, type FounderConfirmation } from '../importer/buildGraph.js'
 import { extractPdfText } from '../importer/extractPdfText.js'
 import { parseLinkedInProfile, type ParsedProfile } from '../importer/linkedinPdf.js'
-import { CompanyEvent, eventId, Fund, Investment, investmentId } from '../model/schema.js'
+import { CompanyEvent, eventId, Fund, FundRole, fundRoleId, Investment, investmentId } from '../model/schema.js'
 import { graphToRecords } from '../model/records.js'
 import { publishGraph, saveRecords } from '../model/store.js'
 
@@ -269,7 +269,8 @@ export async function setPublicSource(db: Firestore, personId: string, url: stri
 }
 
 export async function listFunds(db: Firestore) {
-  const [funds, investments, companies] = await Promise.all([db.collection('funds').orderBy('name').get(), db.collection('investments').get(), db.collection('companies').get()])
+  const [funds, investments, companies, fundRoles, people] = await Promise.all([db.collection('funds').orderBy('name').get(), db.collection('investments').get(), db.collection('companies').get(), db.collection('fundRoles').get(), db.collection('people').get()])
+  const person = new Map(people.docs.map((d) => [d.id, d.get('name') as string]))
   const company = new Map(companies.docs.map((d) => [d.id, d.get('name') as string]))
   const fund = new Map(funds.docs.map((d) => [d.id, d.get('name') as string]))
   return {
@@ -277,6 +278,10 @@ export async function listFunds(db: Firestore) {
     investments: investments.docs.map((d) => {
       const i = Investment.parse(d.data())
       return { id: d.id, ...i, fundName: fund.get(i.fundId) ?? i.fundId, companyName: company.get(i.companyId) ?? i.companyId }
+    }),
+    fundRoles: fundRoles.docs.map((d) => {
+      const r = FundRole.parse(d.data())
+      return { id: d.id, ...r, fundName: fund.get(r.fundId) ?? r.fundId, personName: person.get(r.personId) ?? r.personId }
     }),
   }
 }
@@ -300,6 +305,23 @@ export async function saveInvestment(db: Firestore, input: unknown, by: string) 
   return { id: investmentId(fundId, companyId) }
 }
 
+export async function saveFundRole(db: Firestore, input: unknown, by: string) {
+  const parsed = FundRole.pick({ fundId: true, personId: true, title: true, startYear: true, endYear: true, current: true }).safeParse(input)
+  if (!parsed.success) throw new AdminError('invalid-argument', 'That role is not valid')
+  const { fundId, personId } = parsed.data
+  const [f, p] = await Promise.all([db.doc(`funds/${fundId}`).get(), db.doc(`people/${personId}`).get()])
+  if (!f.exists || !p.exists) throw new AdminError('invalid-argument', 'Unknown fund or person')
+  const { title, startYear, endYear, current } = parsed.data
+  await db.doc(`fundRoles/${fundRoleId(fundId, personId)}`).set(FundRole.parse({ fundId, personId, ...(title && { title }), ...(startYear && { startYear }), ...(endYear && { endYear }), ...(current && { current }), confirmed: true, confirmedBy: by, addedBy: by }))
+  return { id: fundRoleId(fundId, personId) }
+}
+
+export async function deleteFundRole(db: Firestore, id: string) {
+  if (typeof id !== 'string' || !id) throw new AdminError('invalid-argument', 'Missing role')
+  await db.doc(`fundRoles/${id}`).delete()
+  return { deleted: id }
+}
+
 export async function deleteInvestment(db: Firestore, id: string) {
   if (typeof id !== 'string' || !id) throw new AdminError('invalid-argument', 'Missing investment')
   await db.doc(`investments/${id}`).delete()
@@ -308,9 +330,9 @@ export async function deleteInvestment(db: Firestore, id: string) {
 
 export async function deleteFund(db: Firestore, id: string) {
   if (typeof id !== 'string' || !id) throw new AdminError('invalid-argument', 'Missing fund')
-  const inv = await db.collection('investments').where('fundId', '==', id).get()
+  const [inv, roles] = await Promise.all([db.collection('investments').where('fundId', '==', id).get(), db.collection('fundRoles').where('fundId', '==', id).get()])
   const w = db.bulkWriter()
-  for (const d of inv.docs) w.delete(d.ref)
+  for (const d of [...inv.docs, ...roles.docs]) w.delete(d.ref)
   w.delete(db.doc(`funds/${id}`))
   await w.close()
   return { deleted: id }
