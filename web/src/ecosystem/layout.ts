@@ -128,6 +128,9 @@ export function buildEcosystem(data: GraphData, opts: Options) {
       items.push(item)
     }
   }
+  // Keyboard (tab) order follows the picture: capital, companies, community, each oldest first.
+  const order = { capital: 0, company: 1, support: 2 }
+  items.sort((a, b) => order[a.layer] - order[b.layer] || a.year - b.year || a.name.localeCompare(b.name))
   return { items, threads: buildThreads(data, new Map(items.map((i) => [i.id, i])), opts.education, vertical), x, vertical, height: vertical ? along : HEIGHT, width: vertical ? cross : WIDTH, bands }
 }
 

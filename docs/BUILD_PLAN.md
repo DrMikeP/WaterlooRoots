@@ -180,6 +180,7 @@ Comes before the investors work. A private prototype (v6) is in the project's sh
 under `ux-redesign/`.
 
 - [x] Phone layout (under 700px): time runs top to bottom, three columns (capital, companies, community); first tap previews, second tap opens the panel (touch screens only); panel is a bottom sheet
+- [x] Automated accessibility checks (`web/src/ecosystem/a11y.test.tsx`): landmark, real buttons with names, tab order capital → companies → community oldest first, phone layout switch. Focus previews are checked by hand.
 - [x] Route `/` shows the ecosystem; `/<slug>` still opens the family tree; Ecosystem is the
       first view tab
 - [~] Built differently: `funds` and `investments` are their own collections (funds are not companies,
