@@ -3,8 +3,7 @@ name: Goose research
 # One click: Actions tab > "Goose research" > Run workflow.
 # Goose looks up the facts the Waterloo seed lacks (founded year, headquarters, peak headcount, closing
 # year, venture funding) with Claude and web search, using the ANTHROPIC_API_KEY stored in Secret Manager,
-# and applies what it finds, with sources, straight to the live database (the snapshot is republished).
-# Every change is logged in the apiLog collection.
+# and puts what it finds, with sources, in the review queue: approve it in /admin > Admins > Research queue.
 
 on:
   workflow_dispatch:

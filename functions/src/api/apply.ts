@@ -41,6 +41,7 @@ export const Batch = z
   .loose()
 
 const LIMITS = { companies: 200, people: 500, companyFacts: 400 }
+export const MAX_BATCH_BYTES = 700_000
 
 export interface Applied {
   newCompanies: string[]
@@ -51,7 +52,8 @@ export interface Applied {
   published: { people: number; companies: number }
 }
 
-export async function applyBatch(db: Firestore, raw: unknown, who: string, opts: { replace?: boolean; all?: boolean } = {}): Promise<Applied> {
+export async function applyBatch(db: Firestore, raw: unknown, who: string, opts: { replace?: boolean; all?: boolean; dryRun?: boolean } = {}): Promise<Applied> {
+  if (JSON.stringify(raw ?? null).length > MAX_BATCH_BYTES) throw new BatchError('Batch is too large; send smaller batches (under 700 KB)')
   const parsed = Batch.safeParse(raw)
   if (!parsed.success) throw new BatchError(parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || 'batch'}: ${i.message}`).join('; '))
   const b = parsed.data
@@ -71,6 +73,7 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
   for (const f of b.companyFacts) if (!known.has(f.id)) throw new BatchError(`companyFacts: unknown company "${f.id}"`)
   const checkKey = (k: string, where: string) => { if (!b.sources[k]) throw new BatchError(`${where}: unknown source "${k}"`) }
   for (const f of patches) {
+    if (!(f.sources ?? []).length) throw new BatchError(`${f.id}: every fact entry must name at least one source`)
     for (const k of f.sources ?? []) checkKey(k, f.id)
     for (const x of [f.headcount, 'vc' in f ? f.vc : undefined, 'revenue' in f ? f.revenue : undefined, 'exit' in f ? f.exit : undefined]) if (x) checkKey(x.source, f.id)
     for (const e of f.events ?? []) checkKey(e.source, f.id)
@@ -86,9 +89,13 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
     const files: unknown[] = stubs.length ? [ctx] : []
     files.push({ ...b, companies: brandNew, companyFacts: b.companyFacts.filter((f) => isNew(f.id)) })
     const out = seedToRecords(files, { all: opts.all === true, now })
-    await saveRecords(db, out.records)
+    if (!opts.dryRun) await saveRecords(db, out.records)
     people = out.records.people.size
     hidden = out.hidden
+  }
+  if (opts.dryRun) {
+    // Everything has been checked; report what an approval would do, write nothing.
+    return { newCompanies: brandNew.map((c) => c.id).filter((id) => !hidden.includes(id)), updatedCompanies: [...new Set(patches.map((p) => p.id))], people, notStored: hidden, published: { people: 0, companies: 0 } }
   }
 
   const updated: string[] = []

@@ -221,8 +221,8 @@ GitHub repository.
 
 The database is the source of truth; see `docs/RESEARCH_API.md`. Two ways to fill the gaps in company facts:
 
-- **One click:** GitHub > Actions > **Goose research** > Run workflow (how many organizations, default 30). It uses the stored `ANTHROPIC_API_KEY`, researches the organizations that lack facts (founded year, headquarters, peak headcount, closing year), and applies what it finds, with sources, straight to the live database. Each run is logged (`apiLog`).
-- **From any machine or Claude session:** make a key in /admin > Admins > Research API keys, then follow `docs/RESEARCH_API.md`.
+- **One click:** GitHub > Actions > **Goose research** > Run workflow (how many organizations, default 30). It uses the stored `ANTHROPIC_API_KEY`, researches the organizations that lack facts (founded year, headquarters, peak headcount, closing year), and puts what it finds, with sources, in the review queue (/admin > Admins > Research queue). Approve it there to publish.
+- **From any machine or Claude session:** make a key in /admin > Admins > Research API keys, then follow `docs/RESEARCH_API.md`. Batches wait in the same queue; a key can be set to auto-accept.
 
-First load of the Waterloo seed: send the merged seed file (kept in the project's shared files, not in the repo) once:
+First load of the Waterloo seed: send the merged seed file (kept in the project's shared files, not in the repo) once, then approve it in the queue:
 `WR_API_KEY=wr_... node scripts/api/send-batch.mjs waterloo-seed-merged.json`

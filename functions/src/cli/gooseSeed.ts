@@ -1,12 +1,12 @@
 /**
- * Goose researches the gaps in the live database and applies what it finds (sourced facts only).
+ * Goose researches the gaps in the live database and queues what it finds (sourced facts only) for approval in /admin.
  *   ANTHROPIC_API_KEY=... GOOGLE_CLOUD_PROJECT=waterlooroots node lib/cli/gooseSeed.js [--limit 10] [--dry-run]
  * Needs Google application-default credentials with Firestore access (the one-click GitHub Action has them).
  * The same job can be done from any machine through the research API (docs/RESEARCH_API.md).
  */
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { applyBatch } from '../api/apply.js'
+import { submitBatch } from '../api/queue.js'
 import { loadGaps } from '../api/gaps.js'
 import { buildBatch, researchOne } from '../seed/goose.js'
 
@@ -35,5 +35,6 @@ for (const g of gaps.slice(0, limit)) {
 }
 const batch = buildBatch(results, 1, new Date().toISOString())
 if (!batch.companyFacts.length) { console.error('Nothing new was found.'); process.exit(0) }
-const r = await applyBatch(db, batch, 'goose')
-console.error(`Applied facts for ${r.updatedCompanies.length} companies; snapshot republished (${r.published.companies} companies).`)
+// Goose goes through the same review queue as any outside agent: approve its batch in /admin.
+const r = await submitBatch(db, { id: 'goose', label: 'goose', autoAccept: false }, batch, {})
+console.error(`Queued facts for ${r.summary.updatedCompanies.length} companies. Approve them in /admin > Admins > Research queue.`)

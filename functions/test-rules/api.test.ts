@@ -5,7 +5,8 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applyBatch, BatchError } from '../src/api/apply.js'
 import { mergeSeeds } from '../src/seed/toRecords.js'
-import { ApiAuthError, authenticate, createKey, DAILY_LIMIT, listKeys, revokeKey } from '../src/api/keys.js'
+import { approve, listQueue, reject, submitBatch } from '../src/api/queue.js'
+import { ApiAuthError, authenticate, createKey, DAILY_LIMIT, listKeys, MAX_PENDING_PER_KEY, MINUTE_LIMIT, revokeKey, setAutoAccept } from '../src/api/keys.js'
 
 let db: Firestore
 beforeAll(() => {
@@ -14,7 +15,7 @@ beforeAll(() => {
   db = getFirestore()
 })
 beforeEach(async () => {
-  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'companyEvents', 'apiKeys', 'apiLog']) await db.recursiveDelete(db.collection(c))
+  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'companyEvents', 'apiKeys', 'apiLog', 'apiQueue']) await db.recursiveDelete(db.collection(c))
 })
 
 const seedDir = new URL('../../docs/seed/waterloo/', import.meta.url)
@@ -83,5 +84,56 @@ describe('applying batches', () => {
     await expect(applyBatch(db, { sources: { s1: { label: 'x', url: 'http://insecure.example' } } }, 'a')).rejects.toBeInstanceOf(BatchError)
     await expect(applyBatch(db, 'garbage', 'a')).rejects.toBeInstanceOf(BatchError)
     expect((await db.collection('companies').get()).size).toBe(0)
+  })
+})
+
+describe('review queue', () => {
+  const key = { id: 'k1', label: 'laptop', autoAccept: false }
+  const facts = (id: string) => ({ sources: src, companyFacts: [{ id, foundedYear: 2001, sources: ['s1'] }] })
+  const seedOne = () => applyBatch(db, { sources: src, companies: [{ id: 'acme', name: 'Acme', status: 'active', headcount: { peak: 200, source: 's1' }, sources: ['s1'] }] }, 'seed')
+
+  it('holds a batch for review and changes nothing until approved', async () => {
+    await seedOne()
+    const r = await submitBatch(db, key, facts('acme'), {})
+    expect(r.queued).toBeTruthy()
+    expect((await db.doc('companies/acme').get()).get('foundedYear')).toBeUndefined()
+    expect((await listQueue(db))[0]).toMatchObject({ status: 'pending', by: 'laptop' })
+    await approve(db, r.queued!, 'boss@example.com')
+    expect((await db.doc('companies/acme').get()).get('foundedYear')).toBe(2001)
+    expect((await listQueue(db))[0].status).toBe('approved')
+    await expect(approve(db, r.queued!, 'boss@example.com')).rejects.toBeInstanceOf(BatchError)
+  })
+  it('rejecting discards the batch', async () => {
+    await seedOne()
+    const r = await submitBatch(db, key, facts('acme'), {})
+    await reject(db, r.queued!, 'boss@example.com')
+    expect((await db.doc(`apiQueue/${r.queued}`).get()).get('batch')).toBe('')
+    expect((await db.doc('companies/acme').get()).get('foundedYear')).toBeUndefined()
+  })
+  it('a key with auto-accept applies at once; the setting is off by default', async () => {
+    await seedOne()
+    const made = await createKey(db, 'trusted', 'boss@example.com')
+    expect((await authenticate(db, `Bearer ${made.key}`)).autoAccept).toBe(false)
+    await setAutoAccept(db, made.id, true)
+    const who = await authenticate(db, `Bearer ${made.key}`)
+    const r = await submitBatch(db, who, facts('acme'), {})
+    expect(r.applied?.updatedCompanies).toEqual(['acme'])
+    expect((await db.doc('companies/acme').get()).get('foundedYear')).toBe(2001)
+  })
+  it('validates before queueing, requires a source on every fact, and caps size and pending batches', async () => {
+    await seedOne()
+    await expect(submitBatch(db, key, { sources: src, companyFacts: [{ id: 'acme', foundedYear: 2001 }] }, {})).rejects.toBeInstanceOf(BatchError)
+    await expect(submitBatch(db, key, facts('missing'), {})).rejects.toBeInstanceOf(BatchError)
+    await expect(submitBatch(db, key, { sources: { s1: { label: 'x'.repeat(10), url: 'https://example.com/' + 'a'.repeat(800_000) } } }, {})).rejects.toBeInstanceOf(BatchError)
+    expect((await db.collection('apiQueue').get()).size).toBe(0)
+    for (let i = 0; i < MAX_PENDING_PER_KEY; i++) await submitBatch(db, key, facts('acme'), {})
+    await expect(submitBatch(db, key, facts('acme'), {})).rejects.toMatchObject({ status: 429 })
+  })
+  it('rate-limits a key per minute', async () => {
+    const made = await createKey(db, 'busy', 'boss@example.com')
+    const now = new Date('2026-12-21T10:00:10Z')
+    for (let i = 0; i < MINUTE_LIMIT; i++) await authenticate(db, `Bearer ${made.key}`, now)
+    await expect(authenticate(db, `Bearer ${made.key}`, now)).rejects.toMatchObject({ status: 429 })
+    await authenticate(db, `Bearer ${made.key}`, new Date('2026-12-21T10:01:10Z'))
   })
 })

@@ -165,9 +165,13 @@ export const api = {
   companies: () => call<void, CompanyList>('adminListCompanies')().then((r) => r.data),
   saveEvent: (e: EventInput) => call<EventInput, { id: string }>('adminSaveEvent')(e).then((r) => r.data),
   deleteEvent: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteEvent')({ id }).then((r) => r.data),
-  apiKeys: () => call<void, { id: string; label: string; createdAt: string; lastUsedAt: string | null; revoked: boolean; uses: number }[]>('adminListApiKeys')().then((r) => r.data),
+  apiKeys: () => call<void, { id: string; label: string; createdAt: string; lastUsedAt: string | null; revoked: boolean; uses: number; autoAccept: boolean; rejections: number }[]>('adminListApiKeys')().then((r) => r.data),
   createApiKey: (label: string) => call<{ label: string }, { key: string; id: string }>('adminCreateApiKey')({ label }).then((r) => r.data),
   revokeApiKey: (id: string) => call<{ id: string }, void>('adminRevokeApiKey')({ id }).then(() => undefined),
+  setApiKeyAutoAccept: (id: string, on: boolean) => call<{ id: string; on: boolean }, void>('adminSetApiKeyAutoAccept')({ id, on }).then(() => undefined),
+  apiQueue: () => call<void, ApiQueueRow[]>('adminListApiQueue')().then((r) => r.data),
+  approveApiBatch: (id: string) => call<{ id: string }, unknown>('adminApproveApiBatch')({ id }).then((r) => r.data),
+  rejectApiBatch: (id: string) => call<{ id: string }, void>('adminRejectApiBatch')({ id }).then(() => undefined),
   sendTestEmail: () => call<void, { sentTo: string }>('adminSendTestEmail')().then((r) => r.data),
   overview: () => call<void, Overview>('adminOverview')().then((r) => r.data),
   people: () => call<void, PersonRow[]>('adminListPeople')().then((r) => r.data),
@@ -177,4 +181,15 @@ export const api = {
   save: (input: ImportInput) => call<ImportInput, { written: number; skipped: string[]; people: number }>('adminSaveImport')(input).then((r) => r.data),
   setHidden: (ids: string[], hidden: boolean) => call<{ ids: string[]; hidden: boolean }, { updated: number }>('adminSetHidden')({ ids, hidden }).then((r) => r.data),
   publish: () => call<void, { people: number; companies: number; links: number }>('adminPublish')().then((r) => r.data),
+}
+
+export interface ApiQueueRow {
+  id: string
+  at: string
+  by: string
+  status: 'pending' | 'approved' | 'rejected' | 'failed'
+  summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[] }
+  sources: { label: string; url: string }[]
+  facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
+  note?: string
 }
