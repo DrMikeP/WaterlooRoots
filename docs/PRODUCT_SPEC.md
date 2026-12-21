@@ -770,6 +770,40 @@ One shared board for founder members.
 
 ### 4.8 Admin console
 
+**Layout (decided by DrMike 2026-12-21).** Plan: "Admin redesign: plan" (Claude Doc); clickable
+prototype in the project's shared files (`ux-redesign/admin/`). A left sidebar with seven pages,
+each with a count badge when something is waiting:
+
+| Page | Contents |
+|---|---|
+| Home | To-do cards (research to review, requests to be added, changes not live, companies missing facts), what's live on the public map (companies, community organizations, people named, people counted), recent activity |
+| Companies | A searchable table with filter chips (no founding year, no logo, not on public map). A row opens a side panel with every fact (founded, status, website, peak headcount, headquarters, logo, sources), its history (acquisitions, mergers, renames, added there), its people, its investors and an "On the public map" switch |
+| People | **Everyone**: a table with filters (named, counted, hidden, claimed), a Named / Counted / Hidden switch per person ("Named" asks for a public, non-LinkedIn source unless the profile is claimed) and Send claim link. **Requests to be added**: the public map's "Add yourself" requests, one card each, with Invite to claim (creates a pre-filled profile and emails a claim link), Match to existing person, and Dismiss |
+| Investors | Funds, angel networks and programs as a directory; each opens a side panel with the companies it backed and its people (replaces the forms on Companies) |
+| Research | **Review**: one queue for every batch (Research API, uploaded file, LinkedIn PDF import), shown as Company · Fact · Now · Proposed · Source with a tick box per fact, plus a header select-all box that covers every fact in the batch, including rows not yet shown; "Approve ticked (N)" shows the true total; hand-edited facts are never overwritten unless "Overwrite" is ticked. **Add data**: Copy research brief (a ready-made prompt for a Claude research thread, listing the companies missing the ticked facts, plus the batch format and API address), Upload a research file, Import LinkedIn PDFs. **Research API**: how it works, keys, auto-approve |
+| Publish | Live now → after publishing (the same four counts), the list of changes with where each came from, "Publish N changes", and a history of publishes |
+| Settings | Admins, test email |
+
+Rules:
+
+- **Approving never publishes.** Approving changes the database; only Publish changes the live
+  site. This includes Research API batches and keys set to auto-approve: their facts wait for
+  Publish like everything else. A bar at the top of every page says "N changes aren't live yet".
+- **Taking things off the map** is the "On the public map" switch on a company or person,
+  then Publish.
+- **No paid research buttons.** The in-app "Look up the next 10 companies" (website, founding
+  year and logo lookups) and "Run Goose research" buttons are removed. Both called the paid
+  Anthropic API. Research comes from Claude threads through the Research API instead. The server
+  code may stay, switched off.
+- **One home per job**: each action exists in one place, and shortcuts only link to it.
+  Records are edited in side panels. Buttons say what they do and how many items they affect.
+  There are no browser pop-ups: confirmations happen inline. One dark primary button per area,
+  amber only for publishing, red only for removing access.
+- Later, not in the first pass: "Leave out" on single changes at publish time, and "Roll back"
+  to an earlier publish (needs each snapshot saved).
+
+Also planned for the console:
+
 - Invitation queue (pending, vouched, approved, rejected) with one-click approve/reject.
 - Network job confirmations that timed out.
 - Moderator queue: reported posts and AI flags (moderators see this too).

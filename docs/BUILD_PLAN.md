@@ -213,6 +213,18 @@ under `ux-redesign/`.
 - [ ] Phone layout (time runs down the page; today the picture scrolls sideways)
 - [x] Tests: thread derivation, layer assignment, beeswarm with no overlaps. Still to do: automated a11y checks
 
+## Phase 4c: Admin redesign (decided by DrMike 2026-12-21; PRODUCT_SPEC §4.8 "Layout")
+
+Do this next to the ecosystem redesign. Each step ships on its own, and existing panels keep
+working as they move.
+
+- [ ] 1. Shell: left sidebar (Home, Companies, People, Investors, Research, Publish, Settings) with count badges; Home; Settings (admins, test email); the "N changes aren't live yet" bar
+- [ ] 2. Publish page: live now → after publishing counts, change list with sources, Publish N changes, history; Research API approvals (and auto-approve keys) stop publishing by themselves
+- [ ] 3. Research: one Review queue in one fact format (Research API, file upload and LinkedIn imports), per-fact tick boxes plus select-all over the whole batch, true "Approve ticked (N)"; Add data (Copy research brief, Upload a research file, Import LinkedIn PDFs); Research API page (keys, auto-approve); remove the "Look up the next 10" and "Run Goose research" buttons
+- [ ] 4. Companies and Investors: directory tables with side panels; an "On the public map" switch on companies; events and investments edited inside each record
+- [ ] 5. People: Named / Counted / Hidden switch; "Requests to be added" tab with Invite to claim, Match to existing person and Dismiss
+- [ ] Later: "Leave out" single changes at publish time; "Roll back" to an earlier publish
+
 ## Phase 4b: Investors and funds (decided 2026-12-20; trimmed 2026-12-21)
 
 Starts after the ecosystem home page. The Investors tab, career seasons and visible rain are
