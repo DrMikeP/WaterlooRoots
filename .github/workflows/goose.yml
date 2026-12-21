@@ -1,0 +1,75 @@
+name: Goose research
+
+# One click: Actions tab > "Goose research" > Run workflow.
+# Goose looks up the facts the Waterloo seed lacks (founded year, headquarters, peak headcount, closing
+# year, venture funding) with Claude and web search, using the ANTHROPIC_API_KEY stored in Secret Manager,
+# then opens a pull request with the new seed-goose-N.json batch and the rebuilt front-page snapshot.
+# Nothing goes live until that pull request is merged.
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: How many organizations to look up this run
+        default: '30'
+
+env:
+  GCP_WIF_PROVIDER: projects/90516087537/locations/global/workloadIdentityPools/github/providers/github-repo
+  GCP_DEPLOY_SA: github-deployer@waterlooroots.iam.gserviceaccount.com
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  goose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: functions
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SA }}
+      - id: secrets
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          secrets: |-
+            key:projects/waterlooroots/secrets/ANTHROPIC_API_KEY/versions/latest
+
+      - name: Research the gaps
+        working-directory: functions
+        env:
+          ANTHROPIC_API_KEY: ${{ steps.secrets.outputs.key }}
+          LIMIT: ${{ inputs.limit }}
+        run: node lib/cli/gooseSeed.js --limit "$LIMIT" ../docs/seed/waterloo 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Rebuild the front-page snapshot
+        working-directory: functions
+        run: node lib/cli/seedImport.js ../docs/seed/waterloo/seed-v*.json ../docs/seed/waterloo/seed-goose-*.json --out ../web/public/seed-graph.json
+
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain docs web)" ]; then echo "Nothing new was found." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          branch="goose/seed-${{ github.run_id }}"
+          git config user.name "Goose"
+          git config user.email "goose@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add docs/seed web/public/seed-graph.json
+          git commit -m "Goose: fill gaps in the Waterloo seed from public sources"
+          git push origin "$branch"
+          body="Goose looked up missing facts in the seed with Claude and web search. Every fact in the new \`seed-goose-N.json\` names an https source (never LinkedIn); skim the sources, then merge to publish. The front-page snapshot is rebuilt in this pull request. Nothing goes live until it is merged."
+          if ! gh pr create --base main --head "$branch" --title "Goose: fill gaps in the Waterloo seed" --body "$body"; then
+            echo "Pull request creation is not allowed for Actions here. Open one from branch \`$branch\`: https://github.com/${{ github.repository }}/compare/$branch?expand=1" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
