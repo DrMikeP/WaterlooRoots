@@ -116,7 +116,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
         <EcoList eco={eco} t={t} onOpen={(id) => setSel({ type: 'org', id })} />
       ) : (
         <div className="eco-scroll" ref={scroller}>
-          <div className="eco-stage" ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => (setSel(null), touch && (setHover(null), setThread(null)))}>
+          <div className={`eco-stage${eco.vertical ? ' vert' : ''}`} ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => (setSel(null), touch && (setHover(null), setThread(null)))}>
             {eco.vertical ? (
               <>
                 <div className="eco-band capital vert" style={{ left: 0, width: eco.bands.capital[1] + 3 }}><span>Capital</span></div>
