@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { GraphData } from '../graph/types'
-import { prefersReducedMotion, shortPath, useRoute, type View } from '../lib/route'
+import { ENABLED_VIEWS, prefersReducedMotion, shortPath, useRoute, type View } from '../lib/route'
 import Ecosystem from '../ecosystem/Ecosystem'
 import Around from './Around'
 import ConnectorView from './ConnectorView'
@@ -102,7 +102,7 @@ export default function Home({ data }: { data: GraphData }) {
               </nav>
               )}
               <div className="views" role="tablist" aria-label="View">
-                {(['ecosystem', 'tree', 'timeline', 'list'] as const).map((v) => (
+                {(['ecosystem', 'tree', 'timeline', 'list'] as const).filter((v) => ENABLED_VIEWS.includes(v)).map((v) => (
                   <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => go(v === 'ecosystem' ? '/' : shortPath(slug || id, v))}>
                     {v === 'ecosystem' ? 'Ecosystem' : v === 'tree' ? 'Family tree' : v === 'timeline' ? 'Timeline' : 'List'}
                   </button>
@@ -113,7 +113,7 @@ export default function Home({ data }: { data: GraphData }) {
               ) : view === 'tree' ? (
                 <>
                   <FamilyTree t={t} id={id} dir={dir} highlightPerson={personId} onCompany={open} onPerson={openPerson} onConnector={(c) => go(shortPath(c))} />
-                  <Around t={t} id={id} onCompany={open} onTimeline={() => go(shortPath(id, 'timeline'))} />
+                  <Around t={t} id={id} onCompany={open} onTimeline={ENABLED_VIEWS.includes('timeline') ? () => go(shortPath(id, 'timeline')) : undefined} />
                 </>
               ) : view === 'timeline' ? (
                 <Timeline
@@ -150,5 +150,6 @@ function readView(p: URLSearchParams, home = false): View {
   const v = p.get('v')
   if (home && !v) return 'ecosystem'
   if (v === 'ecosystem') return 'ecosystem'
-  return v === 'list' ? 'list' : v === 'timeline' ? 'timeline' : 'tree'
+  const asked: View = v === 'list' ? 'list' : v === 'timeline' ? 'timeline' : 'tree'
+  return ENABLED_VIEWS.includes(asked) ? asked : 'tree'
 }
