@@ -110,7 +110,7 @@ export const VERTICAL_LENGTH = 2400
 
 export function buildEcosystem(data: GraphData, opts: Options) {
   const thisYear = opts.thisYear ?? new Date().getFullYear()
-  const raw: Omit<Item, 'x' | 'y' | 'size' | 'life'>[] = []
+  const raw: Omit<Item, 'x' | 'y' | 'size' | 'life' | 'label'>[] = []
   const lives = new Map<string, Omit<Item['life'], 'end'>>()
   const firstSeen = (id: string) => {
     const ys = [
