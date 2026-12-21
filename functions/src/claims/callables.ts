@@ -5,6 +5,7 @@ import { answerNotice, founderCompanies, myNotices, newLinkFor, tagTeammates, ta
 import { getAuth } from 'firebase-admin/auth'
 import { flushOutbox, RESEND_API_KEY } from '../mail/handlers.js'
 import type { SecretParam } from 'firebase-functions/params'
+import { AddRequestError, submitAddRequest } from './addRequests.js'
 import { ClaimError, draftFor, getClaimDraft, linkAccount, submitClaim, submitOwnProfile } from './handlers.js'
 
 /** Anyone holding a claim link may call these; the unguessable token is the credential. */
@@ -77,3 +78,13 @@ export const teamTagged = memberReq((d: { companyId: string }, personId) => tagg
 export const teamNewLink = memberReq((d: { personId: string }, personId, origin) => newLinkFor(getFirestore(), personId, String(d.personId), origin))
 export const meNotices = memberReq((_d: void, personId) => myNotices(getFirestore(), personId))
 export const meAnswerNotice = memberReq((d: { id: string; accept: boolean }, personId) => answerNotice(getFirestore(), personId, String(d.id), d.accept === true))
+
+/** Public: anyone can ask to be added to a company or a move. The request waits for an admin. */
+export const addMyself = onCall({ maxInstances: 3 }, async (req) => {
+  try {
+    return await submitAddRequest(getFirestore(), req.data)
+  } catch (e) {
+    if (e instanceof AddRequestError) throw new HttpsError(e.code, e.message)
+    throw e
+  }
+})

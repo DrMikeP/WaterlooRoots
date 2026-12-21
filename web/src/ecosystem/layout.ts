@@ -33,6 +33,8 @@ export interface Thread {
   from: string
   to: string
   people: { personId: string; year?: number }[]
+  /** Others who made this move but haven't claimed a profile yet: counted and drawn, never named. */
+  hidden: number
   d: string
 }
 
@@ -316,10 +318,19 @@ export function buildThreads(data: GraphData, at: Map<string, { x: number; y: nu
       const a = sorted[i], b = sorted[i + 1]
       if (a.id === b.id) continue
       const key = `${a.id}>${b.id}`
-      const t = groups.get(key) ?? { key, from: a.id, to: b.id, people: [], d: threadPath(at.get(a.id)!, at.get(b.id)!, key, vertical) }
+      const t = groups.get(key) ?? { key, from: a.id, to: b.id, people: [], hidden: 0, d: threadPath(at.get(a.id)!, at.get(b.id)!, key, vertical) }
       if (!t.people.some((p) => p.personId === personId)) t.people.push({ personId, ...(b.year && { year: b.year }) })
       groups.set(key, t)
     }
+  }
+  // Moves by people who haven't claimed a profile still draw a line, so they can find it and add themselves.
+  for (const a of data.anonThreads ?? []) {
+    if (a.edu && !education) continue
+    if (!at.has(a.from) || !at.has(a.to)) continue
+    const key = `${a.from}>${a.to}`
+    const t = groups.get(key) ?? { key, from: a.from, to: a.to, people: [], hidden: 0, d: threadPath(at.get(a.from)!, at.get(a.to)!, key, vertical) }
+    t.hidden += a.count
+    groups.set(key, t)
   }
   return [...groups.values()].sort((x, y) => x.key.localeCompare(y.key))
 }

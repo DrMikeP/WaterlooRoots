@@ -1,3 +1,4 @@
+import { markKnownMember } from './addMyself'
 import { isSignInWithEmailLink, onIdTokenChanged, sendSignInLinkToEmail, signInWithEmailLink, signOut, type User } from 'firebase/auth'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { useEffect, useState } from 'react'
@@ -50,6 +51,7 @@ export function useMember() {
       }
       if (cancelled) return
       const personId = token.claims.personId
+      if (typeof personId === 'string') markKnownMember()
       setState(typeof personId === 'string' ? { status: 'member', user, personId } : { status: 'no-profile', user })
     }
     const finish = async () => {

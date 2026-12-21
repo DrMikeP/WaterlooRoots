@@ -5,6 +5,7 @@ import PersonCard from '../tree/PersonCard'
 import type { TreeModel } from '../tree/model'
 import { buildEcosystem, zoomFactor, type Item, type Thread } from './layout'
 import { anchorStyle, CARD_W, distToPoints, distToRect, DWELL_MS, HIDE_MS, inRect, inTriangle, LEAVE_MS, nearCorners, NEAR_PX, SWAP_MS, type Pt } from './intent'
+import { addMyselfHref, isKnownMember } from '../lib/addMyself'
 import './ecosystem.css'
 
 const ZOOM_KEY = 'waterloo-roots-zoom'
@@ -386,7 +387,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                 const dim = (activeThread && !on) || ((lit || personThreads) && !on)
                 return (
                   <g key={th.key}>
-                    <path d={th.d} className={`thread${on ? ' on' : ''}${dim ? ' dim' : ''}`} strokeWidth={on ? 2.4 : 1 + Math.min(3, th.people.length - 1) * 0.7} />
+                    <path d={th.d} className={`thread${on ? ' on' : ''}${dim ? ' dim' : ''}`} strokeWidth={on ? 2.4 : 1 + Math.min(3, th.people.length + th.hidden - 1) * 0.7} />
                     <path
                       d={th.d}
                       className="thread-hit"
@@ -553,6 +554,7 @@ function Preview({ it, card, t, funds, backed, fundPeople, stage, cardRef }: { i
           <div className="faces">{t.founders(it.id).slice(0, 5).map((p) => <Face key={p.id} person={p} />)}</div>
         </>
       )}
+      {!isKnownMember() && it.layer !== 'capital' && <p className="muted small">Were you part of this? Click to add yourself.</p>}
     </div>
   )
 }
@@ -563,7 +565,7 @@ function ThreadCard({ th, card, t, names, stage, cardRef, onEnter, onLeave, onCl
     <div className={`eco-card thread-card${card.pinned ? ' pinned' : ''}`} style={placeCard(card, stage)} ref={cardRef} onMouseEnter={onEnter} onMouseLeave={onLeave} onClick={(e) => e.stopPropagation()}>
       {card.pinned && <button type="button" className="close" onClick={onClose} aria-label="Close">×</button>}
       <b>{names(th.from)} → {names(th.to)}</b>
-      <p className="muted small">{th.people.length} {th.people.length === 1 ? 'person' : 'people'} made this move</p>
+      <p className="muted small">{th.people.length + th.hidden} {th.people.length + th.hidden === 1 ? 'person' : 'people'} made this move</p>
       <ul>
         {th.people.map((p) => {
           const person = t.people.get(p.personId)
@@ -574,6 +576,8 @@ function ThreadCard({ th, card, t, names, stage, cardRef, onEnter, onLeave, onCl
           ) : null
         })}
       </ul>
+      {th.hidden > 0 && <p className="muted small">{th.people.length ? `+ ${th.hidden} more` : `${th.hidden === 1 ? 'One person' : `${th.hidden} people`}`} who haven't claimed their profile yet; names stay private until they do.</p>}
+      {!isKnownMember() && <p className="add-myself"><a className="pill" href={addMyselfHref({ from: th.from, to: th.to })}>Was this you? Add myself</a></p>}
     </div>
   )
 }
@@ -626,6 +630,7 @@ function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onP
           <h3 className="card-sub">{inst ? 'People who passed through' : 'People'}</h3>
           <ul className="eco-links">{people.slice(0, 12).map((p) => <li key={p!.id}><button type="button" className="chip" {...hp(p!.id)} onClick={() => onPerson(p!.id)}><Face person={p!} /> {p!.name}</button></li>)}</ul>
           {unclaimed > 0 && <p className="muted small">+ {unclaimed} more who haven't claimed their profile yet; their names stay private.</p>}
+          {!isKnownMember() && <p><a className="pill" href={addMyselfHref({ company: id })}>Were you here? Add myself</a></p>}
           {!inst && <p><button type="button" className="cta" onClick={() => onTree(id)}>Open in the family tree</button></p>}
         </>
       )}

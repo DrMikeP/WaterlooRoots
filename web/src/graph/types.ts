@@ -21,6 +21,8 @@ export interface GraphData {
   funds?: GraphFund[]
   investments?: { fundId: string; companyId: string; year?: number }[]
   fundRoles?: { fundId: string; personId: string; title?: string; startYear?: number; endYear?: number; current?: boolean }[]
+  /** Moves between two organizations made by people who may not be named yet (unclaimed): drawn as lines, with no names or ids. `edu` = one end is a school. */
+  anonThreads?: { from: string; to: string; count: number; edu?: true }[]
   /** True for the made-up sample data shown until real data is published. */
   sample?: boolean
 }

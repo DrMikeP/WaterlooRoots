@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildGraph } from '../src/importer/buildGraph.js'
-import { buildSnapshot, graphToRecords, redactUnclaimed } from '../src/model/records.js'
+import { anonymousThreads, buildSnapshot, graphToRecords, redactUnclaimed } from '../src/model/records.js'
 import { Company, Hire, PersonPublic, Role } from '../src/model/schema.js'
 import { profile } from './fixtures.js'
 import { parseLinkedInProfile } from '../src/importer/linkedinPdf.js'
@@ -94,5 +94,27 @@ describe('buildSnapshot (public)', () => {
     expect(snap.funds?.map((f) => f.id)).toEqual(['seed-fund']) // a fund with people shows even without an investment
     expect(snap.fundRoles).toEqual([{ fundId: 'seed-fund', personId: ada, title: 'Partner', startYear: 2019, current: true }])
     expect(redactUnclaimed(snap, () => false).fundRoles).toEqual([])
+  })
+})
+
+describe('anonymous threads', () => {
+  const g = buildGraph([
+    parse('Ada Example', 'ada-example', [['Maple Robotics Inc.', 'Engineer', '2008 - 2012 (4 years)'], ['Birch Labs Inc.', 'CTO', '2012 - 2016 (4 years)']]),
+    parse('Bo Sample', 'bo-sample', [['Maple Robotics Inc.', 'Engineer', '2009 - 2013 (4 years)'], ['Birch Labs Inc.', 'Engineer', '2013 - 2015 (2 years)']]),
+  ]).graph
+  const ada = g.people.find((p) => p.name === 'Ada Example')!.id
+
+  it('counts moves by people who may not be named, without names or ids', () => {
+    const anon = anonymousThreads(g, () => false)
+    expect(anon).toHaveLength(1)
+    expect(anon[0].count).toBe(2)
+    expect(JSON.stringify(anon)).not.toMatch(/ada|bo-sample/i)
+  })
+  it('leaves out people who can be named, and survives redaction', () => {
+    expect(anonymousThreads(g, (id) => id === ada)[0].count).toBe(1)
+    const red = redactUnclaimed(g, (id) => id === ada)
+    expect(red.anonThreads?.[0].count).toBe(1)
+    expect(red.memberships.every((m) => m.personId === ada)).toBe(true)
+    expect(redactUnclaimed(g, () => true).anonThreads).toBeUndefined()
   })
 })

@@ -28,6 +28,8 @@ export interface GraphData {
   investments?: { fundId: string; companyId: string; year?: number }[]
   /** People at funds (partners, angels, advisors); a career stop that threads can follow. */
   fundRoles?: { fundId: string; personId: string; title?: string; startYear?: number; endYear?: number; current?: boolean }[]
+  /** Moves between two organizations made by people who may not be named yet (unclaimed): drawn as lines, with no names or ids. `edu` = one end is a school. */
+  anonThreads?: { from: string; to: string; count: number; edu?: true }[]
   featured?: string
   /** Importer output only: roles before acquisition folding, which is what gets stored. */
   rawMemberships?: GraphMembership[]

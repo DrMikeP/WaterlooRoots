@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import NetworkMap from './graph/NetworkMap'
 import { useRoute } from './lib/route'
 import Claim from './claim/Claim'
+import AddMyself from './claim/AddMyself'
 import Me from './claim/Me'
 import Team from './claim/Team'
 import AdminApp from './admin/AdminApp'
@@ -44,6 +45,7 @@ export default function App() {
     if (graph === undefined) loadGraph().then(setGraph)
   }, [graph])
 
+  if (route.path === '/add') return <AddMyself graph={graph ?? null} params={route.params} />
   if (route.path === '/me') return <Me />
   if (route.path === '/me/team') return <Team />
   if (route.path.startsWith('/claim/')) return <Claim token={route.path.slice('/claim/'.length).replace(/\/+$/, '')} />
