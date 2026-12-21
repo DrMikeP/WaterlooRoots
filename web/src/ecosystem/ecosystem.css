@@ -27,10 +27,14 @@ html[data-theme='dark'] .eco-stage { --sky: #1b2a40; --leaf: #1b3022; --soil: #3
 .eco-band.capital span { color: #1d4f91; }
 .eco-band.support span { color: #7a4f24; }
 .eco-band.company span { color: #2f6b3a; }
-html[data-theme='dark'] html[data-theme='dark'] .eco-threads { position: absolute; inset: 0; }
-.thread { fill: none; stroke: #8b8b86; stroke-opacity: 0.2; stroke-linecap: round; transition: stroke-opacity 0.15s; }
+/* The threads sit over the tinted bands and under the logos. */
+.eco-threads { position: absolute; inset: 0; pointer-events: none; }
+.thread { fill: none; stroke: #5f5f5a; stroke-opacity: 0.5; stroke-linecap: round; transition: stroke-opacity 0.15s; }
 .thread.on { stroke: #d98c00; stroke-opacity: 0.95; }
-.thread.dim { stroke-opacity: 0.04; }
+.thread.dim { stroke-opacity: 0.08; }
+html[data-theme='dark'] .thread { stroke: #d6d2c6; stroke-opacity: 0.5; }
+html[data-theme='dark'] .thread.on { stroke: #f0b429; stroke-opacity: 0.95; }
+html[data-theme='dark'] .thread.dim { stroke-opacity: 0.08; }
 .thread-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; pointer-events: stroke; }
 .eco-tick { position: absolute; transform: translateX(-50%); font-size: 0.72rem; color: var(--soft); pointer-events: none; }
 .logo { position: absolute; border: 0; padding: 0; border-radius: 22%; background: var(--c); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); transition: opacity 0.15s, transform 0.15s, left 0.4s ease, top 0.4s ease; cursor: pointer; animation: eco-in 0.4s ease both; }
