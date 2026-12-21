@@ -121,3 +121,6 @@ html[data-theme='dark'] { --panel: #1e293b; --border: #334155; --muted: #94a3b8;
   .panel { top: auto; left: 0; width: 100%; max-height: 60%; border-left: 0; border-top: 1px solid var(--border); }
 }
 .top-list { list-style: none; }
+
+.google-signin { margin: 0.4rem 0 0.2rem; }
+.google-btn { display: inline-flex; align-items: center; gap: 0.5rem; }

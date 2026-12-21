@@ -1,4 +1,4 @@
-import { getAuth, isSignInWithEmailLink, onIdTokenChanged, sendSignInLinkToEmail, signInWithEmailLink, signOut, type User } from 'firebase/auth'
+import { getAuth, GoogleAuthProvider, isSignInWithEmailLink, signInWithPopup, onIdTokenChanged, sendSignInLinkToEmail, signInWithEmailLink, signOut, type User } from 'firebase/auth'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { useCallback, useEffect, useState } from 'react'
 import { app } from './firebase'
@@ -6,6 +6,22 @@ import { app } from './firebase'
 export const auth = getAuth(app)
 const functions = getFunctions(app, 'northamerica-northeast2')
 const call = <In, Out>(name: string) => httpsCallable<In, Out>(functions, name)
+
+/** Google sign-in in a popup. Google's verified email is what the admin list and claim links are matched against. */
+export async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider()
+  provider.setCustomParameters({ prompt: 'select_account' })
+  try {
+    await signInWithPopup(auth, provider)
+  } catch (e) {
+    const code = (e as { code?: string }).code
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return
+    if (code === 'auth/popup-blocked') throw new Error('Your browser blocked the Google window. Allow pop-ups for this site and try again.')
+    if (code === 'auth/operation-not-allowed') throw new Error('Google sign-in is not switched on yet (Firebase console > Authentication > Sign-in method > Google).')
+    if (code === 'auth/unauthorized-domain') throw new Error('This web address is not on the Firebase authorized domains list yet.')
+    throw e
+  }
+}
 
 const EMAIL_KEY = 'adminSignInEmail'
 const ADMIN_PATH = '/admin'

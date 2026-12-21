@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAdmin } from '../lib/admin'
+import GoogleButton from '../lib/GoogleButton'
 import { pageTitle } from '../lib/title'
 import Admins from './Admins'
 import Companies from './Companies'
@@ -69,6 +70,8 @@ function SignIn({ onSend }: { onSend: (email: string) => Promise<void> }) {
       }}
     >
       <h1>Admin sign-in</h1>
+      <GoogleButton label="Sign in with Google" />
+      <p className="muted">or, with an email link:</p>
       {sent ? (
         <p>We emailed a sign-in link to <b>{email}</b>. Open it on this device to continue.</p>
       ) : (

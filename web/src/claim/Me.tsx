@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { pageTitle } from '../lib/title'
 import type { Draft, Submission } from '../lib/claim'
+import GoogleButton from '../lib/GoogleButton'
 import { memberApi, sendMemberLink, teamApi, useMember, type Notice } from '../lib/member'
 import Editor from './Editor'
 import './claim.css'
@@ -39,6 +40,8 @@ function SignIn() {
       }}
     >
       <h1>Sign in</h1>
+      <GoogleButton />
+      <p className="muted">or, with an email link:</p>
       {sent ? (
         <p>We emailed a sign-in link to <b>{email}</b>. Open it on this device.</p>
       ) : (
