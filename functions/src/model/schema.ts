@@ -94,6 +94,8 @@ export const Company = z.object({
   links: CompanyLinks.default({}),
   foundedYear: year.optional(),
   hqCity: z.string().max(120).optional(),
+  /** A logo copied into our own storage (never hotlinked); served at /logo/<slug>. */
+  logo: z.object({ contentType: z.enum(['image/png', 'image/jpeg', 'image/webp']), updatedAt: z.string() }).optional(),
   /** Institutions (universities, accelerators) are community connectors, not family-tree nodes. */
   type: z.enum(['company', 'institution']).default('company'),
   /** Admin-set; when unset a company counts as Waterloo-area if someone on the map founded it. */
@@ -195,3 +197,20 @@ export const FundRole = z.object({
 export type FundRole = z.infer<typeof FundRole>
 export const fundRoleId = (fundId: string, personId: string) => `${fundId}--${personId}`
 export const investmentId = (fundId: string, companyId: string) => `${fundId}--${companyId}`
+
+/** enrichments/{companyId}: what the lookup found, waiting for an admin to approve or reject it. Never public. */
+export const Enrichment = z.object({
+  companyId: id,
+  state: z.enum(['pending', 'approved', 'rejected']),
+  website: z.string().url().optional(),
+  foundedYear: year.optional(),
+  logoUrl: z.string().url().optional(),
+  sources: z.array(z.string().url()).max(5).default([]),
+  confidence: z.enum(['high', 'medium', 'low']).default('low'),
+  note: z.string().max(400).optional(),
+  createdAt: z.string(),
+  decidedBy: z.string().optional(),
+  decidedAt: z.string().optional(),
+  applied: z.array(z.string()).optional(),
+})
+export type Enrichment = z.infer<typeof Enrichment>

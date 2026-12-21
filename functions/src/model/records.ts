@@ -213,8 +213,8 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; 
     education,
   )
   const companies = finished.map((c) => {
-    const y = r.companies.get(c.id)?.foundedYear
-    return y ? { ...c, foundedYear: y } : c
+    const rec = r.companies.get(c.id)
+    return { ...c, ...(rec?.foundedYear && { foundedYear: rec.foundedYear }), ...(rec?.links.website && { website: rec.links.website }), ...(rec?.logo && { logo: true }) }
   })
   return {
     generatedAt: now,
