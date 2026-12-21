@@ -12,6 +12,15 @@ const ZOOM_KEY = 'waterloo-roots-zoom'
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0)
 const letters = (name: string) => name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 const TOP_GRID = 40
+/** A small logo (or an initials tile when we hold none) for the hover card and side panel. */
+function Mark({ id, name, logo, size = 36 }: { id: string; name: string; logo?: boolean; size?: number }) {
+  return logo ? (
+    <img className="org-mark" src={`/logo/${id}`} alt="" width={size} height={size} loading="lazy" decoding="async" />
+  ) : (
+    <span className="org-mark initials" aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.38, ['--c' as string]: `hsl(${hue(id)} 38% 36%)` }}>{letters(name)}</span>
+  )
+}
+
 const KIND = { fund: 'Fund', 'angel-network': 'Angel network', program: 'Capital program' } as const
 
 type Sel = { type: 'org'; id: string } | { type: 'person'; id: string } | null
@@ -530,7 +539,7 @@ const placeCard = (card: Card, stage: { height: number }) => ({ position: 'absol
 function Preview({ it, card, t, funds, backed, fundPeople, stage, cardRef }: { it: Item; card: Card; t: TreeModel; funds: Map<string, { kind: keyof typeof KIND; city?: string }>; backed: Map<string, string[]>; fundPeople: (id: string) => NonNullable<GraphData['fundRoles']>; stage: { height: number }; cardRef: React.Ref<HTMLDivElement> }) {
   return (
     <div className="eco-card" style={placeCard(card, stage)} role="status" ref={cardRef}>
-      <b>{it.name}</b>
+      <b className="card-title"><Mark id={it.id} name={it.name} logo={it.logo} size={28} />{it.name}</b>
       {it.layer === 'capital' ? (
         <>
           <p className="muted small">{KIND[funds.get(it.id)?.kind ?? 'fund']}{funds.get(it.id)?.city ? ` · ${funds.get(it.id)!.city}` : ''}</p>
@@ -587,7 +596,7 @@ function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onP
   return (
     <aside className="eco-panel" aria-label={name} onClick={(e) => e.stopPropagation()}>
       <button type="button" className="close" onClick={onClose} aria-label="Close">×</button>
-      <h2>{name}</h2>
+      <h2 className="panel-title"><Mark id={id} name={name} logo={c?.logo} size={44} />{name}</h2>
       {fund ? (
         <>
           <p className="muted">{KIND[fund.kind]}{fund.city ? ` · ${fund.city}` : ''}{fund.foundedYear ? ` · since ${fund.foundedYear}` : ''}</p>
