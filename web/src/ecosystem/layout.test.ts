@@ -127,8 +127,15 @@ describe('ecosystem layout', () => {
             const e = buildEcosystem(g, { education: true, thisYear: 2026, zoom, viewWidth })
             for (const layer of ['capital', 'company', 'support']) {
               const l = e.items.filter((i) => i.layer === layer)
-              for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y), `${l[i].id}/${l[j].id}`).toBeGreaterThanOrEqual((l[i].size + l[j].size) / 2)
+              for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.max(Math.abs(l[i].x - l[j].x), Math.abs(l[i].y - l[j].y)), `${l[i].id}/${l[j].id}`).toBeGreaterThanOrEqual((l[i].size + l[j].size) / 2)
             }
           })
+  })
+
+  it('grows logos to use the space: zoomed in, logos are not tiny dots', () => {
+    const inn = buildEcosystem(seed as unknown as GraphData, { education: true, thisYear: 2026, zoom: 1, viewWidth: 1200 })
+    const sizes = inn.items.filter((i) => i.layer === 'company').map((i) => i.size).sort((a, b) => a - b)
+    expect(sizes[Math.floor(sizes.length / 2)]).toBeGreaterThanOrEqual(28)
+    expect(sizes.at(-1)!).toBeGreaterThan(60)
   })
 })
