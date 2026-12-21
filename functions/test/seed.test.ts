@@ -10,10 +10,20 @@ const raw = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v1
 
 const raw2 = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v2.json', import.meta.url), 'utf8'))
 
+const raw3 = JSON.parse(fs.readFileSync(new URL('../../docs/seed/waterloo/seed-v3.json', import.meta.url), 'utf8'))
+
 describe('Waterloo seed', () => {
+  it('loads batches 1 to 3; support organizations are institutions, not companies', () => {
+    const { records } = seedToRecords([raw, raw2, raw3], { now: '2026-01-01T00:00:00.000Z' })
+    expect(records.companies.get('communitech')?.type).toBe('institution')
+    expect(records.companies.get('electrohome')).toMatchObject({ type: 'company', endYear: 2009, status: 'closed' })
+    for (const c of records.companies.values()) Company.parse(c)
+    expect(records.companies.size).toBe(36)
+  })
   it('loads batches 1 and 2 together, with roles across batches', () => {
     const { records, hidden } = seedToRecords([raw, raw2], { now: '2026-01-01T00:00:00.000Z' })
     expect(records.companies.size).toBe(25 - hidden.length)
+    expect(hidden).toEqual([])
     expect(records.roles.get('adam-belsher--blackberry')).toBeDefined()
     for (const p of records.people.values()) PersonPublic.parse(p)
   })

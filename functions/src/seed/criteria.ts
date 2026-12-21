@@ -20,6 +20,7 @@ export const DEFAULT_CRITERIA: DisplayCriteria = { minPeakHeadcount: 50, venture
 
 export function evaluateCompany(c: SeedCompany, seed: SeedFile, k: DisplayCriteria = DEFAULT_CRITERIA): { show: boolean; reasons: string[] } {
   const reasons: string[] = []
+  if (c.type === 'institution') reasons.push('support organization')
   if (c.pinned) reasons.push(`pinned: ${c.pinned}`)
   if (k.minPeakHeadcount && c.headcount && c.headcount.peak >= k.minPeakHeadcount) reasons.push(`peak headcount ${c.headcount.peak}`)
   if (k.venture && c.vc?.raised) reasons.push('raised venture capital')
