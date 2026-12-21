@@ -1,18 +1,18 @@
 # Research API
 
-The database is the single source of truth. The repository holds code and schema only. Companies, people and facts are added and corrected by sending **batches** to this API, from any machine, with a key you control. A batch is checked in full when it arrives and then **waits in a review queue** (/admin > Admins > Research queue): nothing reaches the live database until an admin approves it, and approval republishes the public snapshot. A key can be given **auto-accept** (off by default, per key), and its batches then apply at once. Every request is logged.
+The database is the single source of truth. The repository holds code and schema only. Companies, people and facts are added and corrected by sending **batches** to this API, from any machine, with a key you control. A batch is checked in full when it arrives and then **waits in a review queue** (/admin > Research): nothing reaches the database until an admin approves it. **Approving never changes the public map**: that happens only when an admin presses Publish (/admin > Publish), which first shows what will change. A key can be given **auto-accept** (off by default, per key), and its batches then apply to the database at once, still waiting for Publish. Every request is logged.
 
 ## Protection
 - Per-key secrets: random, shown once, stored only as a SHA-256 hash, revocable instantly; a key can only call the endpoints below.
 - Throttling: 30 requests a minute and 500 a day per key, and at most 50 batches waiting per key; the function runs at most 2 instances, which caps load from any flood. Unknown or revoked keys get a 401 and never touch the database.
 - Validation: batches are size-limited (700 KB; 200 companies, 500 people), schema-checked, https sources only, LinkedIn refused, and every fact entry must name a source. Refused batches change nothing and count against the key (the *Refused* column in /admin shows a misbehaving key).
-- Review: nothing is published without approval unless a key has auto-accept; approved batches are logged with the key and the approving admin.
+- Review: nothing reaches the database without approval unless a key has auto-accept, and nothing reaches the public map without Publish; approved batches are logged with the key and the approving admin.
 
 ## Keys
 /admin > Admins > **Research API keys** > name the machine > Create a key. The key (`wr_…`) is shown once; only its hash is stored. Revoke it there at any time. A key allows 500 requests a day and can only use the endpoints below (it cannot read people's private data, send email or change admins).
 
 ## Uploading a file instead
-/admin > Admins > **Upload a batch**: choose a batch JSON file. It gets the same checks and waits in the same queue (tick *Publish right away* to skip it); you are signed in as yourself, so no key is needed.
+/admin > Research > **Upload a batch**: choose a batch JSON file. It gets the same checks and waits in the same queue (tick *Apply right away* to skip it); you are signed in as yourself, so no key is needed.
 
 ## Endpoints
 Base URL `https://waterlooroots.web.app/api/v1` (later `https://waterlooroots.ca/api/v1`). Header: `Authorization: Bearer wr_…`.

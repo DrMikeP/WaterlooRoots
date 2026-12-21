@@ -89,7 +89,7 @@ export default function ApiKeys() {
         <input type="file" accept="application/json,.json" aria-label="Batch JSON file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = '' }} />
       </p>
       <p>
-        <label><input type="checkbox" checked={applyNow} onChange={(e) => setApplyNow(e.target.checked)} /> Publish right away (skip the queue)</label>{' '}
+        <label><input type="checkbox" checked={applyNow} onChange={(e) => setApplyNow(e.target.checked)} /> Apply right away (skip the queue; still waits for Publish)</label>{' '}
         <label><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Overwrite existing facts and logos</label>
       </p>
       {upNote && <p role="status">{upNote}</p>}
@@ -120,7 +120,7 @@ export default function ApiKeys() {
           </p>
           {r.status === 'pending' && (
             <p>
-              <button type="button" className="pill" onClick={() => decide(r, true)}>Approve and publish</button>{' '}
+              <button type="button" className="pill" onClick={() => decide(r, true)}>Approve</button>{' '}
               <button type="button" className="pill" onClick={() => decide(r, false)}>Reject</button>
             </p>
           )}
@@ -141,12 +141,12 @@ export default function ApiKeys() {
               <td>{k.rejections}</td>
               <td>
                 {!k.revoked && (
-                  <label title="Off: batches wait in the review queue. On: they go live straight away.">
+                  <label title="Off: batches wait in the review queue. On: they go into the database straight away (the map still waits for Publish).">
                     <input
                       type="checkbox"
                       checked={k.autoAccept}
                       onChange={(e) => {
-                        if (e.target.checked && !window.confirm(`Let "${k.label}" change the live database without review?`)) return
+                        if (e.target.checked && !window.confirm(`Let "${k.label}" change the database without review?`)) return
                         api.setApiKeyAutoAccept(k.id, e.target.checked).then(load, (err: Error) => setError(err.message))
                       }}
                     />{' '}

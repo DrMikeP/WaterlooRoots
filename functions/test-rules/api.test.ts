@@ -4,6 +4,7 @@ import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applyBatch, BatchError } from '../src/api/apply.js'
+import { publishGraph } from '../src/model/store.js'
 import { mergeSeeds } from '../src/seed/toRecords.js'
 import { approve, listQueue, reject, submitBatch } from '../src/api/queue.js'
 import { ApiAuthError, authenticate, createKey, DAILY_LIMIT, listKeys, MAX_PENDING_PER_KEY, MINUTE_LIMIT, revokeKey, setAutoAccept } from '../src/api/keys.js'
@@ -45,6 +46,7 @@ describe('applying batches', () => {
     await applyBatch(db, wholeSeed(), 'test')
     const first = (await db.collection('companies').get()).size
     expect(first).toBeGreaterThanOrEqual(50)
+    await publishGraph(db) // approving never publishes by itself
     const pub = JSON.parse((await db.doc('publicGraph/current').get()).get('json'))
     expect(pub.companies.length).toBe(first)
     const r = await applyBatch(db, wholeSeed(), 'test')
@@ -160,6 +162,7 @@ describe('logos in batches', () => {
     expect((await db.doc('companies/acme').get()).get('logo.contentType')).toBe('image/png')
     const r2 = await applyBatch(db, withLogo('beta', { contentType: 'image/png', data: png.toString('base64') }), 'a', {}, deps)
     expect(r2.logos).toEqual(['beta'])
+    await publishGraph(db)
     expect(JSON.parse((await db.doc('publicGraph/current').get()).get('json')).companies.find((c: { id: string }) => c.id === 'beta').logo).toBe(true)
   })
   it('keeps an existing logo unless replace is set, and reports a failed link without losing the rest', async () => {

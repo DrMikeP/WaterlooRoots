@@ -10,6 +10,7 @@ import { createKey, listKeys, revokeKey, setAutoAccept } from '../api/keys.js'
 import { approve, listQueue, reject, submitBatch } from '../api/queue.js'
 import { ApiAuthError } from '../api/keys.js'
 import { BatchError } from '../api/apply.js'
+import { previewPublish, publishHistory } from './publishPreview.js'
 import { AddRequestError, listAddRequests, resolveAddRequest } from '../claims/addRequests.js'
 import { createClaimInvite, ClaimError } from '../claims/handlers.js'
 import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
@@ -61,7 +62,9 @@ export const adminParsePdfs = admin((d: { files: { name: string; data: string }[
 export const adminPreviewImport = admin((d: unknown) => previewImport(d))
 export const adminSaveImport = admin((d: unknown, email) => saveImport(getFirestore(), d, email), { timeoutSeconds: 120 })
 export const adminSetHidden = admin((d: { ids: string[]; hidden: boolean }) => setPeopleHidden(getFirestore(), d.ids, d.hidden === true))
-export const adminPublish = admin(() => publish(getFirestore()))
+export const adminPublish = admin((_d: void, email) => publish(getFirestore(), email))
+export const adminPreviewPublish = admin(() => previewPublish(getFirestore()), { memory: '512MiB' })
+export const adminPublishHistory = admin(() => publishHistory(getFirestore()))
 export const adminListCompanies = admin(() => listCompanies(getFirestore()))
 export const adminSaveEvent = admin((d: unknown, email) => saveEvent(getFirestore(), d, email))
 export const adminDeleteEvent = admin((d: { id: string }) => deleteEvent(getFirestore(), d.id))
