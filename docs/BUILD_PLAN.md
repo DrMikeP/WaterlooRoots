@@ -196,6 +196,7 @@ under `ux-redesign/`.
       (switch to canvas above ~2,000 threads); compressed pre-1995 axis; opens scrolled to now
 - [x] People at funds (`fundRoles`): partners, angels and advisors are confirmed by an admin (Companies tab, Funds section), appear on the fund card and panel, and draw threads from the companies they came from into the fund
 - [x] Hover intent for cards (80 ms dwell, anchored 8 px from the pointer, safe triangle toward the card, 400 ms grace, pinned on click with a close button, Escape returns focus to the logo). Browser test: `web/e2e/hover-intent.cjs` (`npm run e2e` against a running preview; needs Playwright, not part of CI)
+- [x] Email sender (Resend): queued founder-tag referral emails go out from hello@mail.waterlooroots.ca right after tagging and every 30 minutes after that; one-click unsubscribe (`/u/<token>`) and a suppression list; held until the mailing address is set (`scripts/gcp/set-mail-address.sh`). Tests: `functions/test/mail.test.ts`, `functions/test-rules/outbox.test.ts`
 - [x] Hover and focus previews; thread card with clickable people; company and fund hover
       light up threads or backed companies; click opens the existing panels; panel links go to
       the family tree
