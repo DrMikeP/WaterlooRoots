@@ -6,6 +6,7 @@ export default function Overview({ goImport, goPeople }: { goImport: () => void;
   const [error, setError] = useState<string>()
   const [publishing, setPublishing] = useState(false)
   const [done, setDone] = useState<string>()
+  const [mailNote, setMailNote] = useState<string>()
   const load = () => api.overview().then(setData, (e: Error) => setError(e.message))
   useEffect(() => void load(), [])
 
@@ -57,6 +58,19 @@ export default function Overview({ goImport, goPeople }: { goImport: () => void;
             {publishing ? 'Publishing…' : `Publish public map (${shown} shown)`}
           </button>
           {done && <p role="status">{done}</p>}
+          <h2>Email</h2>
+          <p className="muted">Founder-tag referral emails go out from hello@mail.waterlooroots.ca. Send yourself a sample to check the domain, the key and the mailing address.</p>
+          <button
+            type="button"
+            className="pill"
+            onClick={() => {
+              setMailNote('Sending…')
+              api.sendTestEmail().then((r) => setMailNote(`Sent to ${r.sentTo}. Check the inbox (and spam).`), (e: Error) => setMailNote(e.message))
+            }}
+          >
+            Send me a test email
+          </button>
+          {mailNote && <p role="status">{mailNote}</p>}
         </>
       )}
     </div>
