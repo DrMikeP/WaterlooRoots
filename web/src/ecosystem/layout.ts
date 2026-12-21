@@ -16,6 +16,8 @@ export interface Item {
   yearGuessed: boolean
   people: number
   size: number
+  /** True when the name is printed under the logo (it then counts as part of the logo's footprint). */
+  label: boolean
   closed: boolean
   /** Width of the grid cell for a year-unknown organization, so its label can be kept inside it. */
   cell?: number
@@ -33,6 +35,20 @@ export interface Thread {
   people: { personId: string; year?: number }[]
   d: string
 }
+
+/** Height of the name under a logo, and whether a logo of this size gets one (smaller ones show it on hover). */
+const LABEL_H = 18
+export const hasLabel = (layer: Layer, size: number) => (layer === 'company' ? size >= 40 : size >= 26)
+const labelW = (name: string, cell?: number) => Math.min(cell ? cell - 2 : 144, Math.ceil(name.length * 6) + 8)
+export interface Box { l: number; r: number; t: number; b: number }
+/** The space a logo and its printed name take up. On phones names only show on hover, so only the logo counts. */
+export function footprint(layer: Layer, name: string, size: number, x: number, y: number, vertical: boolean, cell?: number): Box {
+  const lab = !vertical && hasLabel(layer, size)
+  const w = lab ? Math.max(size, labelW(name, cell)) : size
+  return { l: x - w / 2, r: x + w / 2, t: y - size / 2, b: y + size / 2 + (lab ? LABEL_H : 0) }
+}
+/** Empty space between two footprints (negative when they overlap). */
+export const sep = (a: Box, b: Box) => Math.max(a.l - b.r, b.l - a.r, a.t - b.b, b.t - a.b)
 
 export const WIDTH = 1500
 export const HEIGHT = 760
@@ -191,7 +207,7 @@ export function buildEcosystem(data: GraphData, opts: Options) {
           const gx = gutterStart + 12 + ((i % cols) + 0.5) * cellX
           const gy = top + (Math.floor(i / cols) + 0.5) * cellY
           const lfg = lives.get(r.id) ?? { to: null, open: true, capped: false }
-          placed.push({ ...r, size: gs, cell: Math.floor(cellX), life: { ...lfg, end: along - (vertical ? 16 : 40) }, x: vertical ? gy : gx, y: vertical ? gx : gy })
+          placed.push({ ...r, size: gs, label: !vertical && hasLabel(layer, gs), cell: Math.floor(cellX), life: { ...lfg, end: along - (vertical ? 16 : 40) }, x: vertical ? gy : gx, y: vertical ? gx : gy })
           continue
         }
         const px = x(r.year)
@@ -202,9 +218,12 @@ export function buildEcosystem(data: GraphData, opts: Options) {
         for (let n = 0; n < 160; n++) {
           const off = Math.ceil(n / 2) * step * (n % 2 ? -1 : 1)
           const cy = mid + off
-          if (cy - size / 2 < top || cy + size / 2 > bottom) continue
+          const sx = vertical ? cy : px
+          const sy = vertical ? px : cy
+          const me = footprint(layer, r.name, size, sx, sy, vertical)
+          if (vertical ? cy - size / 2 < top || cy + size / 2 > bottom : me.t < top || me.b > bottom) continue
           let room = Infinity
-          for (const p of placed) room = Math.min(room, Math.max(Math.abs((vertical ? p.y : p.x) - px), Math.abs((vertical ? p.x : p.y) - cy)) - (p.size + size) / 2 - gap)
+          for (const p of placed) room = Math.min(room, sep(footprint(p.layer, p.name, p.size, p.x, p.y, vertical, p.cell), me) - gap)
           if (room >= 0) {
             y = cy
             found = true
@@ -218,7 +237,7 @@ export function buildEcosystem(data: GraphData, opts: Options) {
         if (!found) ok = false
         const lf = lives.get(r.id) ?? { to: null, open: true, capped: false }
         const end = lf.open || lf.to === null ? along - (vertical ? 16 : 40) : Math.max(px, x(lf.to))
-        placed.push({ ...r, size, life: { ...lf, end }, x: vertical ? y : px, y: vertical ? px : y })
+        placed.push({ ...r, size, label: !vertical && hasLabel(layer, size), life: { ...lf, end }, x: vertical ? y : px, y: vertical ? px : y })
       }
       return { placed, ok }
     }
@@ -246,10 +265,12 @@ export function buildEcosystem(data: GraphData, opts: Options) {
         let grew = false
         for (const p of placed) {
           const ns = p.size + Math.max(1, Math.round(start.get(p)! / 16))
-          const cross = vertical ? p.x : p.y
-          if (ns > cap(p) || cross - ns / 2 < top || cross + ns / 2 > bottom) continue
-          if (placed.some((q) => q !== p && Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) < (q.size + ns) / 2 + gap)) continue
+          if (ns > cap(p)) continue
+          const me = footprint(layer, p.name, ns, p.x, p.y, vertical, p.cell)
+          if (vertical ? me.l < top || me.r > bottom : me.t < top || me.b > bottom) continue
+          if (placed.some((q) => q !== p && sep(footprint(q.layer, q.name, q.size, q.x, q.y, vertical, q.cell), me) < gap)) continue
           p.size = ns
+          p.label = !vertical && hasLabel(layer, ns)
           grew = true
         }
         if (!grew) break

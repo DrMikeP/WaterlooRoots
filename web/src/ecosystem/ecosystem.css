@@ -42,8 +42,10 @@ html[data-theme='dark'] html[data-theme='dark'] .eco-threads { position: absolut
 .logo.capital { border-radius: 50%; background: var(--surface); color: #1d4f91; box-shadow: none; border: 3px solid #1d4f91; }
 .logo.support { background: var(--surface); color: #7a4f24; box-shadow: none; border: 3px solid #8a5a2b; }
 .logo-label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; font-style: normal; font-weight: 500; font-size: 0.72rem; line-height: 1.15; color: var(--ink); white-space: nowrap; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; background: rgb(255 255 255 / 0.7); border-radius: 4px; padding: 0 3px; pointer-events: none; }
+/* Names too small to print without crowding appear on hover or keyboard focus instead. */
+.logo-label.hover-only { display: none; }
+.logo:hover .logo-label.hover-only, .logo:focus-visible .logo-label.hover-only { display: block; z-index: 4; }
 html[data-theme='dark'] .logo-label { background: rgb(20 19 15 / 0.7); }
-.pin { position: absolute; top: -7px; right: -7px; font-style: normal; font-size: 0.7rem; line-height: 1; background: var(--accent); color: #fff; border-radius: 999px; padding: 3px 4px; }
 .eco-card { position: absolute; z-index: 6; width: 280px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 0.8rem; box-shadow: 0 8px 24px rgb(0 0 0 / 0.16); font-size: 0.9rem; }
 .eco-card p { margin: 0.2rem 0; }
 .eco-card ul { list-style: none; padding: 0; margin: 0.3rem 0 0; max-height: 14rem; overflow: auto; }
