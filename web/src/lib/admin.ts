@@ -188,7 +188,7 @@ export interface ApiQueueRow {
   at: string
   by: string
   status: 'pending' | 'approved' | 'rejected' | 'failed'
-  summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[] }
+  summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[] }
   sources: { label: string; url: string }[]
   facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
   note?: string

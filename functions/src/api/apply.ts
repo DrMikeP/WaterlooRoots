@@ -7,6 +7,7 @@
 import { z } from 'zod'
 import type { Firestore } from 'firebase-admin/firestore'
 import { Company, eventId } from '../model/schema.js'
+import { fetchLogo as defaultFetchLogo, FetchRefused } from '../enrich/safeFetch.js'
 import { publishGraph, saveRecords } from '../model/store.js'
 import { SeedCompany, SeedPerson, SeedSource } from '../seed/schema.js'
 import { seedToRecords } from '../seed/toRecords.js'
@@ -14,6 +15,40 @@ import { seedToRecords } from '../seed/toRecords.js'
 export class BatchError extends Error {}
 
 const year = z.number().int().min(1900).max(2100)
+type LogoType = 'image/png' | 'image/jpeg' | 'image/webp'
+/** A logo is either a link the server downloads or the image itself (base64, up to 150 KB). SVG is refused: it can carry scripts. */
+const Logo = z.union([
+  z.object({ url: z.url({ protocol: /^https$/ }) }),
+  z.object({ contentType: z.enum(['image/png', 'image/jpeg', 'image/webp']), data: z.string().max(220_000) }),
+])
+export const MAX_INLINE_LOGO_BYTES = 150 * 1024
+
+/** Checks the bytes really are the image type claimed. */
+export function sniffImage(bytes: Buffer): LogoType | null {
+  if (bytes.length > 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png'
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
+  if (bytes.length > 12 && bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp'
+  return null
+}
+function inlineLogo(l: { contentType: LogoType; data: string }) {
+  const bytes = Buffer.from(l.data, 'base64')
+  if (!bytes.length || bytes.length > MAX_INLINE_LOGO_BYTES) throw new BatchError('An inline logo must be a non-empty image of at most 150 KB')
+  if (sniffImage(bytes) !== l.contentType) throw new BatchError('The inline logo bytes are not the image type claimed (png, jpeg or webp only)')
+  return { bytes, contentType: l.contentType }
+}
+
+export interface LogoDeps {
+  fetchLogo: (url: string) => Promise<{ bytes: Buffer; contentType: LogoType }>
+  saveLogo: (id: string, bytes: Buffer, contentType: LogoType) => Promise<void>
+}
+const defaultDeps: LogoDeps = {
+  fetchLogo: (url) => defaultFetchLogo(url),
+  saveLogo: async (id, bytes, contentType) => {
+    const { getStorage } = await import('firebase-admin/storage')
+    await getStorage().bucket().file(`logos/${id}`).save(bytes, { contentType, resumable: false, metadata: { cacheControl: 'public, max-age=86400' } })
+  },
+}
+
 const Facts = z
   .object({
     id: z.string(),
@@ -26,6 +61,7 @@ const Facts = z
     exit: z.object({ usd: z.number().positive(), year, source: z.string() }).optional(),
     events: z.array(z.object({ kind: z.enum(['acquisition', 'rename']), year, intoName: z.string().max(120).optional(), newName: z.string().max(120).optional(), source: z.string() })).default([]),
     sources: z.array(z.string()).default([]),
+    logo: Logo.optional(),
   })
   .loose()
 
@@ -49,10 +85,13 @@ export interface Applied {
   people: number
   /** Sent as new companies but not stored: they meet none of the display criteria (headcount 50+, venture funding, revenue US$1M+, sale US$10M+, or a publicly named founder). Resend with ?all=1 to store them anyway. */
   notStored: string[]
+  /** Companies whose logo was (or on approval will be) stored, and any logo that could not be fetched. */
+  logos: string[]
+  logoErrors: string[]
   published: { people: number; companies: number }
 }
 
-export async function applyBatch(db: Firestore, raw: unknown, who: string, opts: { replace?: boolean; all?: boolean; dryRun?: boolean } = {}): Promise<Applied> {
+export async function applyBatch(db: Firestore, raw: unknown, who: string, opts: { replace?: boolean; all?: boolean; dryRun?: boolean } = {}, deps: LogoDeps = defaultDeps): Promise<Applied> {
   if (JSON.stringify(raw ?? null).length > MAX_BATCH_BYTES) throw new BatchError('Batch is too large; send smaller batches (under 700 KB)')
   const parsed = Batch.safeParse(raw)
   if (!parsed.success) throw new BatchError(parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || 'batch'}: ${i.message}`).join('; '))
@@ -79,6 +118,9 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
     for (const e of f.events ?? []) checkKey(e.source, f.id)
   }
 
+  const logoFacts = b.companyFacts.filter((f) => f.logo)
+  for (const f of logoFacts) if (f.logo && 'data' in f.logo) inlineLogo(f.logo) // refuse a bad inline logo before anything is written
+
   const now = new Date().toISOString()
   let people = 0
   let hidden: string[] = []
@@ -95,7 +137,7 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
   }
   if (opts.dryRun) {
     // Everything has been checked; report what an approval would do, write nothing.
-    return { newCompanies: brandNew.map((c) => c.id).filter((id) => !hidden.includes(id)), updatedCompanies: [...new Set(patches.map((p) => p.id))], people, notStored: hidden, published: { people: 0, companies: 0 } }
+    return { newCompanies: brandNew.map((c) => c.id).filter((id) => !hidden.includes(id)), updatedCompanies: [...new Set(patches.map((p) => p.id))], people, notStored: hidden, logos: logoFacts.map((f) => f.id), logoErrors: [], published: { people: 0, companies: 0 } }
   }
 
   const updated: string[] = []
@@ -128,8 +170,24 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
     }
   }
 
+  // Logos: stored in our own storage and served from /logo/<id> (never hotlinked).
+  const logos: string[] = []
+  const logoErrors: string[] = []
+  for (const f of logoFacts) {
+    if (!f.logo || hidden.includes(f.id)) continue
+    try {
+      const doc = (await db.doc(`companies/${f.id}`).get())
+      if (!doc.exists || (doc.get('logo') && !opts.replace)) continue
+      const { bytes, contentType } = 'data' in f.logo ? inlineLogo(f.logo) : await deps.fetchLogo(f.logo.url)
+      await deps.saveLogo(f.id, bytes, contentType)
+      await doc.ref.update({ logo: { contentType, updatedAt: now } })
+      logos.push(f.id)
+    } catch (e) {
+      logoErrors.push(`${f.id}: ${e instanceof FetchRefused || e instanceof BatchError ? e.message : 'could not store the logo'}`)
+    }
+  }
   const stored = brandNew.map((c) => c.id).filter((id) => !hidden.includes(id))
   const published = await publishGraph(db)
   await db.collection('apiLog').add({ at: now, by: who, newCompanies: stored, updatedCompanies: updated, people, sources: Object.values(b.sources).map((s) => s.url).slice(0, 50) })
-  return { newCompanies: stored, updatedCompanies: updated, people, notStored: hidden, published: { people: published.people, companies: published.companies } }
+  return { newCompanies: stored, updatedCompanies: updated, people, notStored: hidden, logos, logoErrors, published: { people: published.people, companies: published.companies } }
 }

@@ -41,6 +41,9 @@ A batch is self-contained: every source a fact uses is defined in the same batch
   ]
 }
 ```
+- **Logos** go in a `companyFacts` entry, as either a link the server downloads or the image itself:
+  `"logo": { "url": "https://example.com/logo.png" }` (https only, public hosts only, PNG/JPEG/WebP up to 600 KB), or
+  `"logo": { "contentType": "image/png", "data": "<base64>" }` (PNG/JPEG/WebP up to 150 KB; the bytes are checked to be that image type). SVG is refused. A logo is stored in our own storage when the batch is applied (on approval, or at once with auto-accept) and shown at `/logo/<id>`. An existing logo is kept unless `?replace=1`. A link that can't be fetched is reported in `logoErrors`; the rest of the batch still applies.
 - `companyFacts` update companies that already exist. `companies` adds new ones; one that is already there is treated as facts. Unknown ids are rejected.
 - Display criteria apply to new companies (any one passes): peak headcount ≥ 50, raised venture capital, revenue ≥ US$1M, sale price ≥ US$10M, or a publicly named founder. Others are listed in `notStored` in the response.
 - People are named on the public site only as the seed rules allow (publicly sourced founders); everyone else counts as a headcount until they claim a profile.
