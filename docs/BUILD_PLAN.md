@@ -174,25 +174,30 @@ there are real hire and team links to show.
 - [ ] Narration sentence, list-view text version, phone layout, members-only dashed suggestions
 - [ ] Snapshot adds confirmed `collaborations`; tests for overlap, generations and path
 
-## Phase 4a: Ecosystem home page (decided 2026-12-21; PRODUCT_SPEC §4.0). NEXT.
+## Phase 4a: Ecosystem home page (decided 2026-12-21; PRODUCT_SPEC §4.0). First version built.
 
 Comes before the investors work. A private prototype (v6) is in the project's shared files
 under `ux-redesign/`.
 
-- [ ] Route `/` shows the ecosystem; `/<slug>` still opens the family tree; Ecosystem is the
+- [x] Route `/` shows the ecosystem; `/<slug>` still opens the family tree; Ecosystem is the
       first view tab
-- [ ] Snapshot `ecosystem`: for each organization shown, its layer (fund / company /
+- [~] Built differently: `funds` and `investments` are their own collections (funds are not companies,
+      so the family tree is untouched; admin enters them on the Companies tab) and the snapshot
+      carries `funds` and confirmed `investments`. Layers, years, sizes and threads are derived in
+      the browser from the snapshot (tested in `web/src/ecosystem/layout.test.ts`); precomputing
+      them in the snapshot is for when the data is large. Original wording: for each organization shown, its layer (fund / company /
       support), start year (founded year, else the earliest confirmed role), size value
       (peak headcount, else people on the map) and closed flag; `threads[]` = `{ from, to,
       people: [{ personId, year }], education: bool }` from consecutive confirmed career stops;
       precomputed beeswarm positions so the browser doesn't lay out
-- [ ] Rendering: HTML logo buttons (real logo or coloured initials) over one SVG thread layer
+- [x] Rendering: HTML logo buttons (real logo or coloured initials) over one SVG thread layer
       (switch to canvas above ~2,000 threads); compressed pre-1995 axis; opens scrolled to now
-- [ ] Hover and focus previews; thread card with clickable people; company and fund hover
+- [x] Hover and focus previews; thread card with clickable people; company and fund hover
       light up threads or backed companies; click opens the existing panels; panel links go to
       the family tree
-- [ ] Education-threads toggle, list view, phone layout (time runs down), featured-company pin
-- [ ] Tests: thread derivation, layer assignment, beeswarm with no overlaps, a11y (keyboard order, focus previews)
+- [x] Education-threads toggle, list view, featured-company pin
+- [ ] Phone layout (time runs down the page; today the picture scrolls sideways)
+- [x] Tests: thread derivation, layer assignment, beeswarm with no overlaps. Still to do: automated a11y checks
 
 ## Phase 4b: Investors and funds (decided 2026-12-20; trimmed 2026-12-21)
 

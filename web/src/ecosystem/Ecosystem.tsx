@@ -18,7 +18,7 @@ type Sel = { type: 'org'; id: string } | { type: 'person'; id: string } | null
  */
 export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data: GraphData; onOpenTree: (slug: string) => void }) {
   const [education, setEducation] = useState(true)
-  const [list, setList] = useState(false)
+  const [list, setList] = useState(() => window.innerWidth < 700) // phones start with the text list until the phone layout is built
   const [hover, setHover] = useState<string | null>(null)
   const [thread, setThread] = useState<{ key: string; x: number; y: number } | null>(null)
   const [sel, setSel] = useState<Sel>(null)
