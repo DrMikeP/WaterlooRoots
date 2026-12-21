@@ -158,3 +158,26 @@ export type CompanyEvent = z.infer<typeof CompanyEvent>
 export const roleId = (personId: string, companyId: string) => `${personId}--${companyId}`
 export const hireId = (hirerId: string, hireeId: string, companyId: string) => `${hirerId}--${hireeId}--${companyId}`
 export const eventId = (kind: string, companyId: string, year: number) => `${kind}--${companyId}--${year}`
+
+/** funds/{fundId}: a venture fund, angel network or capital program. Not a company: never part of the family tree. */
+export const Fund = z.object({
+  slug: id,
+  name: z.string().min(1).max(120),
+  kind: z.enum(['fund', 'angel-network', 'program']).default('fund'),
+  foundedYear: year.optional(),
+  city: z.string().max(120).optional(),
+  updatedAt: z.string(),
+})
+export type Fund = z.infer<typeof Fund>
+
+/** investments/{investmentId}: a fund backed a company. No amounts, ever. Only confirmed ones are public. */
+export const Investment = z.object({
+  fundId: id,
+  companyId: id,
+  year: year.optional(),
+  confirmed: z.boolean(),
+  confirmedBy: z.string().optional(),
+  addedBy: z.string(),
+})
+export type Investment = z.infer<typeof Investment>
+export const investmentId = (fundId: string, companyId: string) => `${fundId}--${companyId}`

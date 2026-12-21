@@ -1,0 +1,320 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { GraphData } from '../graph/types'
+import { Face } from '../tree/Face'
+import PersonCard from '../tree/PersonCard'
+import type { TreeModel } from '../tree/model'
+import { buildEcosystem, type Item, type Thread } from './layout'
+import './ecosystem.css'
+
+const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0)
+const letters = (name: string) => name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+const KIND = { fund: 'Fund', 'angel-network': 'Angel network', program: 'Capital program' } as const
+
+type Sel = { type: 'org'; id: string } | { type: 'person'; id: string } | null
+
+/**
+ * The ecosystem home page: funds on top, companies in the middle, support organizations below, left to
+ * right by founding year; faint threads are people moving between them.
+ */
+export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data: GraphData; onOpenTree: (slug: string) => void }) {
+  const [education, setEducation] = useState(true)
+  const [list, setList] = useState(() => window.innerWidth < 700) // phones start with the text list until the phone layout is built
+  const [hover, setHover] = useState<string | null>(null)
+  const [thread, setThread] = useState<{ key: string; x: number; y: number } | null>(null)
+  const [sel, setSel] = useState<Sel>(null)
+  const [thisYear] = useState(() => new Date().getFullYear())
+  const scroller = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const eco = useMemo(() => buildEcosystem(data, { education }), [data, education])
+  const byId = useMemo(() => new Map(eco.items.map((i) => [i.id, i])), [eco])
+  const threadByKey = useMemo(() => new Map(eco.threads.map((th) => [th.key, th])), [eco])
+  const funds = useMemo(() => new Map((data.funds ?? []).map((f) => [f.id, f])), [data])
+  const featured = t.featured()
+  const backed = useMemo(() => {
+    const m = new Map<string, string[]>()
+    for (const i of data.investments ?? []) m.set(i.fundId, [...(m.get(i.fundId) ?? []), i.companyId])
+    return m
+  }, [data])
+
+  // Open scrolled to the present.
+  useEffect(() => {
+    scroller.current?.scrollTo({ left: scroller.current.scrollWidth })
+  }, [])
+
+  const hoveredItem = hover ? byId.get(hover) : undefined
+  const lit = useMemo(() => {
+    if (!hoveredItem) return null
+    const s = new Set([hoveredItem.id])
+    if (hoveredItem.layer === 'capital') for (const c of backed.get(hoveredItem.id) ?? []) s.add(c)
+    else {
+      for (const th of eco.threads) {
+        if (th.from !== hoveredItem.id && th.to !== hoveredItem.id) continue
+        s.add(th.from)
+        s.add(th.to)
+      }
+    }
+    return s
+  }, [hoveredItem, backed, eco.threads])
+  const activeThread = thread ? threadByKey.get(thread.key) : undefined
+
+  const keepCard = () => clearTimeout(hideTimer.current)
+  const leaveThread = () => {
+    clearTimeout(hideTimer.current)
+    hideTimer.current = setTimeout(() => setThread(null), 220)
+  }
+  const pointer = (e: { clientX: number; clientY: number }) => {
+    const r = stage.current!.getBoundingClientRect()
+    return { x: e.clientX - r.left, y: e.clientY - r.top }
+  }
+
+  const ticks = useMemo(() => {
+    const out: { year: number; x: number }[] = []
+    let lastX = -100
+    for (let y = 1950; y <= thisYear; y += 5) {
+      const x = eco.x(y)
+      if (y < 1995 && y % 10) continue
+      if (y >= 1995 && y % 5) continue
+      if (x - lastX < 46) continue
+      out.push({ year: y, x })
+      lastX = x
+    }
+    return out
+  }, [eco, thisYear])
+
+  const counts = {
+    companies: eco.items.filter((i) => i.layer === 'company').length,
+    funds: eco.items.filter((i) => i.layer === 'capital').length,
+    support: eco.items.filter((i) => i.layer === 'support').length,
+  }
+
+  return (
+    <section className="eco" aria-label="The Waterloo ecosystem">
+      <div className="eco-bar">
+        <p className="muted">
+          {counts.companies} companies · {counts.funds} funds and angel networks · {counts.support} support organizations · {eco.threads.length} threads of people
+        </p>
+        <label className="eco-toggle"><input type="checkbox" checked={education} onChange={(e) => setEducation(e.target.checked)} /> Show school threads</label>
+        <button type="button" className="pill" onClick={() => setList((v) => !v)}>{list ? 'Show the picture' : 'List view'}</button>
+      </div>
+
+      {list ? (
+        <EcoList eco={eco} t={t} onOpen={(id) => setSel({ type: 'org', id })} />
+      ) : (
+        <div className="eco-scroll" ref={scroller}>
+          <div className="eco-stage" ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => setSel(null)}>
+            <div className="eco-band capital" style={{ top: 0, height: eco.bands.capital[1] + 24 }}><span>Capital</span></div>
+            <div className="eco-band support" style={{ top: eco.bands.support[0] - 24, height: eco.height - eco.bands.support[0] + 24 }}><span>Community</span></div>
+            <svg className="eco-threads" width={eco.width} height={eco.height} aria-hidden="true">
+              {eco.threads.map((th) => {
+                const on = activeThread?.key === th.key || (lit && lit.has(th.from) && lit.has(th.to) && hoveredItem?.layer !== 'capital')
+                const dim = (activeThread && !on) || (lit && !on)
+                return (
+                  <g key={th.key}>
+                    <path d={th.d} className={`thread${on ? ' on' : ''}${dim ? ' dim' : ''}`} strokeWidth={on ? 2.4 : 1 + Math.min(3, th.people.length - 1) * 0.7} />
+                    <path
+                      d={th.d}
+                      className="thread-hit"
+                      onMouseEnter={(e) => {
+                        keepCard()
+                        setThread({ key: th.key, ...pointer(e) })
+                      }}
+                      onMouseMove={(e) => !activeThread && setThread({ key: th.key, ...pointer(e) })}
+                      onMouseLeave={leaveThread}
+                    />
+                  </g>
+                )
+              })}
+            </svg>
+            {ticks.map((tk) => (
+              <span key={tk.year} className="eco-tick" style={{ left: tk.x, top: eco.height - 26 }}>{tk.year}</span>
+            ))}
+            {eco.items.map((it) => (
+              <Logo
+                key={it.id}
+                it={it}
+                dim={!!lit && !lit.has(it.id)}
+                featured={it.id === featured}
+                onHover={setHover}
+                onOpen={() => setSel({ type: 'org', id: it.id })}
+              />
+            ))}
+            {hoveredItem && !thread && <Preview it={hoveredItem} t={t} funds={funds} backed={backed} width={eco.width} />}
+            {activeThread && thread && (
+              <ThreadCard
+                th={activeThread}
+                at={thread}
+                t={t}
+                names={(id) => byId.get(id)?.name ?? t.name(id)}
+                width={eco.width}
+                onEnter={keepCard}
+                onLeave={leaveThread}
+                onPerson={(id) => (setThread(null), setSel({ type: 'person', id }))}
+              />
+            )}
+          </div>
+        </div>
+      )}
+      <p className="muted small eco-note">
+        Left to right by founding year; hover a logo to light up its threads, or a fund to light up the companies it backed. Each faint thread is one or more people moving from one organization to the next. Logos are placeholders until real ones are added.
+      </p>
+
+      {sel?.type === 'org' && <OrgPanel id={sel.id} t={t} data={data} funds={funds} backed={backed} onClose={() => setSel(null)} onTree={onOpenTree} onPerson={(id) => setSel({ type: 'person', id })} />}
+      {sel?.type === 'person' && (
+        <PersonCard
+          t={t}
+          id={sel.id}
+          onClose={() => setSel(null)}
+          onCompany={onOpenTree}
+          onPerson={(id) => setSel({ type: 'person', id })}
+          onShowInTree={(p) => onOpenTree(t.homeCompany(p) ?? p)}
+        />
+      )}
+    </section>
+  )
+}
+
+function Logo({ it, dim, featured, onHover, onOpen }: { it: Item; dim: boolean; featured: boolean; onHover: (id: string | null) => void; onOpen: () => void }) {
+  const small = it.size <= 18
+  return (
+    <button
+      type="button"
+      className={`logo ${it.layer}${small ? ' tiny' : ''}${it.closed ? ' closed' : ''}${dim ? ' dim' : ''}`}
+      style={{ left: it.x - it.size / 2, top: it.y - it.size / 2, width: it.size, height: it.size, ['--c' as string]: `hsl(${hue(it.id)} 38% 36%)`, fontSize: Math.max(9, it.size * 0.36) }}
+      aria-label={`${it.name}${it.yearGuessed ? '' : `, ${it.year}`}`}
+      onMouseEnter={() => onHover(it.id)}
+      onMouseLeave={() => onHover(null)}
+      onFocus={() => onHover(it.id)}
+      onBlur={() => onHover(null)}
+      onClick={(e) => {
+        e.stopPropagation()
+        onOpen()
+      }}
+    >
+      {!small && <span aria-hidden="true">{letters(it.name)}</span>}
+      {(it.size >= 40 || it.layer !== 'company') && <em className="logo-label">{it.name}</em>}
+      {featured && <i className="pin" title="Featured today" aria-label="Featured today">★</i>}
+    </button>
+  )
+}
+
+function place(x: number, y: number, w: number, cardW = 280) {
+  return { left: Math.max(8, Math.min(w - cardW - 8, x)), top: Math.max(8, y) }
+}
+
+function Preview({ it, t, funds, backed, width }: { it: Item; t: TreeModel; funds: Map<string, { kind: keyof typeof KIND; city?: string }>; backed: Map<string, string[]>; width: number }) {
+  const pos = place(it.x + it.size / 2 + 10, it.y - it.size / 2, width)
+  return (
+    <div className="eco-card" style={pos} role="status">
+      <b>{it.name}</b>
+      {it.layer === 'capital' ? (
+        <>
+          <p className="muted small">{KIND[funds.get(it.id)?.kind ?? 'fund']}{funds.get(it.id)?.city ? ` · ${funds.get(it.id)!.city}` : ''}</p>
+          <p className="small">Backed {(backed.get(it.id) ?? []).map((c) => t.name(c)).join(', ')}</p>
+        </>
+      ) : it.layer === 'support' ? (
+        <p className="muted small">{it.yearGuessed ? 'On the map since' : 'Founded'} {it.year} · {it.people} {it.people === 1 ? 'person' : 'people'} on the map passed through</p>
+      ) : (
+        <>
+          <p className="muted small">{it.yearGuessed ? 'On the map since' : 'Founded'} {it.year}{t.hasExit(it.id) ? ` · ${t.exitText(it.id)}` : ''}</p>
+          <p className="small">{t.roots(it.id).length} {t.roots(it.id).length === 1 ? 'root' : 'roots'} · {t.branches(it.id).length} {t.branches(it.id).length === 1 ? 'branch' : 'branches'} · {it.people} {it.people === 1 ? 'person' : 'people'}</p>
+          <div className="faces">{t.founders(it.id).slice(0, 5).map((p) => <Face key={p.id} person={p} />)}</div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ThreadCard({ th, at, t, names, width, onEnter, onLeave, onPerson }: { th: Thread; at: { x: number; y: number }; t: TreeModel; names: (id: string) => string; width: number; onEnter: () => void; onLeave: () => void; onPerson: (id: string) => void }) {
+  return (
+    <div className="eco-card thread-card" style={place(at.x + 12, at.y + 12, width)} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+      <b>{names(th.from)} → {names(th.to)}</b>
+      <p className="muted small">{th.people.length} {th.people.length === 1 ? 'person' : 'people'} made this move</p>
+      <ul>
+        {th.people.map((p) => {
+          const person = t.people.get(p.personId)
+          return person ? (
+            <li key={p.personId}>
+              <button type="button" className="chip" onClick={() => onPerson(p.personId)}><Face person={person} /> {person.name}{p.year ? <span className="muted small"> · {p.year}</span> : null}</button>
+            </li>
+          ) : null
+        })}
+      </ul>
+    </div>
+  )
+}
+
+function OrgPanel({ id, t, data, funds, backed, onClose, onTree, onPerson }: { id: string; t: TreeModel; data: GraphData; funds: Map<string, { name: string; kind: keyof typeof KIND; city?: string; foundedYear?: number }>; backed: Map<string, string[]>; onClose: () => void; onTree: (slug: string) => void; onPerson: (id: string) => void }) {
+  const fund = funds.get(id)
+  const c = data.companies.find((x) => x.id === id)
+  const inst = c?.type === 'institution'
+  const people = inst
+    ? [...new Set([...data.education.filter((e) => e.institutionId === id).map((e) => e.personId), ...data.memberships.filter((m) => m.companyId === id).map((m) => m.personId)])].map((p) => t.people.get(p)).filter((p) => !!p)
+    : t.peopleAt(id)
+  const unclaimed = c?.stats.unclaimed ?? 0
+  const name = fund?.name ?? c?.name ?? id
+  return (
+    <aside className="eco-panel" aria-label={name} onClick={(e) => e.stopPropagation()}>
+      <button type="button" className="close" onClick={onClose} aria-label="Close">×</button>
+      <h2>{name}</h2>
+      {fund ? (
+        <>
+          <p className="muted">{KIND[fund.kind]}{fund.city ? ` · ${fund.city}` : ''}{fund.foundedYear ? ` · since ${fund.foundedYear}` : ''}</p>
+          <h3 className="card-sub">Backed</h3>
+          <ul className="eco-links">{(backed.get(id) ?? []).map((cid) => <li key={cid}><button type="button" className="link" onClick={() => onTree(cid)}>{t.name(cid)}</button></li>)}</ul>
+        </>
+      ) : (
+        <>
+          <p className="muted">{inst ? 'Support organization' : t.years(id)}{t.hasExit(id) ? ` · ${t.exitText(id)}` : ''}</p>
+          {!inst && t.founders(id).length > 0 && (
+            <>
+              <h3 className="card-sub">Founders</h3>
+              <ul className="eco-links">{t.founders(id).map((p) => <li key={p.id}><button type="button" className="chip" onClick={() => onPerson(p.id)}><Face person={p} /> {p.name}</button></li>)}</ul>
+            </>
+          )}
+          {!inst && (t.roots(id).length > 0 || t.branches(id).length > 0) && (
+            <>
+              <h3 className="card-sub">Family</h3>
+              <ul className="eco-links">
+                {t.roots(id).map((l) => <li key={`r${l.from}`}><span className="muted small">grew out of </span><button type="button" className="link" onClick={() => onTree(l.from)}>{t.name(l.from)}</button></li>)}
+                {t.branches(id).map((l) => <li key={`b${l.to}`}><span className="muted small">seeded </span><button type="button" className="link" onClick={() => onTree(l.to)}>{t.name(l.to)}</button></li>)}
+              </ul>
+            </>
+          )}
+          <h3 className="card-sub">{inst ? 'People who passed through' : 'People'}</h3>
+          <ul className="eco-links">{people.slice(0, 12).map((p) => <li key={p!.id}><button type="button" className="chip" onClick={() => onPerson(p!.id)}><Face person={p!} /> {p!.name}</button></li>)}</ul>
+          {unclaimed > 0 && <p className="muted small">+ {unclaimed} more who haven't claimed their profile yet; their names stay private.</p>}
+          {!inst && <p><button type="button" className="cta" onClick={() => onTree(id)}>Open in the family tree</button></p>}
+        </>
+      )}
+    </aside>
+  )
+}
+
+function EcoList({ eco, t, onOpen }: { eco: ReturnType<typeof buildEcosystem>; t: TreeModel; onOpen: (id: string) => void }) {
+  const name = (id: string) => eco.items.find((i) => i.id === id)?.name ?? t.name(id)
+  return (
+    <div className="eco-list">
+      {(['capital', 'company', 'support'] as const).map((layer) => (
+        <section key={layer}>
+          <h2>{layer === 'capital' ? 'Capital' : layer === 'company' ? 'Companies' : 'Community'}</h2>
+          <ul>
+            {eco.items.filter((i) => i.layer === layer).sort((a, b) => a.year - b.year || a.name.localeCompare(b.name)).map((i) => {
+              const from = eco.threads.filter((th) => th.to === i.id).map((th) => name(th.from))
+              const to = eco.threads.filter((th) => th.from === i.id).map((th) => name(th.to))
+              return (
+                <li key={i.id}>
+                  <button type="button" className="link" onClick={() => onOpen(i.id)}>{i.name}</button> <span className="muted small">{i.yearGuessed ? 'on the map since ' : ''}{i.year}</span>
+                  {(from.length > 0 || to.length > 0) && (
+                    <div className="muted small">{from.length > 0 && `People came from ${[...new Set(from)].join(', ')}. `}{to.length > 0 && `People went on to ${[...new Set(to)].join(', ')}.`}</div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}

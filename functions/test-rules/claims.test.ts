@@ -13,7 +13,7 @@ beforeAll(() => {
   db = getFirestore()
 })
 beforeEach(async () => {
-  for (const c of ['people', 'companies', 'roles', 'hires', 'claimInvites', 'companyEvents']) await db.recursiveDelete(db.collection(c))
+  for (const c of ['people', 'companies', 'roles', 'hires', 'claimInvites', 'companyEvents', 'funds', 'investments']) await db.recursiveDelete(db.collection(c))
   const now = '2026-01-01T00:00:00.000Z'
   await db.doc('people/ada').set({ slug: 'ada', name: 'Ada Example', links: {}, status: 'unclaimed', hiddenFromPublic: true, source: 'linkedin-pdf', createdBy: 'x', createdAt: now, updatedAt: now })
   await db.doc('people/bo').set({ slug: 'bo', name: 'Bo Sample', links: {}, status: 'unclaimed', hiddenFromPublic: true, source: 'linkedin-pdf', createdBy: 'x', createdAt: now, updatedAt: now })

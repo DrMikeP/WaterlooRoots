@@ -135,7 +135,17 @@ export interface CompanyList {
   events: EventRow[]
 }
 
+export interface FundList {
+  funds: { id: string; name: string; kind: 'fund' | 'angel-network' | 'program'; foundedYear?: number; city?: string }[]
+  investments: { id: string; fundId: string; companyId: string; fundName: string; companyName: string; year?: number }[]
+}
+
 export const api = {
+  funds: () => call<void, FundList>('adminListFunds')().then((r) => r.data),
+  saveFund: (f: { name: string; kind: string; foundedYear?: number; city?: string }) => call<typeof f, { id: string }>('adminSaveFund')(f).then((r) => r.data),
+  deleteFund: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteFund')({ id }).then((r) => r.data),
+  saveInvestment: (i: { fundId: string; companyId: string; year?: number }) => call<typeof i, { id: string }>('adminSaveInvestment')(i).then((r) => r.data),
+  deleteInvestment: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteInvestment')({ id }).then((r) => r.data),
   setPublicSource: (personId: string, url: string | null) => call<{ personId: string; url: string | null }, { personId: string }>('adminSetPublicSource')({ personId, url }).then((r) => r.data),
   createClaim: (personId: string) => call<{ personId: string }, { token: string; expiresAt: string }>('adminCreateClaim')({ personId }).then((r) => r.data),
   admins: () => call<void, string[]>('adminListAdmins')().then((r) => r.data),

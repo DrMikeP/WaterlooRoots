@@ -1,0 +1,45 @@
+.eco { margin: 0.5rem 0 1rem; }
+.eco-bar { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-bottom: 0.6rem; }
+.eco-bar p { margin: 0; flex: 1; min-width: 14rem; }
+.eco-toggle { font-size: 0.9rem; display: flex; gap: 0.3rem; align-items: center; }
+.eco-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.eco-stage { position: relative; }
+.eco-band { position: absolute; left: 0; right: 0; pointer-events: none; }
+.eco-band span { position: absolute; left: 14px; top: 10px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.eco-band.capital { background: linear-gradient(#e8f1fb, rgb(232 241 251 / 0)); }
+.eco-band.capital span { color: #1d4f91; }
+.eco-band.support { background: linear-gradient(rgb(226 243 230 / 0), #e2f3e6); }
+.eco-band.support span { color: #1f6a35; top: auto; bottom: 34px; }
+html[data-theme='dark'] .eco-band.capital { background: linear-gradient(#1c2c44, rgb(28 44 68 / 0)); }
+html[data-theme='dark'] .eco-band.support { background: linear-gradient(rgb(26 51 34 / 0), #1a3322); }
+.eco-threads { position: absolute; inset: 0; }
+.thread { fill: none; stroke: #8b8b86; stroke-opacity: 0.2; stroke-linecap: round; transition: stroke-opacity 0.15s; }
+.thread.on { stroke: #d98c00; stroke-opacity: 0.95; }
+.thread.dim { stroke-opacity: 0.04; }
+.thread-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; pointer-events: stroke; }
+.eco-tick { position: absolute; transform: translateX(-50%); font-size: 0.72rem; color: var(--soft); pointer-events: none; }
+.logo { position: absolute; border: 0; padding: 0; border-radius: 22%; background: var(--c); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); transition: opacity 0.15s, transform 0.15s; cursor: pointer; }
+.logo:hover, .logo:focus-visible { transform: scale(1.08); z-index: 3; }
+.logo.dim { opacity: 0.22; }
+.logo.closed { opacity: 0.65; }
+.logo.tiny { border-radius: 3px; }
+.logo.capital { border-radius: 50%; background: var(--surface); color: #1d4f91; box-shadow: none; border: 3px solid #1d4f91; }
+.logo.support { background: var(--surface); color: #1f6a35; box-shadow: none; border: 3px solid #1f6a35; }
+.logo-label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; font-style: normal; font-weight: 500; font-size: 0.72rem; line-height: 1.15; color: var(--ink); white-space: nowrap; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; background: rgb(255 255 255 / 0.7); border-radius: 4px; padding: 0 3px; pointer-events: none; }
+html[data-theme='dark'] .logo-label { background: rgb(20 19 15 / 0.7); }
+.pin { position: absolute; top: -7px; right: -7px; font-style: normal; font-size: 0.7rem; line-height: 1; background: var(--accent); color: #fff; border-radius: 999px; padding: 3px 4px; }
+.eco-card { position: absolute; z-index: 6; width: 280px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.6rem 0.8rem; box-shadow: 0 8px 24px rgb(0 0 0 / 0.16); font-size: 0.9rem; }
+.eco-card p { margin: 0.2rem 0; }
+.eco-card ul { list-style: none; padding: 0; margin: 0.3rem 0 0; max-height: 14rem; overflow: auto; }
+.eco-card .faces { display: flex; gap: 0.25rem; margin-top: 0.3rem; }
+.eco-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 92vw); z-index: 30; background: var(--surface); border-left: 1px solid var(--line); padding: 1.1rem 1.3rem; overflow-y: auto; box-shadow: -8px 0 24px rgb(0 0 0 / 0.12); }
+.eco-panel h2 { margin: 0 2rem 0.2rem 0; }
+.eco-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; }
+.eco-links .link { background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 0; }
+.eco-note { margin-top: 0.6rem; }
+.eco-list { display: grid; gap: 1.2rem; }
+.eco-list ul { list-style: none; padding: 0; }
+.eco-list li { padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+.eco-list .link { background: none; border: 0; padding: 0; font-weight: 600; color: var(--ink); text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .logo, .thread { transition: none; } }
+@media (max-width: 700px) { .eco-panel { top: auto; width: 100%; max-height: 70%; border-left: 0; border-top: 1px solid var(--line); } }

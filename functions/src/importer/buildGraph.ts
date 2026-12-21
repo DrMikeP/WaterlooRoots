@@ -23,6 +23,9 @@ export interface GraphData {
   connectors: Record<string, Connector[]>
   /** Confirmed acquisitions and renames by company id, for badges and timeline markers. */
   events: Record<string, GraphEvent[]>
+  /** Funds and angel networks that backed companies on the map (no amounts). */
+  funds?: { id: string; name: string; kind: 'fund' | 'angel-network' | 'program'; foundedYear?: number; city?: string }[]
+  investments?: { fundId: string; companyId: string; year?: number }[]
   featured?: string
   /** Importer output only: roles before acquisition folding, which is what gets stored. */
   rawMemberships?: GraphMembership[]

@@ -5,7 +5,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { AdminError, deleteEvent, isAllowedAdmin, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, saveEvent, setPublicSource, saveImport, setPeopleHidden } from '../src/admin/handlers.js'
+import { AdminError, deleteEvent, deleteFund, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, saveEvent, setPublicSource, saveImport, setPeopleHidden } from '../src/admin/handlers.js'
 import { parseLinkedInProfile } from '../src/importer/linkedinPdf.js'
 import { profile, toPdf } from '../test/fixtures.js'
 
@@ -16,7 +16,7 @@ beforeAll(() => {
   db = getFirestore()
 })
 beforeEach(async () => {
-  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'admins', 'companyEvents']) await db.recursiveDelete(db.collection(c))
+  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'admins', 'companyEvents', 'funds', 'investments']) await db.recursiveDelete(db.collection(c))
 })
 
 const people = [
@@ -172,5 +172,30 @@ describe('removing an admin', () => {
     await db.doc('admins/b@example.com').set({ addedAt: 'now' })
     await db.doc('admins/boss@example.com').delete()
     await expect(removeAdmin(db, auth, 'b@example.com', 'boss@example.com')).rejects.toBeInstanceOf(AdminError)
+  })
+})
+
+describe('funds and investments', () => {
+  it('adds funds and confirmed investments, and only backed funds reach the public snapshot', async () => {
+    await saveImport(db, { profiles: people }, 'boss@example.com')
+    await setPeopleHidden(db, ['ada-example', 'bo-sample', 'cy-test'], false)
+    for (const id of ['ada-example', 'bo-sample', 'cy-test']) await db.doc(`people/${id}`).update({ status: 'network' })
+    const { id } = await saveFund(db, { name: 'Northern Seed Fund', kind: 'fund', foundedYear: 2005 })
+    expect(id).toBe('northern-seed-fund')
+    await saveFund(db, { name: 'Unused Fund' })
+    await expect(saveInvestment(db, { fundId: id, companyId: 'nope' }, 'boss@example.com')).rejects.toBeInstanceOf(AdminError)
+    const company = (await db.collection('companies').get()).docs[0].id
+    await saveInvestment(db, { fundId: id, companyId: company, year: 2011 }, 'boss@example.com')
+    await publish(db)
+    const snap = JSON.parse((await db.doc('publicGraph/current').get()).get('json'))
+    expect(snap.funds.map((f: { id: string }) => f.id)).toEqual(['northern-seed-fund'])
+    expect(snap.investments).toEqual([{ fundId: id, companyId: company, year: 2011 }])
+    expect(JSON.stringify(snap)).not.toMatch(/amount/i)
+    const l = await listFunds(db)
+    expect(l.funds).toHaveLength(2)
+    expect(l.investments[0]).toMatchObject({ fundName: 'Northern Seed Fund', confirmed: true })
+    await deleteInvestment(db, l.investments[0].id)
+    await deleteFund(db, id)
+    expect((await listFunds(db)).funds.map((f) => f.id)).toEqual(['unused-fund'])
   })
 })
