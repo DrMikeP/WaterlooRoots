@@ -6,6 +6,7 @@ import type { SecretParam } from 'firebase-functions/params'
 import { MailConfigError, sendTestEmail } from '../mail/outbox.js'
 import { RESEND_API_KEY } from '../mail/handlers.js'
 import { MailError, sendViaResend } from '../mail/resend.js'
+import { createKey, listKeys, revokeKey } from '../api/keys.js'
 import { createClaimInvite, ClaimError } from '../claims/handlers.js'
 import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
 
@@ -78,3 +79,9 @@ export const adminSaveInvestment = admin((d: unknown, email) => saveInvestment(g
 export const adminSaveFundRole = admin((d: unknown, email) => saveFundRole(getFirestore(), d, email))
 export const adminDeleteFundRole = admin((d: { id: string }) => deleteFundRole(getFirestore(), d.id))
 export const adminDeleteInvestment = admin((d: { id: string }) => deleteInvestment(getFirestore(), d.id))
+
+/** Keys for outside research agents (docs/RESEARCH_API.md). The key is shown once, here, and never stored. */
+export const adminCreateApiKey = admin((d: { label: string }, email) => createKey(getFirestore(), String(d?.label ?? ''), email))
+export const adminListApiKeys = admin(() => listKeys(getFirestore()))
+export const adminRevokeApiKey = admin((d: { id: string }) => revokeKey(getFirestore(), String(d?.id)))
+
