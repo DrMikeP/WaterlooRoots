@@ -4,10 +4,23 @@ import { eventId, roleId, type Company } from '../model/schema.js'
 import { DEFAULT_CRITERIA, evaluateCompany, type DisplayCriteria } from './criteria.js'
 import { SeedFile } from './schema.js'
 
+/** Batches are separate files so each can be reviewed alone; they are merged before checking. */
+export function mergeSeeds(raws: unknown[]): unknown {
+  const files = raws as { sources: object; companies: unknown[]; people: unknown[]; version: number; retrievedAt: string }[]
+  return {
+    version: Math.max(...files.map((f) => f.version)),
+    retrievedAt: files.map((f) => f.retrievedAt).sort().at(-1),
+    sources: Object.assign({}, ...files.map((f) => f.sources)),
+    companies: files.flatMap((f) => f.companies),
+    people: files.flatMap((f) => f.people),
+  }
+}
+
 const BY = 'seed:waterloo-v1'
 
+/** `raw` is one seed file, or an array of batch files. */
 export function seedToRecords(raw: unknown, opts: { criteria?: DisplayCriteria; all?: boolean; now?: string } = {}): { records: Records; shown: { id: string; reasons: string[] }[]; hidden: string[] } {
-  const seed = SeedFile.parse(raw)
+  const seed = SeedFile.parse(Array.isArray(raw) ? mergeSeeds(raw) : raw)
   const now = opts.now ?? new Date().toISOString()
   const records: Records = { people: new Map(), companies: new Map(), roles: new Map(), hires: new Map(), events: new Map() }
   const shown: { id: string; reasons: string[] }[] = []
