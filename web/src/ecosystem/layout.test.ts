@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import sample from '../../public/sample-graph.json'
 import type { GraphData } from '../graph/types'
 import { stressGraph } from '../lib/stress'
+import seed from '../../public/seed-graph.json'
 import { buildEcosystem, companyScores, logoSize, makeXScale, threadPath, zoomFactor } from './layout'
 
 const data = sample as unknown as GraphData
@@ -115,5 +116,19 @@ describe('ecosystem layout', () => {
       for (const i of ended) expect(i.life.end).toBeCloseTo(Math.max(i.x, e.x(i.life.to!)), 5)
       expect(e.items.some((i) => i.life.capped)).toBe(true)
     })
+  })
+
+  describe('no overlapping logos', () => {
+    const cases: [string, GraphData][] = [['seed', seed as unknown as GraphData], ['stress', stressGraph(300)]]
+    for (const [name, g] of cases)
+      for (const zoom of [0, 0.5, 1])
+        for (const viewWidth of [1000, 1900])
+          it(`${name} at zoom ${zoom}, ${viewWidth}px`, () => {
+            const e = buildEcosystem(g, { education: true, thisYear: 2026, zoom, viewWidth })
+            for (const layer of ['capital', 'company', 'support']) {
+              const l = e.items.filter((i) => i.layer === layer)
+              for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].y - l[j].y), `${l[i].id}/${l[j].id}`).toBeGreaterThanOrEqual((l[i].size + l[j].size) / 2)
+            }
+          })
   })
 })

@@ -35,6 +35,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const [list, setList] = useState(false)
   const [narrow, setNarrow] = useState(() => window.innerWidth < 700)
   const [boxW, setBoxW] = useState(0)
+  const [scrollX, setScrollX] = useState(0)
   const [touch] = useState(() => window.matchMedia?.('(hover: none)').matches ?? false)
   // Zoom 0 = fully zoomed out (first visit); the page remembers each visitor's setting.
   const [zoom, setZoomRaw] = useState(() => {
@@ -339,6 +340,10 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
     support: eco.items.filter((i) => i.layer === 'support').length,
   }
 
+  // "17 of 51 companies" = shown at this zoom; when zoomed in past the window, also how many are in view right now.
+  const inView = !eco.vertical && boxW > 0 && eco.width > boxW + 4 ? eco.items.filter((i) => i.layer === 'company' && i.x >= scrollX - i.size / 2 && i.x <= scrollX + boxW + i.size / 2).length : null
+  const countText = `${counts.companies} of ${eco.total.companies} companies${inView !== null ? ` · ${inView} in view` : ''}`
+
   return (
     <section className="eco" aria-label="The Waterloo ecosystem">
       <p className="sr-only">
@@ -348,7 +353,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
       <button type="button" className={list ? 'pill' : 'pill sr-only-focusable'} onClick={() => setList((v) => !v)}>{list ? 'Show the picture' : 'List view'}</button>
       {!list && (
         <div className="eco-controls">
-          <span className="eco-count" aria-live="polite">{counts.companies} of {eco.total.companies} companies</span>
+          <span className="eco-count" aria-live="polite">{countText}</span>
           <div className="eco-zoom" role="group" aria-label="Zoom">
             <button type="button" aria-label="Zoom out" disabled={zoom <= 0} onClick={() => setZoom(zoom - 0.15)}>−</button>
             <input type="range" min={0} max={100} step={1} value={Math.round(zoom * 100)} aria-label="Zoom: zoomed out shows only the biggest organizations, zoomed in shows all" aria-valuetext={`${eco.total.companies === counts.companies ? 'all' : `${counts.companies} of ${eco.total.companies}`} companies`} onChange={(e) => setZoom(Number(e.target.value) / 100)} />
@@ -363,7 +368,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
       {list ? (
         <EcoList eco={eco} t={t} onOpen={(id) => setSel({ type: 'org', id })} />
       ) : (
-        <div className="eco-scroll" ref={scroller}>
+        <div className="eco-scroll" ref={scroller} onScroll={(e) => setScrollX(e.currentTarget.scrollLeft)}>
           <div className={`eco-stage${eco.vertical ? ' vert' : ''}`} ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => (setSel(null), close())} onMouseMove={onStageMove} onMouseLeave={onStageLeave}>
             {eco.vertical ? (
               <>
