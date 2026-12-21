@@ -90,3 +90,9 @@ html[data-theme='dark'] .eco-sticky { background: rgb(20 19 15 / 0.8); }
 .eco-life.unknown { background: linear-gradient(to right, var(--c), transparent); opacity: 0.35; }
 .eco-fit { width: auto !important; border-radius: 999px !important; padding: 0 0.6rem; font-size: 0.78rem !important; }
 .eco-band span { position: absolute; top: 3px; z-index: 1; }
+
+/* Logo beside the name in the hover card and side panel. */
+.org-mark { flex: none; border-radius: 22%; object-fit: contain; background: #fff; border: 1px solid var(--line); padding: 2px; box-sizing: border-box; }
+.org-mark.initials { display: inline-flex; align-items: center; justify-content: center; background: var(--c); color: #fff; font-weight: 700; border: 0; padding: 0; }
+.card-title { display: flex; align-items: center; gap: 0.5rem; }
+.panel-title { display: flex; align-items: center; gap: 0.6rem; }
