@@ -73,6 +73,8 @@ interface Options {
   /** Size of the window the picture is shown in; the unzoomed picture fits it exactly. */
   viewWidth?: number
   viewHeight?: number
+  /** Reorder lanes to cut thread crossings (default). Off keeps the family order. */
+  tidy?: boolean
 }
 
 /** Stage stretch for a zoom setting 0..1: 1x when fitted, up to 6x. */
@@ -186,9 +188,11 @@ export function buildEcosystem(data: GraphData, opts: Options) {
   const laneH = Math.max(MIN_LANE, Math.min(MAX_LANE, Math.floor(avail / Math.max(1, totalLanes))))
   const items: Item[] = []
   const bands: Partial<Record<Layer, [number, number]>> = {}
+  const packs = sections.map((s) => pack(s.list, laneH))
+  const ranks = opts.tidy === false ? packs.map((p) => Array.from({ length: p.count }, (_, i) => i)) : orderLanes(data, opts.education, sections.map((s, i) => ({ layer: s.layer, count: packs[i].count, lane: packs[i].lane, geom: packs[i].geom })), x)
   let cursor = TOP
-  for (const s of sections) {
-    const p = pack(s.list, laneH)
+  sections.forEach((s, si) => {
+    const p = packs[si]
     cursor += SEC_HEAD
     const top = cursor
     bands[s.layer] = [top - SEC_HEAD, top + p.count * laneH]
@@ -196,8 +200,9 @@ export function buildEcosystem(data: GraphData, opts: Options) {
     for (const r of s.list) {
       const g = p.geom.get(r.id)!
       const li = p.lane.get(r.id)!
-      const it: Item = { id: r.id, layer: r.layer, name: r.name, year: r.year, yearGuessed: false, people: r.people, size: g.size, label: false, labelRoom: 0, closed: r.closed, lane: li, life: { ...r.life, end: g.end }, ...(r.logo && { logo: true }), x: g.x, y: top + li * laneH + laneH / 2 }
-      byLane.set(li, [...(byLane.get(li) ?? []), it])
+      const rank = ranks[si][li]
+      const it: Item = { id: r.id, layer: r.layer, name: r.name, year: r.year, yearGuessed: false, people: r.people, size: g.size, label: false, labelRoom: 0, closed: r.closed, lane: rank, life: { ...r.life, end: g.end }, ...(r.logo && { logo: true }), x: g.x, y: top + rank * laneH + laneH / 2 }
+      byLane.set(rank, [...(byLane.get(rank) ?? []), it])
       items.push(it)
     }
     // A name is printed only when it fits before the next logo in its lane; shorter ones are cut and the full name shows on hover.
@@ -211,7 +216,7 @@ export function buildEcosystem(data: GraphData, opts: Options) {
       })
     }
     cursor = top + p.count * laneH + 8
-  }
+  })
   const axisY = cursor
   const shelfTop = axisY + AXIS
   undated.forEach((r, i) => {
@@ -226,6 +231,85 @@ export function buildEcosystem(data: GraphData, opts: Options) {
 }
 
 /** One thread per ordered pair of organizations a person moved between in consecutive stops. */
+/**
+ * Lanes are independent rows, so they can be shuffled within their section without touching names, bars or
+ * logos. This orders them to cut down thread crossings: it starts from the family order or from a barycenter
+ * order (whichever crosses less), then swaps neighbouring lanes while that helps. No randomness, so the same
+ * data always gives the same picture. Returns, per section, the position of each lane.
+ */
+interface SectionPack { layer: Layer; count: number; lane: Map<string, number>; geom: Map<string, { x: number; size: number; end: number }> }
+export function orderLanes(data: GraphData, education: boolean, secs: SectionPack[], x: (y: number) => number): number[][] {
+  const identity = secs.map((s) => Array.from({ length: s.count }, (_, i) => i))
+  const at = new Map<string, At>()
+  const where = new Map<string, { sec: number; lane: number }>()
+  secs.forEach((s, si) => {
+    for (const [id, lane] of s.lane) {
+      const g = s.geom.get(id)!
+      at.set(id, { x: g.x, y: 0, size: g.size, life: { to: null, open: false, capped: false, unknown: false, end: g.end } })
+      where.set(id, { sec: si, lane })
+    }
+  })
+  const edges = buildThreads(data, at, education, x)
+    .map((t) => ({ a: where.get(t.from)!, b: where.get(t.to)!, w: t.people.length + t.hidden, lo: Math.min(at.get(t.from)!.x, at.get(t.to)!.x), hi: Math.max(at.get(t.from)!.x, at.get(t.to)!.x, t.year ? x(t.year) : 0) }))
+    .filter((e) => e.a && e.b)
+  if (edges.length < 2 || edges.length > 600) return identity
+  const base: number[] = []
+  secs.reduce((n, s, i) => ((base[i] = n), n + s.count), 0)
+  const cost = (ranks: number[][]) => {
+    const ya = edges.map((e) => base[e.a.sec] + ranks[e.a.sec][e.a.lane])
+    const yb = edges.map((e) => base[e.b.sec] + ranks[e.b.sec][e.b.lane])
+    let c = 0
+    for (let i = 0; i < edges.length; i++) {
+      c += 0.05 * edges[i].w * Math.abs(ya[i] - yb[i])
+      for (let j = i + 1; j < edges.length; j++) {
+        if (edges[i].hi < edges[j].lo || edges[j].hi < edges[i].lo) continue
+        if ((ya[i] - ya[j]) * (yb[i] - yb[j]) < 0) c += Math.min(edges[i].w, edges[j].w)
+      }
+    }
+    return c
+  }
+  // Barycenter start: each lane goes where its threads' other ends sit, on average.
+  const bary = identity.map((r) => [...r])
+  for (let pass = 0; pass < 4; pass++) {
+    const cur = bary.map((r) => [...r])
+    secs.forEach((s, si) => {
+      const sum = new Array<number>(s.count).fill(0)
+      const wt = new Array<number>(s.count).fill(0)
+      for (const e of edges) {
+        for (const [me, other] of [[e.a, e.b], [e.b, e.a]] as const) {
+          if (me.sec !== si) continue
+          sum[me.lane] += e.w * (base[other.sec] + cur[other.sec][other.lane])
+          wt[me.lane] += e.w
+        }
+      }
+      const key = (l: number) => (wt[l] ? sum[l] / wt[l] : base[si] + cur[si][l])
+      const sorted = Array.from({ length: s.count }, (_, l) => l).sort((p, q) => key(p) - key(q) || p - q)
+      sorted.forEach((l, rank) => (bary[si][l] = rank))
+    })
+  }
+  let best = cost(identity) <= cost(bary) ? identity.map((r) => [...r]) : bary
+  let bestCost = cost(best)
+  for (let pass = 0; pass < 8; pass++) {
+    let improved = false
+    for (let si = 0; si < secs.length; si++) {
+      const byRank = Array.from({ length: secs[si].count }, (_, l) => l).sort((p, q) => best[si][p] - best[si][q])
+      for (let i = 0; i + 1 < byRank.length; i++) {
+        const [p, q] = [byRank[i], byRank[i + 1]]
+        ;[best[si][p], best[si][q]] = [best[si][q], best[si][p]]
+        const c = cost(best)
+        if (c < bestCost - 1e-9) {
+          bestCost = c
+          byRank[i] = q
+          byRank[i + 1] = p
+          improved = true
+        } else [best[si][p], best[si][q]] = [best[si][q], best[si][p]]
+      }
+    }
+    if (!improved) break
+  }
+  return best
+}
+
 type At = Pick<Item, 'x' | 'y' | 'size' | 'life' | 'shelf'>
 /** Curve from one lane to the other, leaving the first at the year of the move and joining the second where it was. */
 function lanePath(a: At, b: At, year: number | undefined, x: (y: number) => number) {
