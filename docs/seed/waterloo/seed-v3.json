@@ -31,7 +31,7 @@
       "sources": ["ct-sortable"] },
     { "id": "dalsa", "name": "DALSA", "formerNames": ["Teledyne DALSA"], "foundedYear": 1980, "hqCity": "Waterloo", "status": "acquired", "sectors": ["imaging", "semiconductors"],
       "headcount": { "peak": 1000, "note": "about 1,000 in 2011", "source": "wp-dalsa" },
-      "events": [], "sources": ["wp-dalsa"] },
+      "events": [{ "kind": "acquisition", "intoName": "Teledyne Technologies", "year": 2011, "source": "rh-acquisitions" }], "sources": ["wp-dalsa", "rh-acquisitions"] },
     { "id": "com-dev", "name": "COM DEV International", "foundedYear": 1974, "hqCity": "Cambridge", "status": "acquired", "sectors": ["space hardware"],
       "events": [{ "kind": "acquisition", "intoName": "Honeywell", "year": 2016, "source": "wp-comdev" }],
       "sources": ["wp-comdev"] },
@@ -63,7 +63,7 @@
     "Axonify: founders and founding year not named in the source (Carol Leaman is a known CEO but unsourced here). Funding note: the page's headline says $36M, its text says US$27M; the text figure is used.",
     "Dejero: founders not named in the source fetched.",
     "Intellijoint: Series A figure comes from a headline only (page not fetched).",
-    "DALSA: acquisition by Teledyne is implied by the page (parent: Teledyne) but no year is stated, so no acquisition event is recorded.",
+    "DALSA: the Teledyne acquisition (2011, US$341M) comes from the Top 25 acquisitions list (source key rh-acquisitions, defined in seed-v1).",
     "COM DEV is in Cambridge, Waterloo Region, not the city of Waterloo.",
     "Electrohome is a historic Kitchener manufacturer, included for peak headcount; remove if it is out of scope.",
     "Velocity: the source calls Sean Van Koughnett and Bud Walker its founders; both are recorded as employee roles because Velocity is a support organization, not a company."
