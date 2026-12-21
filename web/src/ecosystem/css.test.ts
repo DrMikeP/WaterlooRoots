@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import css from './ecosystem.css?raw'
 
-const css = readFileSync(new URL('./ecosystem.css', import.meta.url), 'utf8')
-const rule = (sel: string) => css.split('\n').find((l) => l.startsWith(`${sel} {`))
+const rule = (sel: string) => css.split('\n').find((l: string) => l.startsWith(`${sel} {`))
 
 describe('thread styling', () => {
   it('lays the threads layer over the tinted bands, with a selector that can match', () => {
