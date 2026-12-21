@@ -83,6 +83,10 @@ export function useAdmin() {
   }
 }
 
+export interface PublishChange { kind: 'company' | 'person'; id: string; name: string; change: 'added' | 'removed' | 'changed'; fields?: string[] }
+export interface PublishCounts { people: number; companies: number; links: number }
+export interface PublishPreview { live: PublishCounts | null; after: PublishCounts; changes: PublishChange[]; total: { added: number; removed: number; changed: number }; truncated: boolean }
+export interface PublishLogRow { id: string; at: string; by: string; people: number; companies: number; added: number; removed: number; changed: number }
 export interface Overview {
   /** Batches waiting in the research queue, visitor requests to be added, records changed since the last publish, companies with no founding year. */
   toReview: number
@@ -200,6 +204,8 @@ export const api = {
   rejectApiBatch: (id: string) => call<{ id: string }, void>('adminRejectApiBatch')({ id }).then(() => undefined),
   uploadBatch: (batch: unknown, o: { applyNow: boolean; replace: boolean }) => call<{ batch: unknown; applyNow: boolean; replace: boolean }, { queued: string | null; applied: { logoErrors?: string[] } | null; summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[] } }>('adminUploadBatch')({ batch, ...o }).then((r) => r.data),
   sendTestEmail: () => call<void, { sentTo: string }>('adminSendTestEmail')().then((r) => r.data),
+  previewPublish: () => call<void, PublishPreview>('adminPreviewPublish')().then((r) => r.data),
+  publishHistory: () => call<void, PublishLogRow[]>('adminPublishHistory')().then((r) => r.data),
   overview: () => call<void, Overview>('adminOverview')().then((r) => r.data),
   people: () => call<void, PersonRow[]>('adminListPeople')().then((r) => r.data),
   parsePdfs: (files: { name: string; data: string }[]) =>

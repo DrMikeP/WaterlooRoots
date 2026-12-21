@@ -73,12 +73,17 @@ export async function loadRecords(db: Firestore): Promise<Records> {
   }
 }
 
-/** Rebuilds the public snapshot (confirmed data only) and stores it at publicGraph/current. */
-export async function publishGraph(db: Firestore, opts: { mode?: 'launch' | 'all' } = {}): Promise<{ people: number; companies: number; links: number; bytes: number }> {
+/** The public snapshot as it would be built from the database right now (nothing is written). */
+export async function buildPublicGraph(db: Firestore, opts: { mode?: 'launch' | 'all' } = {}) {
   const records = await loadRecords(db)
   const full = buildSnapshot(records)
   // Launch mode (the default): unclaimed people are counted, never named.
-  const graph = opts.mode === 'all' ? full : redactUnclaimed(full, (id) => { const p = records.people.get(id); return !!p && isNameable(p) })
+  return opts.mode === 'all' ? full : redactUnclaimed(full, (id) => { const p = records.people.get(id); return !!p && isNameable(p) })
+}
+
+/** Rebuilds the public snapshot (confirmed data only) and stores it at publicGraph/current. */
+export async function publishGraph(db: Firestore, opts: { mode?: 'launch' | 'all' } = {}): Promise<{ people: number; companies: number; links: number; bytes: number }> {
+  const graph = await buildPublicGraph(db, opts)
   const json = JSON.stringify(graph)
   const bytes = Buffer.byteLength(json)
   if (bytes > MAX_SNAPSHOT_BYTES) throw new Error(`Graph snapshot is ${bytes} bytes; move it to Cloud Storage (ARCHITECTURE §3)`)

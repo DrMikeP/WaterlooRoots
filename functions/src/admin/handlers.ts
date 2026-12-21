@@ -13,7 +13,8 @@ import { extractPdfText } from '../importer/extractPdfText.js'
 import { parseLinkedInProfile, type ParsedProfile } from '../importer/linkedinPdf.js'
 import { CompanyEvent, eventId, Fund, FundRole, fundRoleId, Investment, investmentId } from '../model/schema.js'
 import { graphToRecords } from '../model/records.js'
-import { publishGraph, saveRecords } from '../model/store.js'
+import { saveRecords } from '../model/store.js'
+import { publishWithLog } from './publishPreview.js'
 
 export const MAX_FILES = 40
 export const MAX_FILE_BYTES = 5_000_000
@@ -193,8 +194,8 @@ export async function setPeopleHidden(db: Firestore, ids: string[], hidden: bool
 }
 
 /** Rebuilds the public snapshot. Hidden people are never included. */
-export async function publish(db: Firestore) {
-  return publishGraph(db)
+export async function publish(db: Firestore, by = 'admin') {
+  return publishWithLog(db, by)
 }
 
 export async function listCompanies(db: Firestore) {

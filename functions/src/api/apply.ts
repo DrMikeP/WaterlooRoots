@@ -8,7 +8,7 @@ import { z } from 'zod'
 import type { Firestore } from 'firebase-admin/firestore'
 import { Company, eventId } from '../model/schema.js'
 import { fetchLogo as defaultFetchLogo, FetchRefused } from '../enrich/safeFetch.js'
-import { publishGraph, saveRecords } from '../model/store.js'
+import { saveRecords } from '../model/store.js'
 import { SeedCompany, SeedPerson, SeedSource } from '../seed/schema.js'
 import { seedToRecords } from '../seed/toRecords.js'
 
@@ -88,7 +88,6 @@ export interface Applied {
   /** Companies whose logo was (or on approval will be) stored, and any logo that could not be fetched. */
   logos: string[]
   logoErrors: string[]
-  published: { people: number; companies: number }
 }
 
 export async function applyBatch(db: Firestore, raw: unknown, who: string, opts: { replace?: boolean; all?: boolean; dryRun?: boolean } = {}, deps: LogoDeps = defaultDeps): Promise<Applied> {
@@ -137,7 +136,7 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
   }
   if (opts.dryRun) {
     // Everything has been checked; report what an approval would do, write nothing.
-    return { newCompanies: brandNew.map((c) => c.id).filter((id) => !hidden.includes(id)), updatedCompanies: [...new Set(patches.map((p) => p.id))], people, notStored: hidden, logos: logoFacts.map((f) => f.id), logoErrors: [], published: { people: 0, companies: 0 } }
+    return { newCompanies: brandNew.map((c) => c.id).filter((id) => !hidden.includes(id)), updatedCompanies: [...new Set(patches.map((p) => p.id))], people, notStored: hidden, logos: logoFacts.map((f) => f.id), logoErrors: [] }
   }
 
   const updated: string[] = []
@@ -187,7 +186,7 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
     }
   }
   const stored = brandNew.map((c) => c.id).filter((id) => !hidden.includes(id))
-  const published = await publishGraph(db)
+  // Approving never publishes: the admin's Publish page shows what would change and does it on purpose.
   await db.collection('apiLog').add({ at: now, by: who, newCompanies: stored, updatedCompanies: updated, people, sources: Object.values(b.sources).map((s) => s.url).slice(0, 50) })
-  return { newCompanies: stored, updatedCompanies: updated, people, notStored: hidden, logos, logoErrors, published: { people: published.people, companies: published.companies } }
+  return { newCompanies: stored, updatedCompanies: updated, people, notStored: hidden, logos, logoErrors }
 }
