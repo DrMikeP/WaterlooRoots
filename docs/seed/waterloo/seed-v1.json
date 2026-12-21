@@ -25,6 +25,7 @@
     "ith-pixstream": { "label": "IT History Society: PixStream", "url": "https://www.ithistory.org/node/36770" },
     "wp-d2l": { "label": "Wikipedia: D2L", "url": "https://en.wikipedia.org/wiki/D2L" },
     "wp-maluuba": { "label": "Wikipedia: Maluuba", "url": "https://en.wikipedia.org/wiki/Maluuba" },
+    "rh-acquisitions": { "label": "Randall Howard: Top 25 Waterloo Technology Acquisitions (prices in US$M)", "url": "https://randalljhoward.com/tag/cisco/" },
     "wp-watcom": { "label": "Wikipedia: Watcom", "url": "https://en.wikipedia.org/wiki/Watcom" }
   },
   "companies": [
@@ -89,7 +90,7 @@
       "pinned": "Requested by DrMike",
       "events": [], "sources": ["upside-about"] },
     { "id": "pixstream", "name": "PixStream", "foundedYear": 1996, "hqCity": "Waterloo", "status": "acquired", "sectors": ["video networking"],
-      "events": [], "sources": ["ith-pixstream"] },
+      "events": [{ "kind": "acquisition", "intoName": "Cisco", "year": 2000, "source": "rh-acquisitions" }], "sources": ["ith-pixstream", "rh-acquisitions"] },
     { "id": "d2l", "name": "D2L", "formerNames": ["Desire2Learn"], "foundedYear": 1999, "hqCity": "Kitchener", "status": "ipo", "sectors": ["education technology"],
       "headcount": { "peak": 1200, "note": "1,200+ in 2024", "source": "wp-d2l" },
       "vc": { "raised": true, "note": "US$80M Series A (about 2012); TSX IPO in 2021", "source": "wp-d2l" },
@@ -158,7 +159,7 @@
   "_open": [
     "Upside Robotics: the About page gives first names only (Jana, CEO; Sam, CTO) and no founding year, so no person profiles yet.",
     "FleetCarma: founding year not stated in the sources; Matt Stevens as co-founder comes from Finite Robotics' About page.",
-    "PixStream: acquisition by ATI (2000) is not confirmed by a source yet. Steve Bacso (named in DrMike's example) is also unsourced.",
+    "PixStream: the acquirer is Cisco (2000, US$369M) per the Top 25 acquisitions list. Steve Bacso (named in DrMike's example) is still unsourced.",
     "MKS: the Wikipedia page does not state a Waterloo HQ; Waterloo comes from DrMike's request. Needs a source.",
     "Descartes and PixStream/Sandvine: founders are not named in the sources fetched.",
     "OpenText: Wikipedia's infobox lists Tim Bray, Gaston Gonnet and Frank Tompa, while the body names Anouar Namouh with Tompa and Gonnet. Both are recorded with the wording used. Ian Davis, mentioned in the brief, is not on that page.",
