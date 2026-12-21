@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { GraphData } from '../graph/types'
 import { prefersReducedMotion, shortPath, useRoute, type View } from '../lib/route'
+import Ecosystem from '../ecosystem/Ecosystem'
 import Around from './Around'
 import ConnectorView from './ConnectorView'
 import FamilyTree from './FamilyTree'
@@ -30,7 +31,8 @@ export default function Home({ data }: { data: GraphData }) {
 
   const slug = route.path.replace(/^\/+|\/+$/g, '')
   const target = slug ? t.resolve(slug) : undefined
-  const view = readView(route.params)
+  // The home page is the ecosystem picture; any other address opens the family tree.
+  const view = readView(route.params, !slug)
   const year = Number(route.params.get('year')) || undefined
 
   // The person whose card is open, and the company shown.
@@ -42,7 +44,7 @@ export default function Home({ data }: { data: GraphData }) {
   const open = (company: string, d: -1 | 1 = 1) => {
     setDir(prefersReducedMotion() ? 0 : d)
     if (id) setTrail((x) => [...x.filter((c) => c !== id), id].slice(-4))
-    go(shortPath(company, view === 'timeline' ? 'timeline' : view))
+    go(shortPath(company, view === 'timeline' ? 'timeline' : view === 'ecosystem' ? 'tree' : view))
   }
   const openPerson = (pid: string) => go(shortPath(pid))
 
@@ -83,6 +85,7 @@ export default function Home({ data }: { data: GraphData }) {
         ) : (
           id && (
             <>
+              {view !== 'ecosystem' && (
               <nav className="crumbs" aria-label="Where you have been">
                 {isFeatured && trail.length === 0 ? (
                   <span>Today's featured company</span>
@@ -97,14 +100,17 @@ export default function Home({ data }: { data: GraphData }) {
                   </>
                 )}
               </nav>
+              )}
               <div className="views" role="tablist" aria-label="View">
-                {(['tree', 'timeline', 'list'] as const).map((v) => (
-                  <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => go(shortPath(slug || id, v))}>
-                    {v === 'tree' ? 'Family tree' : v === 'timeline' ? 'Timeline' : 'List'}
+                {(['ecosystem', 'tree', 'timeline', 'list'] as const).map((v) => (
+                  <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => go(v === 'ecosystem' ? '/' : shortPath(slug || id, v))}>
+                    {v === 'ecosystem' ? 'Ecosystem' : v === 'tree' ? 'Family tree' : v === 'timeline' ? 'Timeline' : 'List'}
                   </button>
                 ))}
               </div>
-              {view === 'tree' ? (
+              {view === 'ecosystem' ? (
+                <Ecosystem t={t} data={data} onOpenTree={(s) => go(shortPath(s))} />
+              ) : view === 'tree' ? (
                 <>
                   <FamilyTree t={t} id={id} dir={dir} highlightPerson={personId} onCompany={open} onPerson={openPerson} onConnector={(c) => go(shortPath(c))} />
                   <Around t={t} id={id} onCompany={open} onTimeline={() => go(shortPath(id, 'timeline'))} />
@@ -140,7 +146,9 @@ export default function Home({ data }: { data: GraphData }) {
   )
 }
 
-function readView(p: URLSearchParams): View {
+function readView(p: URLSearchParams, home = false): View {
   const v = p.get('v')
+  if (home && !v) return 'ecosystem'
+  if (v === 'ecosystem') return 'ecosystem'
   return v === 'list' ? 'list' : v === 'timeline' ? 'timeline' : 'tree'
 }

@@ -11,7 +11,7 @@ import { z } from 'zod'
 import { buildGraph, type EventInput, type FounderConfirmation } from '../importer/buildGraph.js'
 import { extractPdfText } from '../importer/extractPdfText.js'
 import { parseLinkedInProfile, type ParsedProfile } from '../importer/linkedinPdf.js'
-import { CompanyEvent, eventId } from '../model/schema.js'
+import { CompanyEvent, eventId, Fund, Investment, investmentId } from '../model/schema.js'
 import { graphToRecords } from '../model/records.js'
 import { publishGraph, saveRecords } from '../model/store.js'
 
@@ -266,4 +266,52 @@ export async function setPublicSource(db: Firestore, personId: string, url: stri
   if (!(await ref.get()).exists) throw new AdminError('invalid-argument', 'Unknown person')
   await ref.update({ publicSource: parsed.data ?? FieldValue.delete(), updatedAt: new Date().toISOString() })
   return { personId }
+}
+
+export async function listFunds(db: Firestore) {
+  const [funds, investments, companies] = await Promise.all([db.collection('funds').orderBy('name').get(), db.collection('investments').get(), db.collection('companies').get()])
+  const company = new Map(companies.docs.map((d) => [d.id, d.get('name') as string]))
+  const fund = new Map(funds.docs.map((d) => [d.id, d.get('name') as string]))
+  return {
+    funds: funds.docs.map((d) => ({ id: d.id, ...Fund.parse(d.data()) })),
+    investments: investments.docs.map((d) => {
+      const i = Investment.parse(d.data())
+      return { id: d.id, ...i, fundName: fund.get(i.fundId) ?? i.fundId, companyName: company.get(i.companyId) ?? i.companyId }
+    }),
+  }
+}
+
+export async function saveFund(db: Firestore, input: unknown) {
+  const parsed = Fund.pick({ name: true, kind: true, foundedYear: true, city: true }).safeParse(input)
+  if (!parsed.success) throw new AdminError('invalid-argument', 'That fund is not valid')
+  const slug = parsed.data.name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90)
+  if (!slug) throw new AdminError('invalid-argument', 'Give the fund a name')
+  await db.doc(`funds/${slug}`).set(Fund.parse({ ...parsed.data, slug, updatedAt: new Date().toISOString() }))
+  return { id: slug }
+}
+
+export async function saveInvestment(db: Firestore, input: unknown, by: string) {
+  const parsed = Investment.pick({ fundId: true, companyId: true, year: true }).safeParse(input)
+  if (!parsed.success) throw new AdminError('invalid-argument', 'That investment is not valid')
+  const { fundId, companyId, year } = parsed.data
+  const [f, c] = await Promise.all([db.doc(`funds/${fundId}`).get(), db.doc(`companies/${companyId}`).get()])
+  if (!f.exists || !c.exists) throw new AdminError('invalid-argument', 'Unknown fund or company')
+  await db.doc(`investments/${investmentId(fundId, companyId)}`).set(Investment.parse({ fundId, companyId, ...(year && { year }), confirmed: true, confirmedBy: by, addedBy: by }))
+  return { id: investmentId(fundId, companyId) }
+}
+
+export async function deleteInvestment(db: Firestore, id: string) {
+  if (typeof id !== 'string' || !id) throw new AdminError('invalid-argument', 'Missing investment')
+  await db.doc(`investments/${id}`).delete()
+  return { deleted: id }
+}
+
+export async function deleteFund(db: Firestore, id: string) {
+  if (typeof id !== 'string' || !id) throw new AdminError('invalid-argument', 'Missing fund')
+  const inv = await db.collection('investments').where('fundId', '==', id).get()
+  const w = db.bulkWriter()
+  for (const d of inv.docs) w.delete(d.ref)
+  w.delete(db.doc(`funds/${id}`))
+  await w.close()
+  return { deleted: id }
 }

@@ -297,6 +297,7 @@
     "Globex Corporation"
    ],
    "type": "company",
+   "foundedYear": 1996,
    "stats": {
     "alumni": 2,
     "founderFactory": 0
@@ -309,6 +310,7 @@
     "Initech"
    ],
    "type": "company",
+   "foundedYear": 1999,
    "stats": {
     "alumni": 2,
     "founderFactory": 0
@@ -347,6 +349,7 @@
     "Innovation Hub"
    ],
    "type": "institution",
+   "foundedYear": 2008,
    "stats": {
     "alumni": 0,
     "founderFactory": 0
@@ -385,6 +388,7 @@
     "Lakeshore University"
    ],
    "type": "institution",
+   "foundedYear": 1957,
    "stats": {
     "alumni": 0,
     "founderFactory": 0
@@ -488,6 +492,7 @@
     "Grand River College"
    ],
    "type": "institution",
+   "foundedYear": 1967,
    "stats": {
     "alumni": 0,
     "founderFactory": 0
@@ -1470,6 +1475,66 @@
    }
   ]
  },
+ "funds": [
+  {
+   "id": "northern-seed-fund",
+   "name": "Northern Seed Fund",
+   "kind": "fund",
+   "foundedYear": 2005,
+   "city": "Waterloo"
+  },
+  {
+   "id": "lakeshore-angels",
+   "name": "Lakeshore Angels",
+   "kind": "angel-network",
+   "foundedYear": 2011,
+   "city": "Kitchener"
+  },
+  {
+   "id": "spruce-capital",
+   "name": "Spruce Capital",
+   "kind": "fund",
+   "foundedYear": 2014,
+   "city": "Toronto"
+  }
+ ],
+ "investments": [
+  {
+   "fundId": "northern-seed-fund",
+   "companyId": "photon-labs",
+   "year": 2004
+  },
+  {
+   "fundId": "northern-seed-fund",
+   "companyId": "kestrel-robotics",
+   "year": 2010
+  },
+  {
+   "fundId": "lakeshore-angels",
+   "companyId": "kestrel-robotics",
+   "year": 2011
+  },
+  {
+   "fundId": "lakeshore-angels",
+   "companyId": "maple-drones",
+   "year": 2011
+  },
+  {
+   "fundId": "spruce-capital",
+   "companyId": "tamarack-ai",
+   "year": 2016
+  },
+  {
+   "fundId": "spruce-capital",
+   "companyId": "quill-payments",
+   "year": 2017
+  },
+  {
+   "fundId": "spruce-capital",
+   "companyId": "riverbend-analytics",
+   "year": 2014
+  }
+ ],
  "lineage": [
   {
    "from": "brightwave-systems",
@@ -1866,6 +1931,6 @@
    }
   ]
  },
- "featured": "northfield-systems",
+ "featured": "photon-labs",
  "sample": true
 }

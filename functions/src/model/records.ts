@@ -4,7 +4,7 @@
  */
 import { deriveFor, finishGraph, findSpinouts, type GraphData, type GraphEducation, type GraphLink, type GraphMembership, type GraphPerson } from '../importer/buildGraph.js'
 import { foldAcquisitions } from './lineage.js'
-import { type Company, type CompanyEvent, eventId, type Hire, hireId, type PersonPublic, type Role, roleId } from './schema.js'
+import { type Company, type CompanyEvent, eventId, type Fund, type Hire, type Investment, hireId, type PersonPublic, type Role, roleId } from './schema.js'
 
 export interface Records {
   people: Map<string, PersonPublic>
@@ -13,6 +13,8 @@ export interface Records {
   hires: Map<string, Hire>
   /** Acquisitions and renames; only confirmed ones affect the public map. */
   events: Map<string, CompanyEvent>
+  funds?: Map<string, Fund>
+  investments?: Map<string, Investment>
 }
 
 const safeId = (s: string) =>
@@ -200,7 +202,7 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; 
     else if (opts.includeSuggestions) links.push({ source: h.hirerId, target: h.hireeId, kind: 'possible-hire', companyId: h.companyId, confirmed: false })
   }
 
-  const companies = finishGraph(
+  const finished = finishGraph(
     people,
     [...r.companies].map(([id, c]) => ({ id, name: c.name, variants: [c.name, ...c.aliases], type: c.type, isWaterlooArea: c.isWaterlooArea, endYear: c.endYear })),
     memberships,
@@ -208,6 +210,10 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; 
     otherRoles,
     education,
   )
+  const companies = finished.map((c) => {
+    const y = r.companies.get(c.id)?.foundedYear
+    return y ? { ...c, foundedYear: y } : c
+  })
   return {
     generatedAt: now,
     people,
@@ -218,6 +224,18 @@ export function buildSnapshot(r: Records, opts: { includeSuggestions?: boolean; 
     otherRoles,
     education,
     events,
+    ...capitalLayer(r, new Set(companies.map((c) => c.id))),
     ...deriveFor(companies, memberships, education, { pinned: opts.pinned }),
+  }
+}
+
+/** Funds that backed a company on the map, and those confirmed investments (never amounts). */
+function capitalLayer(r: Records, onMap: Set<string>): Pick<GraphData, 'funds' | 'investments'> {
+  const investments = [...(r.investments?.values() ?? [])].filter((i) => i.confirmed && onMap.has(i.companyId) && r.funds?.has(i.fundId))
+  const used = new Set(investments.map((i) => i.fundId))
+  const funds = [...(r.funds ?? [])].filter(([id]) => used.has(id)).map(([id, f]) => ({ id, name: f.name, kind: f.kind, ...(f.foundedYear && { foundedYear: f.foundedYear }), ...(f.city && { city: f.city }) }))
+  return {
+    funds,
+    investments: investments.map((i) => ({ fundId: i.fundId, companyId: i.companyId, ...(i.year && { year: i.year }) })),
   }
 }

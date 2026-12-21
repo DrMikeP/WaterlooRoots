@@ -62,6 +62,23 @@ if (!out) {
 // Photon Labs was acquired by Globex in 2014; the people who stayed did not change jobs.
 const { graph } = buildGraph(profiles, { events: [{ kind: 'acquisition', companyId: 'photon-labs', intoCompanyId: 'globex', year: 2014 }] })
 const records = graphToRecords(graph, 'sample')
+// Made-up founding years for schools and support organizations, and made-up funds that backed some companies.
+for (const [id, y] of [['lakeshore-university', 1957], ['grand-river-college', 1967], ['innovation-hub', 2008], ['globex', 1996], ['initech', 1999]] as const) {
+  const c = records.companies.get(id)
+  if (c) records.companies.set(id, { ...c, foundedYear: y })
+}
+const at = '2026-01-01T00:00:00.000Z'
+records.funds = new Map([
+  ['northern-seed-fund', { slug: 'northern-seed-fund', name: 'Northern Seed Fund', kind: 'fund' as const, foundedYear: 2005, city: 'Waterloo', updatedAt: at }],
+  ['lakeshore-angels', { slug: 'lakeshore-angels', name: 'Lakeshore Angels', kind: 'angel-network' as const, foundedYear: 2011, city: 'Kitchener', updatedAt: at }],
+  ['spruce-capital', { slug: 'spruce-capital', name: 'Spruce Capital', kind: 'fund' as const, foundedYear: 2014, city: 'Toronto', updatedAt: at }],
+])
+records.investments = new Map(
+  ([['northern-seed-fund', 'photon-labs', 2004], ['northern-seed-fund', 'kestrel-robotics', 2010], ['lakeshore-angels', 'kestrel-robotics', 2011], ['lakeshore-angels', 'maple-drones', 2011], ['spruce-capital', 'tamarack-ai', 2016], ['spruce-capital', 'quill-payments', 2017], ['spruce-capital', 'riverbend-analytics', 2014]] as const).map(([fundId, companyId, year]) => [
+    `${fundId}--${companyId}`,
+    { fundId, companyId, year, confirmed: true, addedBy: 'sample' },
+  ]),
+)
 // Fixed date, so the sample file only changes when the data does.
 const snap = buildSnapshot(records, {}, '2026-01-01T00:00:00.000Z')
 fs.writeFileSync(out, JSON.stringify({ ...snap, sample: true }, null, 1))

@@ -48,6 +48,14 @@ service cloud.firestore {
       allow read: if resource.data.confirmed == true || isFounder();
       allow write: if false;
     }
+    match /funds/{fundId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /investments/{investmentId} {
+      allow read: if resource.data.confirmed == true || isFounder();
+      allow write: if false;
+    }
     match /publicGraph/{doc} {
       allow read: if true;
       allow write: if false;

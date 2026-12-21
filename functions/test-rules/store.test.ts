@@ -29,7 +29,7 @@ beforeAll(() => {
   db = getFirestore()
 })
 beforeEach(async () => {
-  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'companyEvents']) await db.recursiveDelete(db.collection(c))
+  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'companyEvents', 'funds', 'investments']) await db.recursiveDelete(db.collection(c))
 })
 
 describe('saveRecords', () => {

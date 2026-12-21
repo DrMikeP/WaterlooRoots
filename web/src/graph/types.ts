@@ -17,8 +17,18 @@ export interface GraphData {
   /** Confirmed acquisitions and renames by company id. */
   events: Record<string, GraphEvent[]>
   featured?: string
+  /** Funds and angel networks that backed companies on the map (no amounts). */
+  funds?: GraphFund[]
+  investments?: { fundId: string; companyId: string; year?: number }[]
   /** True for the made-up sample data shown until real data is published. */
   sample?: boolean
+}
+export interface GraphFund {
+  id: string
+  name: string
+  kind: 'fund' | 'angel-network' | 'program'
+  foundedYear?: number
+  city?: string
 }
 export interface GraphEvent {
   kind: 'acquisition' | 'rename' | 'merger'
