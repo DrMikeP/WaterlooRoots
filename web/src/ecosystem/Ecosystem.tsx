@@ -18,7 +18,10 @@ type Sel = { type: 'org'; id: string } | { type: 'person'; id: string } | null
  */
 export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data: GraphData; onOpenTree: (slug: string) => void }) {
   const [education, setEducation] = useState(true)
-  const [list, setList] = useState(() => window.innerWidth < 700) // phones start with the text list until the phone layout is built
+  const [list, setList] = useState(false)
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 700)
+  const [boxW, setBoxW] = useState(0)
+  const [touch] = useState(() => window.matchMedia?.('(hover: none)').matches ?? false)
   const [hover, setHover] = useState<string | null>(null)
   const [thread, setThread] = useState<{ key: string; x: number; y: number } | null>(null)
   const [sel, setSel] = useState<Sel>(null)
@@ -27,7 +30,16 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const stage = useRef<HTMLDivElement>(null)
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const eco = useMemo(() => buildEcosystem(data, { education }), [data, education])
+  useEffect(() => {
+    const on = () => {
+      setNarrow(window.innerWidth < 700)
+      if (scroller.current) setBoxW(scroller.current.clientWidth)
+    }
+    on()
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  const eco = useMemo(() => buildEcosystem(data, { education, vertical: narrow ? { width: boxW > 0 ? boxW - 2 : Math.min(window.innerWidth, 700) - 56 } : undefined }), [data, education, narrow, boxW])
   const byId = useMemo(() => new Map(eco.items.map((i) => [i.id, i])), [eco])
   const threadByKey = useMemo(() => new Map(eco.threads.map((th) => [th.key, th])), [eco])
   const funds = useMemo(() => new Map((data.funds ?? []).map((f) => [f.id, f])), [data])
@@ -40,8 +52,8 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
 
   // Open scrolled to the present.
   useEffect(() => {
-    scroller.current?.scrollTo({ left: scroller.current.scrollWidth })
-  }, [])
+    if (!narrow) scroller.current?.scrollTo({ left: scroller.current.scrollWidth })
+  }, [narrow])
 
   const hoveredItem = hover ? byId.get(hover) : undefined
   const lit = useMemo(() => {
@@ -72,11 +84,12 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const ticks = useMemo(() => {
     const out: { year: number; x: number }[] = []
     let lastX = -100
+    const space = eco.vertical ? 30 : 46
     for (let y = 1950; y <= thisYear; y += 5) {
       const x = eco.x(y)
       if (y < 1995 && y % 10) continue
       if (y >= 1995 && y % 5) continue
-      if (x - lastX < 46) continue
+      if (x - lastX < space) continue
       out.push({ year: y, x })
       lastX = x
     }
@@ -103,9 +116,18 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
         <EcoList eco={eco} t={t} onOpen={(id) => setSel({ type: 'org', id })} />
       ) : (
         <div className="eco-scroll" ref={scroller}>
-          <div className="eco-stage" ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => setSel(null)}>
-            <div className="eco-band capital" style={{ top: 0, height: eco.bands.capital[1] + 24 }}><span>Capital</span></div>
-            <div className="eco-band support" style={{ top: eco.bands.support[0] - 24, height: eco.height - eco.bands.support[0] + 24 }}><span>Community</span></div>
+          <div className="eco-stage" ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => (setSel(null), touch && (setHover(null), setThread(null)))}>
+            {eco.vertical ? (
+              <>
+                <div className="eco-band capital vert" style={{ left: 0, width: eco.bands.capital[1] + 3 }}><span>Capital</span></div>
+                <div className="eco-band support vert" style={{ left: eco.bands.support[0] - 3, width: eco.width - eco.bands.support[0] + 3 }}><span>Community</span></div>
+              </>
+            ) : (
+              <>
+                <div className="eco-band capital" style={{ top: 0, height: eco.bands.capital[1] + 24 }}><span>Capital</span></div>
+                <div className="eco-band support" style={{ top: eco.bands.support[0] - 24, height: eco.height - eco.bands.support[0] + 24 }}><span>Community</span></div>
+              </>
+            )}
             <svg className="eco-threads" width={eco.width} height={eco.height} aria-hidden="true">
               {eco.threads.map((th) => {
                 const on = activeThread?.key === th.key || (lit && lit.has(th.from) && lit.has(th.to) && hoveredItem?.layer !== 'capital')
@@ -122,13 +144,18 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                       }}
                       onMouseMove={(e) => !activeThread && setThread({ key: th.key, ...pointer(e) })}
                       onMouseLeave={leaveThread}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setHover(null)
+                        setThread({ key: th.key, ...pointer(e) })
+                      }}
                     />
                   </g>
                 )
               })}
             </svg>
             {ticks.map((tk) => (
-              <span key={tk.year} className="eco-tick" style={{ left: tk.x, top: eco.height - 26 }}>{tk.year}</span>
+              <span key={tk.year} className={`eco-tick${eco.vertical ? ' vert' : ''}`} style={eco.vertical ? { top: tk.x, left: 2 } : { left: tk.x, top: eco.height - 26 }}>{tk.year}</span>
             ))}
             {eco.items.map((it) => (
               <Logo
@@ -136,8 +163,12 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                 it={it}
                 dim={!!lit && !lit.has(it.id)}
                 featured={it.id === featured}
-                onHover={setHover}
-                onOpen={() => setSel({ type: 'org', id: it.id })}
+                onHover={(id) => !touch && setHover(id)}
+                onOpen={() => {
+                  // On a touch screen the first tap previews (like hover); a second tap on the same logo opens it.
+                  if (touch && hover !== it.id) return setHover(it.id)
+                  setSel({ type: 'org', id: it.id })
+                }}
               />
             ))}
             {hoveredItem && !thread && <Preview it={hoveredItem} t={t} funds={funds} backed={backed} width={eco.width} />}

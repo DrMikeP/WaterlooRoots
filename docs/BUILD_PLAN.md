@@ -174,11 +174,12 @@ there are real hire and team links to show.
 - [ ] Narration sentence, list-view text version, phone layout, members-only dashed suggestions
 - [ ] Snapshot adds confirmed `collaborations`; tests for overlap, generations and path
 
-## Phase 4a: Ecosystem home page (decided 2026-12-21; PRODUCT_SPEC §4.0). First version built.
+## Phase 4a: Ecosystem home page (decided 2026-12-21; PRODUCT_SPEC §4.0). First version built; phone layout built.
 
 Comes before the investors work. A private prototype (v6) is in the project's shared files
 under `ux-redesign/`.
 
+- [x] Phone layout (under 700px): time runs top to bottom, three columns (capital, companies, community); first tap previews, second tap opens the panel (touch screens only); panel is a bottom sheet
 - [x] Route `/` shows the ecosystem; `/<slug>` still opens the family tree; Ecosystem is the
       first view tab
 - [~] Built differently: `funds` and `investments` are their own collections (funds are not companies,

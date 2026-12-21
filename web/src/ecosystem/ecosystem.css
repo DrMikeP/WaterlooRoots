@@ -43,3 +43,22 @@ html[data-theme='dark'] .logo-label { background: rgb(20 19 15 / 0.7); }
 .eco-list .link { background: none; border: 0; padding: 0; font-weight: 600; color: var(--ink); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .logo, .thread { transition: none; } }
 @media (max-width: 700px) { .eco-panel { top: auto; width: 100%; max-height: 70%; border-left: 0; border-top: 1px solid var(--line); } }
+/* Phone layout: time runs down the page, the three layers are columns. */
+.eco-band.vert { top: 0; bottom: 0; right: auto; }
+.eco-band.vert.capital { background: #e8f1fb; }
+.eco-band.vert.support { background: #e2f3e6; }
+.eco-band.vert span { left: 2px; top: 6px; bottom: auto; writing-mode: horizontal-tb; font-size: 0.58rem; letter-spacing: 0.06em; }
+.eco-band.vert.capital span { left: auto; right: 2px; }
+.eco-band.vert.support span { top: 6px; bottom: auto; }
+html[data-theme='dark'] .eco-band.vert.capital { background: #1c2c44; }
+html[data-theme='dark'] .eco-band.vert.support { background: #1a3322; }
+.eco-tick.vert { transform: translateY(-50%); font-size: 0.62rem; }
+@media (max-width: 700px) {
+  .eco-scroll { overflow-x: hidden; }
+  .logo-label { display: none; }
+  .logo:focus-visible .logo-label, .logo:hover .logo-label { display: block; z-index: 4; }
+  .logo { min-width: 14px; min-height: 14px; }
+  .eco-card { width: min(280px, calc(100vw - 40px)); }
+}
+@media (max-width: 700px) { .logo::before { content: ''; position: absolute; inset: -6px; } }
+.eco-card[role='status'] { pointer-events: none; }

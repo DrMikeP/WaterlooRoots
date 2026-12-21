@@ -44,4 +44,20 @@ describe('ecosystem layout', () => {
     expect(d.startsWith('M 100.0 300.0 C')).toBe(true)
     expect(d).not.toMatch(/C [\d.]+ 300\.0, [\d.]+ 300\.0/)
   })
+  it('lays out a phone version with time running down and the layers as columns', () => {
+    const e = buildEcosystem(data, { education: true, thisYear: 2026, vertical: { width: 360 } })
+    expect(e.width).toBe(360)
+    expect(e.height).toBeGreaterThan(e.width)
+    const by = (l: string) => e.items.filter((i) => i.layer === l)
+    expect(Math.max(...by('capital').map((i) => i.x + i.size / 2))).toBeLessThan(Math.min(...by('company').map((i) => i.x - i.size / 2)))
+    expect(Math.max(...by('company').map((i) => i.x + i.size / 2))).toBeLessThan(Math.min(...by('support').map((i) => i.x - i.size / 2)))
+    for (const it of e.items) {
+      expect(it.x - it.size / 2).toBeGreaterThanOrEqual(0)
+      expect(it.x + it.size / 2).toBeLessThanOrEqual(360)
+    }
+    const old = by('company').reduce((a, b) => (a.year < b.year ? a : b))
+    const young = by('company').reduce((a, b) => (a.year > b.year ? a : b))
+    expect(old.y).toBeLessThan(young.y)
+    expect(e.threads.length).toBeGreaterThan(0)
+  })
 })
