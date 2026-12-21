@@ -552,7 +552,7 @@ function Preview({ it, card, t, funds, backed, fundPeople, stage, cardRef }: { i
         <>
           <p className="muted small">{it.yearGuessed ? 'On the map since' : 'Founded'} {it.year}{t.hasExit(it.id) ? ` · ${t.exitText(it.id)}` : ''}</p>
           <p className="small">{t.roots(it.id).length} {t.roots(it.id).length === 1 ? 'root' : 'roots'} · {t.branches(it.id).length} {t.branches(it.id).length === 1 ? 'branch' : 'branches'} · {it.people} {it.people === 1 ? 'person' : 'people'}</p>
-          <div className="faces">{t.founders(it.id).slice(0, 5).map((p) => <Face key={p.id} person={p} />)}</div>
+          <ul className="founder-names">{t.founders(it.id).slice(0, 5).map((p) => <li key={p.id}><Face person={p} /> {p.name}</li>)}</ul>
         </>
       )}
       {!isKnownMember() && it.layer !== 'capital' && <p className="muted small">Were you part of this? Click to add yourself.</p>}
