@@ -1,31 +1,32 @@
 .eco { margin: 0.5rem 0 1rem; position: relative; }
 /* Quiet controls over the picture: the school-thread toggle sits in its top-right corner. */
 .eco-controls { position: absolute; top: 0.6rem; right: 0.8rem; z-index: 5; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 1.6rem); }
-.eco-count { font-size: 0.78rem; color: var(--soft); background: rgb(255 255 255 / 0.7); border-radius: 999px; padding: 0.15rem 0.6rem; }
-html[data-theme='dark'] .eco-count { background: rgb(20 19 15 / 0.7); }
-.eco-zoom { display: flex; align-items: center; gap: 0.2rem; background: rgb(255 255 255 / 0.7); border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.35rem; }
+html[data-theme='dark'] .eco-zoom { display: flex; align-items: center; gap: 0.2rem; background: rgb(255 255 255 / 0.7); border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.35rem; }
 html[data-theme='dark'] .eco-zoom { background: rgb(20 19 15 / 0.7); }
 .eco-zoom button { border: 0; background: transparent; font-size: 1.1rem; line-height: 1; width: 1.6rem; height: 1.6rem; border-radius: 50%; cursor: pointer; color: var(--ink); }
 .eco-zoom button:disabled { opacity: 0.3; cursor: default; }
 .eco-zoom input { width: 7rem; accent-color: var(--accent); }
-.eco-more { position: absolute; z-index: 2; font-size: 0.68rem; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: zoom-in; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
-.eco-more:hover, .eco-more:focus-visible { background: var(--accent); color: #fff; }
 .eco-toggle { position: static; font-size: 0.8rem; display: flex; gap: 0.3rem; align-items: center; background: rgb(255 255 255 / 0.7); border: 1px solid var(--line); border-radius: 999px; padding: 0.15rem 0.6rem; color: var(--ink); cursor: pointer; }
 html[data-theme='dark'] .eco-toggle { background: rgb(20 19 15 / 0.7); }
 .sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
-.eco-scroll { touch-action: pan-x pan-y; overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.eco-scroll { touch-action: pan-x pan-y; overflow: auto; scrollbar-width: none; cursor: grab; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.eco-scroll::-webkit-scrollbar { display: none; }
+.eco-scroll:active { cursor: grabbing; }
 .eco-stage {
   position: relative;
-  /* Sky (funds) at the top, growth (companies) in the middle, soil (community) at the bottom. Kept pale so logos and threads stay readable. */
-  --sky: #dbeaf9; --leaf: #e4f1df; --soil: #e6d8c6;
-  background: linear-gradient(to bottom, var(--sky) 0%, var(--sky) 8%, var(--leaf) 30%, var(--leaf) 66%, var(--soil) 92%, var(--soil) 100%);
+  /* Each section is a pale tinted band behind its lanes: funds (sky), companies (leaf), community (soil). */
+  --sky: #e6f0fa; --leaf: #eef6ea; --soil: #f1e8dc;
+  background: var(--surface);
 }
-.eco-stage.vert { background: linear-gradient(to right, var(--sky) 0%, var(--sky) 8%, var(--leaf) 30%, var(--leaf) 66%, var(--soil) 92%, var(--soil) 100%); }
+.eco-band.capital { background: var(--sky); }
+.eco-band.company { background: var(--leaf); }
+.eco-band.support { background: var(--soil); }
 html[data-theme='dark'] .eco-stage { --sky: #1b2a40; --leaf: #1b3022; --soil: #35291d; }
 .eco-band { position: absolute; left: 0; right: 0; pointer-events: none; }
 .eco-band span { position: absolute; left: 14px; top: 10px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .eco-band.capital span { color: #1d4f91; }
-.eco-band.support span { color: #7a4f24; top: auto; bottom: 34px; }
+.eco-band.support span { color: #7a4f24; }
+.eco-band.company span { color: #2f6b3a; }
 html[data-theme='dark'] html[data-theme='dark'] .eco-threads { position: absolute; inset: 0; }
 .thread { fill: none; stroke: #8b8b86; stroke-opacity: 0.2; stroke-linecap: round; transition: stroke-opacity 0.15s; }
 .thread.on { stroke: #d98c00; stroke-opacity: 0.95; }
@@ -37,11 +38,10 @@ html[data-theme='dark'] html[data-theme='dark'] .eco-threads { position: absolut
 @media (prefers-reduced-motion: reduce) { .logo { transition: opacity 0.15s, transform 0.15s; animation: none; } }
 .logo:hover, .logo:focus-visible { transform: scale(1.08); z-index: 3; }
 .logo.dim { opacity: 0.22; }
-.logo.closed { opacity: 0.65; }
 .logo.tiny { border-radius: 3px; }
 .logo.capital { border-radius: 50%; background: var(--surface); color: #1d4f91; box-shadow: none; border: 3px solid #1d4f91; }
 .logo.support { background: var(--surface); color: #7a4f24; box-shadow: none; border: 3px solid #8a5a2b; }
-.logo-label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; font-style: normal; font-weight: 500; font-size: 0.72rem; line-height: 1.15; color: var(--ink); white-space: nowrap; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; background: rgb(255 255 255 / 0.7); border-radius: 4px; padding: 0 3px; pointer-events: none; }
+.logo-label { position: absolute; top: 50%; left: 100%; transform: translateY(-50%); margin-left: 6px; font-style: normal; font-weight: 500; font-size: 0.72rem; line-height: 1.15; color: var(--ink); white-space: nowrap; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; background: rgb(255 255 255 / 0.7); border-radius: 4px; padding: 0 3px; pointer-events: none; }
 /* Names too small to print without crowding appear on hover or keyboard focus instead. */
 .logo-label.hover-only { display: none; }
 .logo:hover .logo-label.hover-only, .logo:focus-visible .logo-label.hover-only { display: block; z-index: 4; }
@@ -60,16 +60,7 @@ html[data-theme='dark'] .logo-label { background: rgb(20 19 15 / 0.7); }
 .eco-list .link { background: none; border: 0; padding: 0; font-weight: 600; color: var(--ink); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .logo, .thread { transition: none; } }
 @media (max-width: 700px) { .eco-panel { top: auto; width: 100%; max-height: 70%; border-left: 0; border-top: 1px solid var(--line); } }
-/* Phone layout: time runs down the page, the three layers are columns. */
-.eco-band.vert { top: 0; bottom: 0; right: auto; }
-.eco-band.vert span { left: 2px; top: 6px; bottom: auto; writing-mode: horizontal-tb; font-size: 0.58rem; letter-spacing: 0.06em; }
-.eco-band.vert.capital span { left: auto; right: 2px; }
-.eco-band.vert.support span { top: 6px; bottom: auto; }
-html[data-theme='dark'] html[data-theme='dark'] .eco-tick.vert { transform: translateY(-50%); font-size: 0.62rem; }
 @media (max-width: 700px) {
-  .eco-scroll { overflow-x: hidden; }
-  .logo-label { display: none; }
-  .logo:focus-visible .logo-label, .logo:hover .logo-label { display: block; z-index: 4; }
   .logo { min-width: 14px; min-height: 14px; }
   .eco-card { width: min(280px, calc(100vw - 40px)); }
 }
@@ -89,7 +80,13 @@ html[data-theme='dark'] .logo.support { color: #d9b48a; border-color: #b98a55; }
 .eco-life.dim { opacity: 0.08; }
 .eco-life.open::after { content: ''; position: absolute; right: -6px; top: -4px; border-left: 8px solid var(--c); border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
 .eco-life.capped::after { content: ''; position: absolute; right: -2px; top: -3px; width: 4px; height: 10px; background: var(--c); border-radius: 1px; }
-.eco-stage.vert .eco-life { width: 4px; height: auto; }
-.eco-stage.vert .eco-life.open::after { right: auto; top: auto; left: -4px; bottom: -6px; border: 0; border-top: 8px solid var(--c); border-left: 6px solid transparent; border-right: 6px solid transparent; }
-.eco-stage.vert .eco-life.capped::after { right: auto; top: auto; bottom: -2px; left: -3px; width: 10px; height: 4px; }
 @media (prefers-reduced-motion: reduce) { .eco-life { transition: opacity 0.15s; animation: none; } }
+
+/* Lanes: faint year lines, a shelf for organizations with no year, and a name pinned at the left edge when a lane's logo has scrolled away. */
+.eco-grid { position: absolute; width: 0; border-left: 1px dashed var(--line); pointer-events: none; }
+.eco-shelf { position: absolute; margin: 0; font-size: 0.74rem; color: var(--soft); pointer-events: none; }
+.eco-sticky { position: absolute; z-index: 2; font-size: 0.72rem; font-weight: 500; line-height: 18px; color: var(--ink); background: rgb(255 255 255 / 0.8); border-radius: 4px; padding: 0 4px; pointer-events: none; }
+html[data-theme='dark'] .eco-sticky { background: rgb(20 19 15 / 0.8); }
+.eco-life.unknown { background: linear-gradient(to right, var(--c), transparent); opacity: 0.35; }
+.eco-fit { width: auto !important; border-radius: 999px !important; padding: 0 0.6rem; font-size: 0.78rem !important; }
+.eco-band span { position: absolute; top: 3px; z-index: 1; }

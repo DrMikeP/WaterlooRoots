@@ -50,10 +50,12 @@ describe('ecosystem accessibility', () => {
     expect(labels).toEqual(items.map((i) => i.name))
   })
 
-  it('keeps the text list reachable with a button, and uses the phone layout on a narrow screen', () => {
-    expect(desktop).toContain('List view')
-    expect(phone).toContain('List view')
-    expect(phone).toContain('eco-band capital vert')
-    expect(desktop).not.toContain('eco-band capital vert')
+  it('keeps the text list reachable with a button, and has a Fit control and no hidden-company counts', () => {
+    for (const out of [desktop, phone]) {
+      expect(out).toContain('List view')
+      expect(out).toContain('>Fit<')
+      expect(out).not.toContain('eco-more')
+      expect(out).not.toMatch(/\d+ of \d+ companies/)
+    }
   })
 })
