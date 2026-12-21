@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/admin'
+import ApiKeys from './ApiKeys'
 
 export default function Admins({ me }: { me: string }) {
   const [emails, setEmails] = useState<string[]>([])
@@ -34,6 +35,7 @@ export default function Admins({ me }: { me: string }) {
           ))}
         </tbody>
       </table>
+      <ApiKeys />
     </div>
   )
 }

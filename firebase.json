@@ -8,6 +8,10 @@
         "function": { "functionId": "health", "region": "northamerica-northeast2" }
       },
       {
+        "source": "/api/v1/**",
+        "function": { "functionId": "researchApi", "region": "northamerica-northeast2" }
+      },
+      {
         "source": "/graph.json",
         "function": { "functionId": "graph", "region": "northamerica-northeast2" }
       },

@@ -1,0 +1,65 @@
+/**
+ * Review queue for research batches. A batch from a key without auto-accept waits here until an admin approves it;
+ * nothing reaches the live database before that. Auto-accept is per key and off by default.
+ */
+import type { Firestore } from 'firebase-admin/firestore'
+import { applyBatch, BatchError, type Applied } from './apply.js'
+import { MAX_PENDING_PER_KEY, ApiAuthError } from './keys.js'
+
+export interface QueueRow {
+  id: string
+  at: string
+  by: string
+  status: 'pending' | 'approved' | 'rejected' | 'failed'
+  summary: Applied
+  sources: { label: string; url: string }[]
+  facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
+  note?: string
+}
+
+export async function submitBatch(db: Firestore, key: { id: string; label: string; autoAccept: boolean }, raw: unknown, opts: { replace?: boolean; all?: boolean }): Promise<{ queued?: string; applied?: Applied; summary: Applied }> {
+  // Full validation first, with nothing written, so a bad batch is refused whether or not it would be queued.
+  const summary = await applyBatch(db, raw, key.label, { ...opts, dryRun: true })
+  if (key.autoAccept) return { applied: await applyBatch(db, raw, key.label, opts), summary }
+  const pending = (await db.collection('apiQueue').where('keyId', '==', key.id).where('status', '==', 'pending').count().get()).data().count
+  if (pending >= MAX_PENDING_PER_KEY) throw new ApiAuthError(429, `This key already has ${pending} batches waiting for review; wait for them to be approved`)
+  const b = raw as { sources?: Record<string, { label: string; url: string }>; companyFacts?: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: { peak: number } }[] }
+  const ref = await db.collection('apiQueue').add({
+    at: new Date().toISOString(),
+    by: key.label,
+    keyId: key.id,
+    status: 'pending',
+    batch: JSON.stringify(raw),
+    opts: { replace: opts.replace === true, all: opts.all === true },
+    summary,
+    sources: Object.values(b.sources ?? {}).slice(0, 30),
+    facts: (b.companyFacts ?? []).slice(0, 60).map((f) => ({ id: f.id, ...(f.foundedYear && { foundedYear: f.foundedYear }), ...(f.hqCity && { hqCity: f.hqCity }), ...(f.endYear && { endYear: f.endYear }), ...(f.headcount && { headcount: f.headcount.peak }) })),
+  })
+  return { queued: ref.id, summary }
+}
+
+export async function listQueue(db: Firestore): Promise<QueueRow[]> {
+  const snap = await db.collection('apiQueue').orderBy('at', 'desc').limit(100).get()
+  return snap.docs.map((d) => ({ id: d.id, at: d.get('at'), by: d.get('by'), status: d.get('status'), summary: d.get('summary'), sources: d.get('sources') ?? [], facts: d.get('facts') ?? [], ...(d.get('note') && { note: d.get('note') }) }))
+}
+
+export async function approve(db: Firestore, id: string, admin: string): Promise<Applied> {
+  const ref = db.doc(`apiQueue/${id}`)
+  const snap = await ref.get()
+  if (!snap.exists || snap.get('status') !== 'pending') throw new BatchError('That batch is not waiting for review')
+  try {
+    const applied = await applyBatch(db, JSON.parse(snap.get('batch')), `${snap.get('by')} (approved by ${admin})`, snap.get('opts') ?? {})
+    await ref.update({ status: 'approved', decidedBy: admin, decidedAt: new Date().toISOString(), batch: '' })
+    return applied
+  } catch (e) {
+    await ref.update({ status: 'failed', note: (e as Error).message.slice(0, 300), decidedBy: admin, decidedAt: new Date().toISOString() })
+    throw e
+  }
+}
+
+export async function reject(db: Firestore, id: string, admin: string) {
+  const ref = db.doc(`apiQueue/${id}`)
+  const snap = await ref.get()
+  if (!snap.exists || snap.get('status') !== 'pending') throw new BatchError('That batch is not waiting for review')
+  await ref.update({ status: 'rejected', decidedBy: admin, decidedAt: new Date().toISOString(), batch: '' })
+}

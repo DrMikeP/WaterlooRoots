@@ -1,23 +1,23 @@
 /**
- * Goose fills the gaps in the Waterloo seed from public web sources.
- *   ANTHROPIC_API_KEY=... node lib/cli/gooseSeed.js [--limit 10] [--dry-run] ../docs/seed/waterloo
- * Reads every seed-*.json in the folder, looks up the organizations with missing facts, and writes the
- * answers to the next seed-goose-N.json. Review that file (and its sources) before merging it.
+ * Goose researches the gaps in the live database and queues what it finds (sourced facts only) for approval in /admin.
+ *   ANTHROPIC_API_KEY=... GOOGLE_CLOUD_PROJECT=waterlooroots node lib/cli/gooseSeed.js [--limit 10] [--dry-run]
+ * Needs Google application-default credentials with Firestore access (the one-click GitHub Action has them).
+ * The same job can be done from any machine through the research API (docs/RESEARCH_API.md).
  */
-import fs from 'node:fs'
-import path from 'node:path'
-import { mergeSeeds } from '../seed/toRecords.js'
-import { buildBatch, findGaps, researchOne } from '../seed/goose.js'
+import { initializeApp } from 'firebase-admin/app'
+import { getFirestore } from 'firebase-admin/firestore'
+import { submitBatch } from '../api/queue.js'
+import { loadGaps } from '../api/gaps.js'
+import { buildBatch, researchOne } from '../seed/goose.js'
 
 const args = process.argv.slice(2)
 const flag = (n: string) => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0 }
 const opt = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined }
 const dry = flag('--dry-run')
 const limit = Number(opt('--limit') ?? 10)
-const dir = args[0] ?? 'docs/seed/waterloo'
-const files = fs.readdirSync(dir).filter((f) => /^seed-.*\.json$/.test(f)).sort()
-const merged = mergeSeeds(files.map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))) as { companies: Parameters<typeof findGaps>[0] }
-const gaps = findGaps(merged.companies)
+initializeApp({ projectId: process.env.GOOGLE_CLOUD_PROJECT ?? 'waterlooroots' })
+const db = getFirestore()
+const gaps = await loadGaps(db)
 console.error(`${gaps.length} organizations have gaps; looking up ${Math.min(limit, gaps.length)}.`)
 for (const g of gaps.slice(0, limit)) console.error(`  ${g.id}: ${g.gaps.join(', ')}`)
 if (dry) process.exit(0)
@@ -33,9 +33,8 @@ for (const g of gaps.slice(0, limit)) {
     console.error(`  ${g.id}: failed (${(e as Error).message})`)
   }
 }
-const n = Math.max(0, ...files.map((f) => Number(/^seed-goose-(\d+)\.json$/.exec(f)?.[1] ?? 0))) + 1
-const batch = buildBatch(results, n, new Date().toISOString())
-if (!batch.companyFacts.length) { console.error('Nothing new was found; no file written.'); process.exit(0) }
-const out = path.join(dir, `seed-goose-${n}.json`)
-fs.writeFileSync(out, JSON.stringify(batch, null, 1) + '\n')
-console.error(`Wrote ${out} with facts for ${batch.companyFacts.length} companies.`)
+const batch = buildBatch(results, 1, new Date().toISOString())
+if (!batch.companyFacts.length) { console.error('Nothing new was found.'); process.exit(0) }
+// Goose goes through the same review queue as any outside agent: approve its batch in /admin.
+const r = await submitBatch(db, { id: 'goose', label: 'goose', autoAccept: false }, batch, {})
+console.error(`Queued facts for ${r.summary.updatedCompanies.length} companies. Approve them in /admin > Admins > Research queue.`)
