@@ -12,6 +12,7 @@ import { ClaimError, createClaimInvite } from './handlers.js'
 import { Role, roleId } from '../model/schema.js'
 
 const year = z.number().int().min(1900).max(2100)
+import { isSuppressed } from '../mail/outbox.js'
 export const TagInput = z.object({
   companyId: z.string().min(1).max(100),
   people: z
@@ -100,6 +101,11 @@ export async function tagTeammates(db: Firestore, founderId: string, input: unkn
     const { token } = await createClaimInvite(db, id, founderId, 'founder', now)
     const link = `${origin}/claim/${token}`
     if (p.email) {
+      if (await isSuppressed(db, p.email)) {
+        // They asked us never to email them: hand the link back instead.
+        results.push({ name: p.name, personId: id, outcome: 'link', link })
+        continue
+      }
       const key = sha(p.email.toLowerCase())
       const log = db.doc(`referralLog/${key}`)
       if ((await log.get()).exists) {

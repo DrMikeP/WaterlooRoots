@@ -107,6 +107,17 @@ This creates a deploy-only service account and lets **only** the GitHub reposito
 
    It asks you to paste the key (nothing shows on screen), stores it, and lets the functions
    and the GitHub deploy use it. Run it again to replace a key.
+4. Set the mailing address that goes in every email's footer (Canada's anti-spam law requires
+   one; emails stay queued until it is set). Use a business or PO box address you are happy to
+   have in the emails:
+
+   ```bash
+   bash <(curl -fsSL https://raw.githubusercontent.com/DrMikeP/WaterlooRoots/main/scripts/gcp/set-mail-address.sh) "PO Box 123, Waterloo, ON N2J 0A0"
+   ```
+
+   Emails are sent from `hello@mail.waterlooroots.ca`; replies go to `hello@waterlooroots.ca`
+   (set up forwarding for that address in Namecheap). Every email carries a one-click
+   unsubscribe link, and an address that unsubscribes is never emailed again.
 
 ### I. Custom domain for the website (Phase 9)
 
