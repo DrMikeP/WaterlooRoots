@@ -65,3 +65,6 @@ html[data-theme='dark'] .eco-band.capital span { color: #8db8f0; }
 html[data-theme='dark'] .eco-band.support span { color: #d9b48a; }
 html[data-theme='dark'] .logo.capital { color: #8db8f0; border-color: #8db8f0; }
 html[data-theme='dark'] .logo.support { color: #d9b48a; border-color: #b98a55; }
+.eco-card .close { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 1.2rem; line-height: 1; cursor: pointer; color: var(--soft); }
+.eco-card.pinned { border-color: var(--accent); }
+.eco-card.pinned b { padding-right: 1.2rem; display: inline-block; }
