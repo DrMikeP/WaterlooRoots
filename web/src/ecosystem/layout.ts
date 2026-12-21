@@ -17,6 +17,8 @@ export interface Item {
   people: number
   size: number
   closed: boolean
+  /** Lifespan bar: runs from the logo along the time axis to `end` (px). `open` = still operating (arrow); `capped` = ended by an acquisition (square cap). */
+  life: { to: number | null; open: boolean; capped: boolean; end: number }
   /** An admin-approved logo is held for this organization (served at /logo/<id>). */
   logo?: boolean
   x: number
@@ -90,7 +92,8 @@ export const VERTICAL_LENGTH = 2400
 
 export function buildEcosystem(data: GraphData, opts: Options) {
   const thisYear = opts.thisYear ?? new Date().getFullYear()
-  const raw: Omit<Item, 'x' | 'y' | 'size'>[] = []
+  const raw: Omit<Item, 'x' | 'y' | 'size' | 'life'>[] = []
+  const lives = new Map<string, Omit<Item['life'], 'end'>>()
   const firstSeen = (id: string) => {
     const ys = [
       ...data.memberships.filter((m) => m.companyId === id && m.startYear).map((m) => m.startYear!),
@@ -106,11 +109,15 @@ export function buildEcosystem(data: GraphData, opts: Options) {
     const known = c.foundedYear ?? data.activeYears[c.id]?.from
     const year = known ?? firstSeen(c.id) ?? thisYear
     const ending = c.endYear ?? data.activeYears[c.id]?.to ?? null
+    const acq = (data.events[c.id] ?? []).find((e) => e.kind === 'acquisition')
+    const stillOpen = c.type === 'institution' || ending === null || ending >= thisYear - 1
+    lives.set(c.id, acq ? { to: acq.year, open: false, capped: true } : stillOpen ? { to: null, open: true, capped: false } : { to: ending, open: false, capped: false })
     raw.push({ id: c.id, layer: c.type === 'institution' ? 'support' : 'company', name: c.name, year, yearGuessed: !c.foundedYear && !data.activeYears[c.id], people, ...(c.logo && { logo: true }), closed: ending !== null && ending < thisYear - 1 && !(data.events[c.id]?.length) })
   }
   for (const f of data.funds ?? []) {
     const backed = (data.investments ?? []).filter((i) => i.fundId === f.id)
     const years = backed.map((i) => i.year).filter((y): y is number => !!y)
+    lives.set(f.id, { to: null, open: true, capped: false })
     raw.push({ id: f.id, layer: 'capital', name: f.name, year: f.foundedYear ?? (years.length ? Math.min(...years) : thisYear), yearGuessed: !f.foundedYear, people: backed.length, closed: false })
   }
 
@@ -175,7 +182,9 @@ export function buildEcosystem(data: GraphData, opts: Options) {
           y = cy
         }
       }
-      const item: Item = { ...r, size, x: vertical ? y : px, y: vertical ? px : y }
+      const lf = lives.get(r.id) ?? { to: null, open: true, capped: false }
+      const end = lf.open || lf.to === null ? along - (vertical ? 16 : 40) : Math.max(px, x(lf.to))
+      const item: Item = { ...r, size, life: { ...lf, end }, x: vertical ? y : px, y: vertical ? px : y }
       placed.push(item)
       items.push(item)
     }

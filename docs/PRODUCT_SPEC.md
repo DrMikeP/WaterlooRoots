@@ -160,7 +160,7 @@ its own colour, running from the centre of its logo to the right, to the year it
 - Acquired: the bar ends at the acquisition year with a small square end cap.
 - Newer logos and their bars layer on top of older ones (stacking order = founding year).
 - Bars are ignored when placing logos and don't catch clicks or hovers.
-- End year: the new `endedYear` field on a company (admin or founder, or a Goose suggestion
+- End year: the company's existing `endYear` field (built; the plan's "endedYear" is this same field) (admin or founder, or a Goose suggestion
   approved by an admin); until it is set, the end is inferred: open if anyone holds a current
   role there, otherwise the last year anyone worked there. Acquisitions (§4.1) end the bar.
 

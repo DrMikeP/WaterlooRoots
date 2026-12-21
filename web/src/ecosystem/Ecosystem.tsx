@@ -404,6 +404,14 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
               <span key={tk.year} className={`eco-tick${eco.vertical ? ' vert' : ''}`} style={eco.vertical ? { top: tk.x, left: 2 } : { left: tk.x, top: eco.height - 26 }}>{tk.year}</span>
             ))}
             {eco.items.map((it) => (
+              <i
+                key={`life-${it.id}`}
+                aria-hidden="true"
+                className={`eco-life${it.life.open ? ' open' : ''}${it.life.capped ? ' capped' : ''}${lit && !lit.has(it.id) ? ' dim' : ''}`}
+                style={eco.vertical ? { left: it.x - 2, top: it.y, height: Math.max(0, it.life.end - it.y), ['--c' as string]: `hsl(${hue(it.id)} 38% 40%)` } : { left: it.x, top: it.y - 2, width: Math.max(0, it.life.end - it.x), ['--c' as string]: `hsl(${hue(it.id)} 38% 40%)` }}
+              />
+            ))}
+            {eco.items.map((it) => (
               <Fragment key={it.id}>
               {!!eco.hiddenUnder.get(it.id) && (
                 <button

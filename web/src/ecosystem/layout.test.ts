@@ -102,4 +102,18 @@ describe('ecosystem layout', () => {
       for (const id of out.hiddenUnder.keys()) expect(shown.has(id)).toBe(true)
     })
   })
+
+  describe('lifespan bars', () => {
+    it('runs open organizations to the right edge and closed ones to their closing year', () => {
+      const e = buildEcosystem(stressGraph(200), { education: true, thisYear: 2026, zoom: 1, viewWidth: 1000 })
+      for (const i of e.items) expect(i.life.end).toBeGreaterThanOrEqual(i.x)
+      const open = e.items.filter((i) => i.life.open)
+      expect(open.length).toBeGreaterThan(0)
+      expect(new Set(open.map((i) => i.life.end))).toEqual(new Set([e.width - 40]))
+      const ended = e.items.filter((i) => !i.life.open && i.life.to)
+      expect(ended.length).toBeGreaterThan(0)
+      for (const i of ended) expect(i.life.end).toBeCloseTo(Math.max(i.x, e.x(i.life.to!)), 5)
+      expect(e.items.some((i) => i.life.capped)).toBe(true)
+    })
+  })
 })
