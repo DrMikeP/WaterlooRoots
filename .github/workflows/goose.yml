@@ -55,7 +55,9 @@ jobs:
 
       - name: Rebuild the front-page snapshot
         working-directory: functions
-        run: node lib/cli/seedImport.js ../docs/seed/waterloo/seed-v*.json ../docs/seed/waterloo/seed-goose-*.json --out ../web/public/seed-graph.json
+        run: |
+          shopt -s nullglob
+          node lib/cli/seedImport.js ../docs/seed/waterloo/seed-v*.json ../docs/seed/waterloo/seed-goose-*.json --out ../web/public/seed-graph.json
 
       - name: Open a pull request
         env:
