@@ -35,6 +35,7 @@ for (const g of gaps.slice(0, limit)) {
 }
 const n = Math.max(0, ...files.map((f) => Number(/^seed-goose-(\d+)\.json$/.exec(f)?.[1] ?? 0))) + 1
 const batch = buildBatch(results, n, new Date().toISOString())
+if (!batch.companyFacts.length) { console.error('Nothing new was found; no file written.'); process.exit(0) }
 const out = path.join(dir, `seed-goose-${n}.json`)
 fs.writeFileSync(out, JSON.stringify(batch, null, 1) + '\n')
 console.error(`Wrote ${out} with facts for ${batch.companyFacts.length} companies.`)

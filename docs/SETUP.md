@@ -219,12 +219,12 @@ GitHub repository.
 
 ## Goose research on the seed gaps
 
-Goose looks up the facts the Waterloo seed lacks (founded year, headquarters, peak headcount, closing year, venture funding) and writes them to a new batch file for review. In Cloud Shell, in a clone of the repo:
+One click: GitHub > Actions > **Goose research** > Run workflow (it asks how many organizations, default 30). Goose looks up the facts the Waterloo seed lacks (founded year, headquarters, peak headcount, closing year, venture funding), using the stored `ANTHROPIC_API_KEY`, and opens a pull request with a new `docs/seed/waterloo/seed-goose-N.json` and the rebuilt front-page snapshot. Every fact names an https source (never LinkedIn). Skim it and merge to publish; nothing goes live before that. If Actions may not open pull requests in this repo, the run summary links the branch so you can open one (or enable Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests").
+
+To run it by hand instead (in a clone, in Cloud Shell):
 
 ```
 cd functions && npm ci && npm run build
 ANTHROPIC_API_KEY=$(gcloud secrets versions access latest --secret=ANTHROPIC_API_KEY --project=waterlooroots) \
-  node lib/cli/gooseSeed.js --limit 10 ../docs/seed/waterloo      # add --dry-run to just list the gaps
+  node lib/cli/gooseSeed.js --limit 10 ../docs/seed/waterloo      # --dry-run just lists the gaps
 ```
-
-It writes `docs/seed/waterloo/seed-goose-N.json`. Every fact carries an https source (never LinkedIn). Open a pull request with the file; after review, `node lib/cli/seedImport.js docs/seed/waterloo/seed-*.json --out web/public/seed-graph.json` rebuilds the front-page snapshot.
