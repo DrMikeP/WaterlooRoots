@@ -172,6 +172,7 @@ export const api = {
   apiQueue: () => call<void, ApiQueueRow[]>('adminListApiQueue')().then((r) => r.data),
   approveApiBatch: (id: string) => call<{ id: string }, unknown>('adminApproveApiBatch')({ id }).then((r) => r.data),
   rejectApiBatch: (id: string) => call<{ id: string }, void>('adminRejectApiBatch')({ id }).then(() => undefined),
+  uploadBatch: (batch: unknown, o: { applyNow: boolean; replace: boolean }) => call<{ batch: unknown; applyNow: boolean; replace: boolean }, { queued: string | null; applied: { logoErrors?: string[] } | null; summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[] } }>('adminUploadBatch')({ batch, ...o }).then((r) => r.data),
   sendTestEmail: () => call<void, { sentTo: string }>('adminSendTestEmail')().then((r) => r.data),
   overview: () => call<void, Overview>('adminOverview')().then((r) => r.data),
   people: () => call<void, PersonRow[]>('adminListPeople')().then((r) => r.data),

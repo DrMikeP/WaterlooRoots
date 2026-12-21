@@ -11,6 +11,9 @@ The database is the single source of truth. The repository holds code and schema
 ## Keys
 /admin > Admins > **Research API keys** > name the machine > Create a key. The key (`wr_…`) is shown once; only its hash is stored. Revoke it there at any time. A key allows 500 requests a day and can only use the endpoints below (it cannot read people's private data, send email or change admins).
 
+## Uploading a file instead
+/admin > Admins > **Upload a batch**: choose a batch JSON file. It gets the same checks and waits in the same queue (tick *Publish right away* to skip it); you are signed in as yourself, so no key is needed.
+
 ## Endpoints
 Base URL `https://waterlooroots.web.app/api/v1` (later `https://waterlooroots.ca/api/v1`). Header: `Authorization: Bearer wr_…`.
 

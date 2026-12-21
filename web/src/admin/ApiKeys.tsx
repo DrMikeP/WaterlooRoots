@@ -7,6 +7,9 @@ type Key = Awaited<ReturnType<typeof api.apiKeys>>[number]
 export default function ApiKeys() {
   const [keys, setKeys] = useState<Key[]>([])
   const [label, setLabel] = useState('')
+  const [upNote, setUpNote] = useState<string>()
+  const [applyNow, setApplyNow] = useState(false)
+  const [replace, setReplace] = useState(false)
   const [fresh, setFresh] = useState<string>()
   const [error, setError] = useState<string>()
   const [queue, setQueue] = useState<ApiQueueRow[]>([])
@@ -33,6 +36,22 @@ export default function ApiKeys() {
       await load()
     } catch (e) {
       setError((e as Error).message)
+    }
+  }
+  const upload = async (file: File | undefined) => {
+    if (!file) return
+    setError(undefined)
+    setUpNote('Checking…')
+    try {
+      const batch: unknown = JSON.parse(await file.text())
+      const r = await api.uploadBatch(batch, { applyNow, replace })
+      const sum = r.summary
+      const what = `${sum.newCompanies.length} new and ${sum.updatedCompanies.length} updated companies, ${sum.people} people${sum.logos?.length ? `, ${sum.logos.length} logos` : ''}`
+      setUpNote(r.queued ? `Checked and queued for review: ${what}. Approve it below.` : `Applied now: ${what}.${r.applied?.logoErrors?.length ? ` Logo problems: ${r.applied.logoErrors.join('; ')}` : ''}`)
+      await loadQueue()
+    } catch (e) {
+      setUpNote(undefined)
+      setError(e instanceof SyntaxError ? 'That file is not valid JSON.' : (e as Error).message)
     }
   }
   const revoke = async (k: Key) => {
@@ -63,6 +82,16 @@ export default function ApiKeys() {
           Create a key
         </button>
       </p>
+      <h3>Upload a batch</h3>
+      <p className="muted">Choose a research batch file (the JSON format in docs/RESEARCH_API.md). It gets the same checks as the API and, unless you tick the box, waits in the queue below for your approval.</p>
+      <p>
+        <input type="file" accept="application/json,.json" aria-label="Batch JSON file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = '' }} />
+      </p>
+      <p>
+        <label><input type="checkbox" checked={applyNow} onChange={(e) => setApplyNow(e.target.checked)} /> Publish right away (skip the queue)</label>{' '}
+        <label><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Overwrite existing facts and logos</label>
+      </p>
+      {upNote && <p role="status">{upNote}</p>}
       <h3>Research queue</h3>
       {!queue.length && <p className="muted">Nothing has been sent yet.</p>}
       {queue.map((r) => (
