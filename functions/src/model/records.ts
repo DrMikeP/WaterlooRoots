@@ -137,12 +137,45 @@ export const isNameable = (p: { status: string; publicSource?: string }) => p.st
  * (memberships, links, education, board seats, `via` lists, connector lists) is filtered to the
  * people who may be named.
  */
+/** Moves between organizations by people who may not be named: only counts per pair survive, never who. Mirrors buildThreads in the web layout. */
+export function anonymousThreads(g: GraphData, keep: (personId: string) => boolean): NonNullable<GraphData['anonThreads']> {
+  const orgs = new Set(g.companies.map((c) => c.id))
+  const inst = new Set(g.companies.filter((c) => c.type === 'institution').map((c) => c.id))
+  const stops = new Map<string, { id: string; year: number; end: number }[]>()
+  const add = (personId: string, id: string, start?: number, end?: number) => {
+    if (keep(personId) || !orgs.has(id)) return
+    stops.set(personId, [...(stops.get(personId) ?? []), { id, year: start ?? end ?? 0, end: end ?? start ?? 0 }])
+  }
+  for (const m of g.memberships) add(m.personId, m.companyId, m.startYear, m.current ? undefined : m.endYear)
+  for (const f of g.fundRoles ?? []) add(f.personId, f.fundId, f.startYear, f.current ? undefined : f.endYear)
+  for (const e of g.education) add(e.personId, e.institutionId, e.startYear, e.endYear)
+  const counts = new Map<string, { from: string; to: string; count: number; edu?: true }>()
+  for (const list of stops.values()) {
+    const sorted = [...list].sort((a, b) => a.year - b.year || a.end - b.end)
+    const seen = new Set<string>()
+    for (let i = 0; i + 1 < sorted.length; i++) {
+      const a = sorted[i], b = sorted[i + 1]
+      if (a.id === b.id) continue
+      const key = `${a.id}>${b.id}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const t = counts.get(key) ?? { from: a.id, to: b.id, count: 0 }
+      t.count++
+      if (inst.has(a.id) || inst.has(b.id)) t.edu = true
+      counts.set(key, t)
+    }
+  }
+  return [...counts.values()].sort((x, y) => `${x.from}>${x.to}`.localeCompare(`${y.from}>${y.to}`))
+}
+
 export function redactUnclaimed(g: GraphData, nameable: (personId: string) => boolean): GraphData {
   const keep = (id: string) => nameable(id)
   const unclaimed = new Map<string, Set<string>>()
   for (const m of g.memberships) if (!keep(m.personId)) unclaimed.set(m.companyId, (unclaimed.get(m.companyId) ?? new Set()).add(m.personId))
+  const anonThreads = anonymousThreads(g, keep)
   return {
     ...g,
+    ...(anonThreads.length && { anonThreads }),
     people: g.people.filter((p) => keep(p.id)),
     memberships: g.memberships.filter((m) => keep(m.personId)),
     ...(g.fundRoles && { fundRoles: g.fundRoles.filter((f) => keep(f.personId)) }),

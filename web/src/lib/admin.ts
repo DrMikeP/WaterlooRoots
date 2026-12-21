@@ -185,6 +185,8 @@ export const api = {
   createApiKey: (label: string) => call<{ label: string }, { key: string; id: string }>('adminCreateApiKey')({ label }).then((r) => r.data),
   revokeApiKey: (id: string) => call<{ id: string }, void>('adminRevokeApiKey')({ id }).then(() => undefined),
   setApiKeyAutoAccept: (id: string, on: boolean) => call<{ id: string; on: boolean }, void>('adminSetApiKeyAutoAccept')({ id, on }).then(() => undefined),
+  addRequests: () => call<void, AddRequestRow[]>('adminListAddRequests')().then((r) => r.data),
+  resolveAddRequest: (id: string, status: 'done' | 'dismissed') => call<{ id: string; status: string }, void>('adminResolveAddRequest')({ id, status }).then(() => undefined),
   apiQueue: () => call<void, ApiQueueRow[]>('adminListApiQueue')().then((r) => r.data),
   approveApiBatch: (id: string) => call<{ id: string }, unknown>('adminApproveApiBatch')({ id }).then((r) => r.data),
   rejectApiBatch: (id: string) => call<{ id: string }, void>('adminRejectApiBatch')({ id }).then(() => undefined),
@@ -200,6 +202,7 @@ export const api = {
   publish: () => call<void, { people: number; companies: number; links: number }>('adminPublish')().then((r) => r.data),
 }
 
+export interface AddRequestRow { id: string; name: string; email: string; note: string; linkedinUrl?: string; companyId?: string; fromId?: string; toId?: string; status: 'open' | 'done' | 'dismissed'; createdAt: string }
 export interface ApiQueueRow {
   id: string
   at: string

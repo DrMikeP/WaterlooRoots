@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/admin'
+import AddRequests from './AddRequests'
 import ApiKeys from './ApiKeys'
 
 export default function Admins({ me }: { me: string }) {
@@ -35,6 +36,7 @@ export default function Admins({ me }: { me: string }) {
           ))}
         </tbody>
       </table>
+      <AddRequests />
       <ApiKeys />
     </div>
   )

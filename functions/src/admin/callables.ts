@@ -10,6 +10,7 @@ import { createKey, listKeys, revokeKey, setAutoAccept } from '../api/keys.js'
 import { approve, listQueue, reject, submitBatch } from '../api/queue.js'
 import { ApiAuthError } from '../api/keys.js'
 import { BatchError } from '../api/apply.js'
+import { AddRequestError, listAddRequests, resolveAddRequest } from '../claims/addRequests.js'
 import { createClaimInvite, ClaimError } from '../claims/handlers.js'
 import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
 
@@ -89,6 +90,15 @@ export const adminListApiKeys = admin(() => listKeys(getFirestore()))
 export const adminRevokeApiKey = admin((d: { id: string }) => revokeKey(getFirestore(), String(d?.id)))
 
 export const adminSetApiKeyAutoAccept = admin((d: { id: string; on: boolean }) => setAutoAccept(getFirestore(), String(d?.id), d?.on === true))
+export const adminListAddRequests = admin(() => listAddRequests(getFirestore()))
+export const adminResolveAddRequest = admin(async (d: { id: string; status: string }, email) => {
+  try {
+    await resolveAddRequest(getFirestore(), d.id, d.status, email)
+  } catch (e) {
+    if (e instanceof AddRequestError) throw new HttpsError(e.code, e.message)
+    throw e
+  }
+})
 export const adminListApiQueue = admin(() => listQueue(getFirestore()))
 export const adminApproveApiBatch = admin(async (d: { id: string }, email) => {
   try {

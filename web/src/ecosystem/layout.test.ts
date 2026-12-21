@@ -71,6 +71,19 @@ describe('ecosystem layout', () => {
     expect(into.every((t) => t.people.length > 0 && !funds.has(t.from))).toBe(true)
   })
 
+  it('draws a line for moves by people who are not named, counted but never named', () => {
+    const [a, b, c] = data.companies.filter((x) => x.type === 'company').map((x) => x.id)
+    const withAnon = { ...data, anonThreads: [{ from: a, to: b, count: 2 }, { from: b, to: c, count: 1, edu: true as const }, { from: a, to: 'not-on-the-map', count: 1 }] }
+    const plain = buildEcosystem(data, { education: true, thisYear: 2026 }).threads
+    const th = buildEcosystem(withAnon, { education: true, thisYear: 2026 }).threads
+    const line = th.find((x) => x.key === `${a}>${b}`)!
+    expect(line.hidden).toBeGreaterThanOrEqual(2)
+    expect(th.some((x) => x.to === 'not-on-the-map')).toBe(false)
+    expect(th.length).toBeGreaterThanOrEqual(plain.length)
+    // School moves only draw when schools are switched on.
+    expect(buildEcosystem(withAnon, { education: false, thisYear: 2026 }).threads.find((x) => x.key === `${b}>${c}`)?.hidden ?? 0).toBe(0)
+  })
+
   describe('zoom', () => {
     const big = stressGraph(300)
     it('stretches the picture up to six times and shows more organizations as it goes', () => {
