@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { pageTitle } from '../lib/title'
 import { claimApi, type Draft, type Submission } from '../lib/claim'
+import GoogleButton from '../lib/GoogleButton'
 import { sendMemberLink } from '../lib/member'
 import Editor from './Editor'
 import './claim.css'
@@ -77,7 +78,9 @@ function Done({ name, token }: { name: string; token: string }) {
             sendMemberLink(email.trim(), token).then(() => setSent(true), (err: Error) => setError(err.message))
           }}
         >
-          <p>Optional: get a sign-in link so you can update it later. No password.</p>
+          <p>Optional: sign in so you can update it later. No password.</p>
+          <GoogleButton then={() => window.location.assign(`/me?link=${encodeURIComponent(token)}`)} />
+          <p className="muted">or, with an email link:</p>
           <label className="claim-field">Email <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           {error && <p className="alert" role="alert">{error}</p>}
           <button type="submit" className="cta">Email me a sign-in link</button>

@@ -126,6 +126,17 @@ This creates a deploy-only service account and lets **only** the GitHub reposito
    few hours).
 3. **Authentication → Settings → Authorized domains → Add domain** with the same domain.
 
+### Google sign-in (admin page and members)
+
+"Sign in with Google" appears on /admin, on /me and after claiming a profile; the email link stays as the alternative. Switch the provider on once:
+
+1. Firebase console > **Authentication** > **Sign-in method** > **Add new provider** > **Google**.
+2. Turn it **Enable**, pick a public-facing name (Waterloo Roots) and your support email, **Save**.
+3. **Authentication > Settings > Authorized domains**: make sure `waterlooroots.web.app`, `waterlooroots.firebaseapp.com`, `waterlooroots.ca` and `www.waterlooroots.ca` are listed (add any that are missing).
+4. Open /admin and click **Sign in with Google**. The admin list still decides who is an admin: the Google account's email must be on it.
+
+Nothing else changes: Google only vouches for the email address (it must be verified, which Google accounts are), and everything is matched on that. Someone who signed in before by email link and now uses Google with the same address lands on the same account.
+
 ### J. Upgrade Auth to Identity Platform (Phase 3)
 
 Needed so we can block sign-in for non-members at the door (a "blocking function").
