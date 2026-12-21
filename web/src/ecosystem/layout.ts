@@ -149,46 +149,71 @@ export function buildEcosystem(data: GraphData, opts: Options) {
   }
   const cross = vertical ? opts.vertical!.width : HEIGHT
   const k = vertical ? 0.62 : 1 // logo scale
-  const gap = vertical ? 6 : 20
-  const step = vertical ? 6 : 10
+  const gap = vertical ? 6 : 14
+  const step = vertical ? 4 : 5
   const x = makeXScale(years.length ? Math.min(...years) : 1990, Math.max(thisYear, ...(years.length ? years : [thisYear])), along)
   // Bands run across the picture: rows on a laptop, columns on a phone.
   const bands: Record<Layer, [number, number]> = vertical
     ? { capital: [3, CAPITAL_END * cross - 3], company: [CAPITAL_END * cross + 3, SUPPORT_START * cross - 3], support: [SUPPORT_START * cross + 3, cross - 3] }
     : { capital: [24, CAPITAL_END * cross - 24], company: [CAPITAL_END * cross + 20, SUPPORT_START * cross - 20], support: [SUPPORT_START * cross + 24, cross - 44] }
   const items: Item[] = []
+  const minSize = vertical ? 10 : 12
   for (const layer of ['capital', 'company', 'support'] as const) {
     const [top, bottom] = bands[layer]
     const mid = (top + bottom) / 2
-    const placed: Item[] = []
     // Largest first, so the big ones keep the middle line and small ones tuck above and below ("beeswarm").
-    for (const r of raw.filter((r) => r.layer === layer).sort((a, b) => b.people - a.people || a.year - b.year || a.id.localeCompare(b.id))) {
-      const base = layer === 'capital' ? 30 : layer === 'support' ? Math.min(64, logoSize(r.people)) : logoSize(r.people)
-      const size = vertical ? Math.max(14, Math.round(base * k)) : base
-      const px = x(r.year)
-      // Try positions outward from the middle line; keep the roomiest one if none is clear.
-      let y = mid
-      let best = -Infinity
-      for (let n = 0; n < 60; n++) {
-        const off = Math.ceil(n / 2) * step * (n % 2 ? -1 : 1)
-        const cy = mid + off
-        if (cy - size / 2 < top || cy + size / 2 > bottom) continue
-        const room = Math.min(Infinity, ...placed.map((p) => Math.hypot((vertical ? p.y : p.x) - px, (vertical ? p.x : p.y) - cy) - (p.size + size) / 2 - gap))
-        if (room >= 0) {
-          y = cy
-          break
+    const list = raw.filter((r) => r.layer === layer).sort((a, b) => b.people - a.people || a.year - b.year || a.id.localeCompare(b.id))
+    const baseSize = (r: (typeof list)[number]) => (layer === 'capital' ? 30 : layer === 'support' ? Math.min(64, logoSize(r.people)) : Math.min(110, logoSize(r.people))) * k
+    // Place every logo for a given shrink factor; `ok` is false if any had to overlap another.
+    const attempt = (shrink: number) => {
+      const placed: Item[] = []
+      let ok = true
+      for (const r of list) {
+        const size = Math.max(minSize, Math.round(baseSize(r) * shrink))
+        const px = x(r.year)
+        // Try positions outward from the middle line; keep the roomiest one if none is clear.
+        let y = mid
+        let best = -Infinity
+        let found = false
+        for (let n = 0; n < 160; n++) {
+          const off = Math.ceil(n / 2) * step * (n % 2 ? -1 : 1)
+          const cy = mid + off
+          if (cy - size / 2 < top || cy + size / 2 > bottom) continue
+          let room = Infinity
+          for (const p of placed) room = Math.min(room, Math.hypot((vertical ? p.y : p.x) - px, (vertical ? p.x : p.y) - cy) - (p.size + size) / 2 - gap)
+          if (room >= 0) {
+            y = cy
+            found = true
+            break
+          }
+          if (room > best) {
+            best = room
+            y = cy
+          }
         }
-        if (room > best) {
-          best = room
-          y = cy
-        }
+        if (!found) ok = false
+        const lf = lives.get(r.id) ?? { to: null, open: true, capped: false }
+        const end = lf.open || lf.to === null ? along - (vertical ? 16 : 40) : Math.max(px, x(lf.to))
+        placed.push({ ...r, size, life: { ...lf, end }, x: vertical ? y : px, y: vertical ? px : y })
       }
-      const lf = lives.get(r.id) ?? { to: null, open: true, capped: false }
-      const end = lf.open || lf.to === null ? along - (vertical ? 16 : 40) : Math.max(px, x(lf.to))
-      const item: Item = { ...r, size, life: { ...lf, end }, x: vertical ? y : px, y: vertical ? px : y }
-      placed.push(item)
-      items.push(item)
+      return { placed, ok }
     }
+    // No overlapping logos at any zoom: shrink them all just enough to fit the window (never below a tappable minimum).
+    let result = attempt(1)
+    if (!result.ok) {
+      let lo = 0.05, hi = 1
+      let fit = attempt(lo)
+      for (let i = 0; i < 9; i++) {
+        const mid2 = (lo + hi) / 2
+        const t = attempt(mid2)
+        if (t.ok) {
+          lo = mid2
+          fit = t
+        } else hi = mid2
+      }
+      result = fit
+    }
+    items.push(...result.placed)
   }
   // Keyboard (tab) order follows the picture: capital, companies, community, each oldest first.
   const order = { capital: 0, company: 1, support: 2 }
