@@ -166,9 +166,10 @@ export interface CompanyRow {
   website?: string
   hasLogo: boolean
   hidden: boolean
+  lifeStatus?: string
   sources: { label: string; url: string }[]
 }
-export interface CompanyEdit { foundedYear?: number | null; endYear?: number | null; headcount?: number | null; hqCity?: string | null; hidden?: boolean }
+export interface CompanyEdit { lifeStatus?: string | null; foundedYear?: number | null; endYear?: number | null; headcount?: number | null; hqCity?: string | null; hidden?: boolean }
 export interface CompanyList {
   companies: CompanyRow[]
   events: EventRow[]
@@ -241,10 +242,10 @@ export interface ApiQueueRow {
   status: 'pending' | 'approved' | 'rejected' | 'failed'
   summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[]; funds?: string[]; investments?: number; fundRoles?: number }
   sources: { label: string; url: string }[]
-  facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
+  facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number; operating?: string }[]
   /** Funds, investments and fund people, one readable line each. */
   capital?: string[]
   /** What the database holds now, per company (pending batches only). */
-  now?: Record<string, { name?: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }>
+  now?: Record<string, { name?: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number; operating?: string }>
   note?: string
 }

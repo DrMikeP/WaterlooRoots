@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, type CompanyEdit, type CompanyList, type CompanyRow, type EventInput } from '../lib/admin'
 
-type Chip = 'all' | 'nofounded' | 'nologo' | 'hidden'
+type Chip = 'all' | 'nostatus' | 'nofounded' | 'nologo' | 'hidden'
 const CHIPS: { id: Chip; label: string; test: (c: CompanyRow) => boolean }[] = [
   { id: 'all', label: 'All', test: () => true },
   { id: 'nofounded', label: 'No founding year', test: (c) => c.type === 'company' && !c.foundedYear },
+  { id: 'nostatus', label: 'No status', test: (c) => c.type === 'company' && !c.lifeStatus },
   { id: 'nologo', label: 'No logo', test: (c) => !c.hasLogo },
   { id: 'hidden', label: 'Not on public map', test: (c) => c.hidden },
 ]
@@ -75,10 +76,10 @@ export default function Companies() {
 }
 
 function Panel({ c, data, onClose, run }: { c: CompanyRow; data: CompanyList; onClose: () => void; run: (fn: () => Promise<unknown>) => Promise<void> }) {
-  const [f, setF] = useState({ foundedYear: String(c.foundedYear ?? ''), endYear: String(c.endYear ?? ''), headcount: String(c.headcount ?? ''), hqCity: c.hqCity ?? '' })
+  const [f, setF] = useState({ foundedYear: String(c.foundedYear ?? ''), endYear: String(c.endYear ?? ''), headcount: String(c.headcount ?? ''), hqCity: c.hqCity ?? '', lifeStatus: c.lifeStatus ?? '' })
   const [ev, setEv] = useState<EventInput>({ kind: 'acquisition', companyId: c.id, year: THIS_YEAR })
   const history = data.events.filter((e) => e.companyId === c.id)
-  const save = () => run(() => api.updateCompany(c.id, { foundedYear: num(f.foundedYear), endYear: num(f.endYear), headcount: num(f.headcount), hqCity: f.hqCity.trim() || null } satisfies CompanyEdit))
+  const save = () => run(() => api.updateCompany(c.id, { foundedYear: num(f.foundedYear), endYear: num(f.endYear), headcount: num(f.headcount), hqCity: f.hqCity.trim() || null, lifeStatus: f.lifeStatus || null } satisfies CompanyEdit))
   return (
     <aside className="admin-card panel" aria-label={`${c.name} details`}>
       <p><button type="button" className="pill" onClick={onClose}>Close</button></p>
@@ -92,6 +93,15 @@ function Panel({ c, data, onClose, run }: { c: CompanyRow; data: CompanyList; on
         <label>Founded <input inputMode="numeric" value={f.foundedYear} onChange={(e) => setF({ ...f, foundedYear: e.target.value })} /></label>{' '}
         <label>Closed <input inputMode="numeric" value={f.endYear} onChange={(e) => setF({ ...f, endYear: e.target.value })} /></label>{' '}
         <label>Peak headcount <input inputMode="numeric" value={f.headcount} onChange={(e) => setF({ ...f, headcount: e.target.value })} /></label>{' '}
+        <label>Status
+          <select value={f.lifeStatus} onChange={(e) => setF({ ...f, lifeStatus: e.target.value })}>
+            <option value="">Not known yet</option>
+            <option value="operating">Still operating</option>
+            <option value="acquired">Acquired</option>
+            <option value="closed">Closed</option>
+            <option value="unknown">Unknown (fading bar)</option>
+          </select>
+        </label>{' '}
         <label>Headquarters <input value={f.hqCity} onChange={(e) => setF({ ...f, hqCity: e.target.value })} /></label>{' '}
         <button type="submit" className="cta">Save facts</button>
       </form>

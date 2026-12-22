@@ -55,6 +55,8 @@ const Facts = z
     foundedYear: year.nullish(),
     hqCity: z.string().max(120).nullish(),
     endYear: year.nullish(),
+    /** Whether the organization still operates. */
+    operating: z.enum(['operating', 'acquired', 'closed', 'unknown']).optional(),
     headcount: z.object({ peak: z.number().int().positive(), note: z.string().optional(), source: z.string() }).optional(),
     vc: z.object({ raised: z.boolean(), note: z.string().optional(), source: z.string() }).optional(),
     revenue: z.object({ usd: z.number().positive(), year, note: z.string().optional(), source: z.string() }).optional(),
@@ -116,7 +118,7 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
   const brandNew = b.companies.filter((c) => isNew(c.id))
   // A company listed again in a batch counts as facts about it.
   const patches = [
-    ...b.companies.filter((c) => !isNew(c.id)).map((c) => ({ id: c.id, foundedYear: c.foundedYear, hqCity: c.hqCity, endYear: c.endYear, headcount: c.headcount, events: c.events, sources: c.sources })),
+    ...b.companies.filter((c) => !isNew(c.id)).map((c) => ({ id: c.id, foundedYear: c.foundedYear, hqCity: c.hqCity, endYear: c.endYear, operating: (c as { operating?: string }).operating, headcount: c.headcount, events: c.events, sources: c.sources })),
     ...b.companyFacts.filter((f) => !isNew(f.id)),
   ]
   const known = new Set([...existing.keys(), ...brandNew.map((c) => c.id)])
@@ -180,6 +182,7 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
     set('foundedYear', f.foundedYear)
     set('hqCity', f.hqCity)
     set('endYear', f.endYear)
+    set('lifeStatus', (f as { operating?: string }).operating)
     set('headcount', f.headcount?.peak)
     const custom = [...((prev.links as { custom?: { label: string; url: string }[] } | undefined)?.custom ?? [])]
     for (const k of f.sources ?? []) {

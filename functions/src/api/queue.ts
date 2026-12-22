@@ -13,11 +13,11 @@ export interface QueueRow {
   status: 'pending' | 'approved' | 'rejected' | 'failed'
   summary: Applied
   sources: { label: string; url: string }[]
-  facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
+  facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number; operating?: string }[]
   /** Funds, investments and fund people in the batch, one readable line each. */
   capital: string[]
   /** What the database holds now for each company in `facts` (pending batches only), so the review can show Now → Proposed. */
-  now?: Record<string, { name?: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }>
+  now?: Record<string, { name?: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number; operating?: string }>
   note?: string
 }
 
@@ -37,7 +37,7 @@ export async function submitBatch(db: Firestore, key: { id: string; label: strin
   const pending = (await db.collection('apiQueue').where('keyId', '==', key.id).where('status', '==', 'pending').count().get()).data().count
   if (pending >= MAX_PENDING_PER_KEY) throw new ApiAuthError(429, `This key already has ${pending} batches waiting for review; wait for them to be approved`)
   const capital = capitalLines(Batch.parse(raw))
-  const b = raw as { sources?: Record<string, { label: string; url: string }>; companyFacts?: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: { peak: number } }[] }
+  const b = raw as { sources?: Record<string, { label: string; url: string }>; companyFacts?: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: { peak: number }; operating?: string }[] }
   const ref = await db.collection('apiQueue').add({
     at: new Date().toISOString(),
     by: key.label,
@@ -48,7 +48,7 @@ export async function submitBatch(db: Firestore, key: { id: string; label: strin
     summary,
     capital,
     sources: Object.values(b.sources ?? {}).slice(0, 30),
-    facts: (b.companyFacts ?? []).slice(0, 60).map((f) => ({ id: f.id, ...(f.foundedYear && { foundedYear: f.foundedYear }), ...(f.hqCity && { hqCity: f.hqCity }), ...(f.endYear && { endYear: f.endYear }), ...(f.headcount && { headcount: f.headcount.peak }) })),
+    facts: (b.companyFacts ?? []).slice(0, 60).map((f) => ({ id: f.id, ...(f.foundedYear && { foundedYear: f.foundedYear }), ...(f.hqCity && { hqCity: f.hqCity }), ...(f.endYear && { endYear: f.endYear }), ...(f.headcount && { headcount: f.headcount.peak }), ...(f.operating && { operating: f.operating }) })),
   })
   return { queued: ref.id, summary }
 }
@@ -67,7 +67,7 @@ export async function listQueue(db: Firestore): Promise<QueueRow[]> {
     const now: NonNullable<QueueRow['now']> = {}
     if (pending) for (const f of facts) {
       const c = cur.get(f.id)
-      if (c) now[f.id] = { name: c.name, ...(c.foundedYear && { foundedYear: c.foundedYear }), ...(c.hqCity && { hqCity: c.hqCity }), ...(c.endYear && { endYear: c.endYear }), ...(c.headcount && { headcount: c.headcount }) }
+      if (c) now[f.id] = { name: c.name, ...(c.foundedYear && { foundedYear: c.foundedYear }), ...(c.hqCity && { hqCity: c.hqCity }), ...(c.endYear && { endYear: c.endYear }), ...(c.headcount && { headcount: c.headcount }), ...(c.lifeStatus && { operating: c.lifeStatus }) }
     }
     return { id: d.id, at: d.get('at'), by: d.get('by'), status: d.get('status'), summary: d.get('summary'), sources: d.get('sources') ?? [], facts, capital: d.get('capital') ?? [], ...(pending && { now }), ...(d.get('note') && { note: d.get('note') }) }
   })

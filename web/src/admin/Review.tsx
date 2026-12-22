@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { api, type ApiQueueRow } from '../lib/admin'
 
 type Fact = ApiQueueRow['facts'][number]
-const FIELDS: { key: 'foundedYear' | 'hqCity' | 'endYear' | 'headcount'; label: string }[] = [
+const FIELDS: { key: 'foundedYear' | 'hqCity' | 'endYear' | 'headcount' | 'operating'; label: string }[] = [
   { key: 'foundedYear', label: 'Founded' },
   { key: 'hqCity', label: 'Headquarters' },
   { key: 'endYear', label: 'Closed' },
+  { key: 'operating', label: 'Status' },
   { key: 'headcount', label: 'Peak headcount' },
 ]
 
