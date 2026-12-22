@@ -13,7 +13,7 @@ import { BatchError } from '../api/apply.js'
 import { previewPublish, publishHistory } from './publishPreview.js'
 import { AddRequestError, listAddRequests, resolveAddRequest } from '../claims/addRequests.js'
 import { createClaimInvite, ClaimError } from '../claims/handlers.js'
-import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
+import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, updateCompany, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
 
 /** Runs an admin operation; the caller must hold the `admin` claim (set by claimAdmin). */
 function admin<T, R>(fn: (data: T, email: string) => Promise<R> | R, opts: { memory?: '256MiB' | '512MiB' | '1GiB'; timeoutSeconds?: number; secrets?: SecretParam[] } = {}) {
@@ -65,6 +65,7 @@ export const adminSetHidden = admin((d: { ids: string[]; hidden: boolean }) => s
 export const adminPublish = admin((_d: void, email) => publish(getFirestore(), email))
 export const adminPreviewPublish = admin(() => previewPublish(getFirestore()), { memory: '512MiB' })
 export const adminPublishHistory = admin(() => publishHistory(getFirestore()))
+export const adminUpdateCompany = admin(async (d: { id: string } & Record<string, unknown>) => { await updateCompany(getFirestore(), String(d?.id), d); return { id: String(d.id) } })
 export const adminListCompanies = admin(() => listCompanies(getFirestore()))
 export const adminSaveEvent = admin((d: unknown, email) => saveEvent(getFirestore(), d, email))
 export const adminDeleteEvent = admin((d: { id: string }) => deleteEvent(getFirestore(), d.id))

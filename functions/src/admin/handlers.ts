@@ -202,12 +202,50 @@ export async function listCompanies(db: Firestore) {
   const [companies, events] = await Promise.all([db.collection('companies').orderBy('name').get(), db.collection('companyEvents').get()])
   const names = new Map(companies.docs.map((d) => [d.id, d.get('name') as string]))
   return {
-    companies: companies.docs.map((d) => ({ id: d.id, name: d.get('name') as string })),
+    companies: companies.docs.map((d) => ({
+      id: d.id,
+      name: d.get('name') as string,
+      type: (d.get('type') as string | undefined) ?? 'company',
+      ...(d.get('foundedYear') && { foundedYear: d.get('foundedYear') as number }),
+      ...(d.get('hqCity') && { hqCity: d.get('hqCity') as string }),
+      ...(d.get('endYear') && { endYear: d.get('endYear') as number }),
+      ...(d.get('headcount') && { headcount: d.get('headcount') as number }),
+      ...(d.get('links.website') && { website: d.get('links.website') as string }),
+      hasLogo: !!d.get('logo'),
+      hidden: d.get('hiddenFromPublic') === true,
+      sources: ((d.get('links.custom') as { label: string; url: string }[] | undefined) ?? []).slice(0, 10),
+    })),
     events: events.docs.map((d) => {
       const e = CompanyEvent.parse(d.data())
       return { id: d.id, ...e, companyName: names.get(e.companyId) ?? e.companyId, intoCompanyName: e.intoCompanyId ? (names.get(e.intoCompanyId) ?? e.intoCompanyId) : (e.intoName ?? '') }
     }),
   }
+}
+
+/** Edits the facts of one company by hand and/or switches it on or off the public map. Applies to the public map after publishing. */
+export async function updateCompany(db: Firestore, id: string, input: Record<string, unknown>) {
+  const ref = db.doc(`companies/${String(id)}`)
+  const snap = await ref.get()
+  if (!snap.exists) throw new AdminError('invalid-argument', 'Unknown company')
+  const patch: Record<string, unknown> = {}
+  const num = (k: string, min: number, max: number) => {
+    if (!(k in input)) return
+    const v = input[k]
+    if (v === null || v === '') { patch[k] = FieldValue.delete(); return }
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) throw new AdminError('invalid-argument', `${k} is not a valid number`)
+    patch[k] = v
+  }
+  num('foundedYear', 1900, 2100)
+  num('endYear', 1900, 2100)
+  num('headcount', 1, 1_000_000)
+  if ('hqCity' in input) {
+    const v = input.hqCity
+    if (!v) patch.hqCity = FieldValue.delete()
+    else if (typeof v === 'string' && v.length <= 120) patch.hqCity = v.trim()
+    else throw new AdminError('invalid-argument', 'hqCity is not valid')
+  }
+  if ('hidden' in input) patch.hiddenFromPublic = input.hidden === true
+  await ref.update({ ...patch, updatedAt: new Date().toISOString() })
 }
 
 /** Adds or edits a confirmed event (acquisition, rename or merger). Applies to the public map after publishing. */

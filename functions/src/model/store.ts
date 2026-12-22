@@ -76,6 +76,7 @@ export async function loadRecords(db: Firestore): Promise<Records> {
 /** The public snapshot as it would be built from the database right now (nothing is written). */
 export async function buildPublicGraph(db: Firestore, opts: { mode?: 'launch' | 'all' } = {}) {
   const records = await loadRecords(db)
+  for (const [id, c] of records.companies) if (c.hiddenFromPublic) records.companies.delete(id)
   const full = buildSnapshot(records)
   // Launch mode (the default): unclaimed people are counted, never named.
   return opts.mode === 'all' ? full : redactUnclaimed(full, (id) => { const p = records.people.get(id); return !!p && isNameable(p) })

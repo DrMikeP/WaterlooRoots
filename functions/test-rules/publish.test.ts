@@ -2,7 +2,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { publish } from '../src/admin/handlers.js'
+import { publish, updateCompany } from '../src/admin/handlers.js'
 import { previewPublish, publishHistory } from '../src/admin/publishPreview.js'
 import { applyBatch } from '../src/api/apply.js'
 
@@ -49,5 +49,17 @@ describe('publishing', () => {
     const h = await publishHistory(db)
     expect(h).toHaveLength(1)
     expect(h[0]).toMatchObject({ by: 'boss@example.com' })
+  })
+  it('a company switched off the public map is left out of the snapshot, and facts can be edited by hand', async () => {
+    await applyBatch(db, batch('acme', 'Acme Robotics', 2001), 'tester', {}, {} as never)
+    await updateCompany(db, 'acme', { foundedYear: 2003, hqCity: 'Kitchener' })
+    expect((await db.doc('companies/acme').get()).get('foundedYear')).toBe(2003)
+    await expect(updateCompany(db, 'acme', { foundedYear: 12 })).rejects.toThrow()
+    await updateCompany(db, 'acme', { hidden: true })
+    await publish(db, 'a@b.c')
+    expect(JSON.parse((await db.doc('publicGraph/current').get()).get('json')).companies).toHaveLength(0)
+    await updateCompany(db, 'acme', { hidden: false })
+    await publish(db, 'a@b.c')
+    expect(JSON.parse((await db.doc('publicGraph/current').get()).get('json')).companies).toHaveLength(1)
   })
 })
