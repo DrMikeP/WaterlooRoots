@@ -1,6 +1,6 @@
 /**
  * Applies a research batch straight to the live database, then republishes the public snapshot.
- * The batch is the seed-file format (docs/seed/waterloo): new companies and people, plus `companyFacts`
+ * The batch is the seed-file format: new companies and people, plus `companyFacts`
  * for companies that already exist. Facts only fill what is missing unless `replace` is set. Every
  * source must be an https URL. Public sources only: LinkedIn URLs are refused.
  */

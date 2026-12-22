@@ -2,11 +2,24 @@ import { describe, expect, it } from 'vitest'
 import sample from '../../public/sample-graph.json'
 import type { GraphData } from '../graph/types'
 import { stressGraph } from '../lib/stress'
-import seed from '../../public/seed-graph.json'
 import { buildEcosystem, logoSize, makeXScale, transposeEco, zoomFactor } from './layout'
 
 const data = sample as unknown as GraphData
-const seedData = seed as unknown as GraphData
+/** A synthetic graph of about a hundred organizations: companies with spin-offs, schools, closures and acquisitions. */
+const seedData = ((): GraphData => {
+  const g = stressGraph(45)
+  // No funds, and a few organizations nobody has dated yet (they wait on the shelf).
+  const undated = new Set(g.companies.slice(-6).map((c) => c.id))
+  return {
+    ...g,
+    funds: [],
+    investments: [],
+    companies: g.companies.map((c) => (undated.has(c.id) ? { ...c, foundedYear: undefined, endYear: undefined, isWaterlooArea: true } : c)),
+    activeYears: Object.fromEntries(Object.entries(g.activeYears).filter(([id]) => !undated.has(id))),
+    events: Object.fromEntries(Object.entries(g.events).filter(([id]) => !undated.has(id))),
+    primaryParent: Object.fromEntries(Object.entries(g.primaryParent).filter(([id, p]) => !undated.has(id) && !undated.has(p))),
+  }
+})()
 
 describe('ecosystem layout', () => {
   it('sizes logos on a log scale, with one person as a small square', () => {
@@ -168,7 +181,7 @@ describe('ecosystem layout', () => {
   describe('lifespan bars', () => {
     it('ends a bar only at a known end year or an acquisition, never at the founding year', () => {
       const e = buildEcosystem(seedData, { education: true, thisYear: 2026, viewWidth: 1400, viewHeight: 800 })
-      const bb = e.items.find((i) => i.id === 'blackberry')!
+      const bb = e.items.find((i) => !i.shelf && i.layer === 'company' && !seedData.companies.find((c) => c.id === i.id)!.endYear && !seedData.events[i.id])!
       expect(bb.life.end).toBeGreaterThan(bb.x + 100)
       for (const i of e.items.filter((i) => !i.shelf && i.layer === 'company')) {
         const c = seedData.companies.find((c) => c.id === i.id)!

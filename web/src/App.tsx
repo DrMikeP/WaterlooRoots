@@ -18,14 +18,13 @@ declare global {
 }
 
 // The front page is the company family tree (docs/PRODUCT_SPEC.md §4.1). It reads the public
-// snapshot at /graph.json; until the database is loaded it shows the public-source seed snapshot
-// (docs/seed/waterloo, rebuilt with `node lib/cli/seedImport.js docs/seed/waterloo/seed-v*.json --out web/public/seed-graph.json`),
-// and only if that is missing, made-up sample data.
+// snapshot at /graph.json (published from the database); if that is missing, made-up sample data.
+// The database is the single source of truth: no real data is kept in this repository.
 // A private test build can embed a graph as window.__GRAPH__.
 async function loadGraph(): Promise<GraphData | null> {
   if (window.__GRAPH__) return window.__GRAPH__
   if (new URLSearchParams(location.search).get('data') === 'stress') return stressGraph()
-  for (const url of ['/graph.json', '/seed-graph.json', '/sample-graph.json']) {
+  for (const url of ['/graph.json', '/sample-graph.json']) {
     try {
       const res = await fetch(url)
       if (!res.ok || !res.headers.get('content-type')?.includes('json')) continue

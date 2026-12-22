@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildBatch, findGaps, parseFacts } from '../src/seed/goose.js'
 import { mergeSeeds, seedToRecords } from '../src/seed/toRecords.js'
-import fs from 'node:fs'
+import { allBatches } from './fixtures/syntheticSeed.js'
 
 describe('goose seed research', () => {
   it('lists the facts each organization lacks', () => {
@@ -19,11 +19,9 @@ describe('goose seed research', () => {
     expect(parseFacts('nonsense', ['foundedYear']).sources).toEqual([])
   })
   it('writes a batch the seed loader accepts', () => {
-    const dir = new URL('../../docs/seed/waterloo/', import.meta.url).pathname
-    const files = fs.readdirSync(dir).filter((f) => /^seed-v\d\.json$/.test(f)).sort()
-    const base = files.map((f) => JSON.parse(fs.readFileSync(dir + f, 'utf8')))
+    const base = allBatches()
     const merged = mergeSeeds(base) as { companies: { id: string; foundedYear?: number }[] }
-    const target = merged.companies.find((c) => !c.foundedYear)!
+    const target = merged.companies.find((c) => !c.foundedYear)! // the company with no founding year yet
     const batch = buildBatch([{ id: target.id, facts: { foundedYear: 2001, hqCity: 'Waterloo', sources: [{ label: 'Wiki', url: 'https://en.wikipedia.org/wiki/X' }] } }], 1, '2026-12-21')
     expect(batch.sources['goose-1'].url).toBe('https://en.wikipedia.org/wiki/X')
     const { records } = seedToRecords([...base, batch], { all: true })
