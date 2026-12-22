@@ -357,3 +357,35 @@ export function buildThreads(data: GraphData, at: Map<string, At>, education: bo
   }
   return [...groups.values()].sort((p, q) => p.key.localeCompare(q.key))
 }
+
+export type Eco = ReturnType<typeof buildEcosystem>
+
+/**
+ * Phones: the same picture turned on its side. Time runs down the page and lanes become narrow columns.
+ * `eco` must have been built with the time length as its width (the window height times the zoom factor) and the
+ * phone width as its height. Names are shown on tap instead of beside the logo, and the shelf becomes a grid at the bottom.
+ * Threads keep their horizontal paths; the page draws them through a transpose.
+ */
+export function transposeEco(eco: Eco, laneSpan: number) {
+  const SHELF_CELL = 30
+  const timeEnd = eco.width
+  const cols = Math.max(1, Math.floor((laneSpan - 24) / SHELF_CELL))
+  const shelfItems = eco.items.filter((i) => i.shelf)
+  const shelfTop = timeEnd + 36
+  const items = eco.items.map((i) => {
+    if (i.shelf) {
+      const k = shelfItems.indexOf(i)
+      return { ...i, x: 24 + (k % cols) * SHELF_CELL + 10, y: shelfTop + 26 + Math.floor(k / cols) * SHELF_CELL + 10 }
+    }
+    return { ...i, x: i.y, y: i.x, label: false, labelRoom: 0 }
+  })
+  const shelfRows = shelfItems.length ? Math.ceil(shelfItems.length / cols) : 0
+  return {
+    ...eco,
+    items,
+    width: Math.max(Math.round(laneSpan), Math.round(eco.axisY + 8)),
+    height: shelfItems.length ? shelfTop + 36 + shelfRows * SHELF_CELL : timeEnd + 24,
+    timeEnd,
+    shelf: shelfItems.length ? { top: shelfTop, count: shelfItems.length } : null,
+  }
+}

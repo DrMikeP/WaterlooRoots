@@ -3,7 +3,7 @@ import sample from '../../public/sample-graph.json'
 import type { GraphData } from '../graph/types'
 import { stressGraph } from '../lib/stress'
 import seed from '../../public/seed-graph.json'
-import { buildEcosystem, logoSize, makeXScale, zoomFactor } from './layout'
+import { buildEcosystem, logoSize, makeXScale, transposeEco, zoomFactor } from './layout'
 
 const data = sample as unknown as GraphData
 const seedData = seed as unknown as GraphData
@@ -202,5 +202,21 @@ describe('ecosystem layout', () => {
       for (const i of shelf) expect(i.y).toBeGreaterThan(e.axisY)
       for (const i of e.items.filter((i) => !i.shelf)) expect(i.y).toBeLessThan(e.axisY)
     })
+  })
+  it('turns the picture on its side for phones: time runs down, lanes become columns, the shelf sits at the bottom', () => {
+    const eco = buildEcosystem(seedData, { education: true, viewWidth: 700, viewHeight: 390 })
+    const v = transposeEco(eco, 390)
+    const dated = v.items.filter((i) => !i.shelf)
+    for (const it of dated) {
+      const h = eco.items.find((o) => o.id === it.id)!
+      expect([it.x, it.y]).toEqual([h.y, h.x])
+      expect(it.label).toBe(false)
+    }
+    expect(v.height).toBeGreaterThanOrEqual(eco.width)
+    for (const it of v.items.filter((i) => i.shelf)) {
+      expect(it.y).toBeGreaterThan(eco.width)
+      expect(it.x).toBeLessThan(390)
+    }
+    expect(v.threads).toHaveLength(eco.threads.length)
   })
 })

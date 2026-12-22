@@ -104,3 +104,11 @@ html[data-theme='dark'] .eco-sticky { background: rgb(20 19 15 / 0.8); }
 /* The hover card is not clickable, so founders appear with their names rather than as bare initials. */
 .founder-names { display: grid; gap: 0.2rem; font-size: 0.85rem; }
 .founder-names li { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Phones: the picture turned on its side. Bars run down, year lines run across, years sit at the left edge. */
+.eco-life.v { width: 4px; background: var(--c); }
+.eco-life.v.unknown { background: linear-gradient(to bottom, var(--c), transparent); }
+.eco-life.v.open::after { right: auto; left: -4px; top: auto; bottom: -6px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid var(--c); border-bottom: 0; }
+.eco-life.v.capped::after { right: auto; left: -3px; top: auto; bottom: -2px; width: 10px; height: 4px; }
+.eco-grid.h { border-left: 0; border-top: 1px dashed var(--line); height: 0; }
+.eco-tick.v { transform: none; background: var(--bg, transparent); padding: 0 2px; font-size: 0.68rem; }
