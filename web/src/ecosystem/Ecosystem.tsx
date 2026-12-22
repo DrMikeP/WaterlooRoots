@@ -3,7 +3,7 @@ import type { GraphData } from '../graph/types'
 import { Face } from '../tree/Face'
 import PersonCard from '../tree/PersonCard'
 import type { TreeModel } from '../tree/model'
-import { buildEcosystem, zoomFactor, type Item, type Thread } from './layout'
+import { buildEcosystem, transposeEco, zoomFactor, type Item, type Thread } from './layout'
 import { anchorStyle, CARD_W, distToPoints, distToRect, DWELL_MS, HIDE_MS, inRect, inTriangle, LEAVE_MS, nearCorners, NEAR_PX, SWAP_MS, type Pt } from './intent'
 import { addMyselfHref, isKnownMember } from '../lib/addMyself'
 import SuggestYear from './SuggestYear'
@@ -101,7 +101,12 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
       ro?.disconnect()
     }
   }, [])
-  const eco = useMemo(() => buildEcosystem(data, { education, zoom, viewWidth: boxW > 0 ? boxW - 2 : undefined, viewHeight: boxH > 0 ? boxH : undefined }), [data, education, boxW, boxH, zoom])
+  // Phones: the picture is turned on its side (time runs down the page, lanes are narrow columns).
+  const vertical = boxW > 0 && boxW <= 700
+  const eco = useMemo(() => {
+    if (vertical) return transposeEco(buildEcosystem(data, { education, zoom, viewWidth: Math.max(320, boxH - 24), viewHeight: boxW - 2 }), boxW - 2)
+    return { ...buildEcosystem(data, { education, zoom, viewWidth: boxW > 0 ? boxW - 2 : undefined, viewHeight: boxH > 0 ? boxH : undefined }), timeEnd: 0 }
+  }, [data, education, boxW, boxH, zoom, vertical])
   const byId = useMemo(() => new Map(eco.items.map((i) => [i.id, i])), [eco])
   const threadByKey = useMemo(() => new Map(eco.threads.map((th) => [th.key, th])), [eco])
   const funds = useMemo(() => new Map((data.funds ?? []).map((f) => [f.id, f])), [data])
@@ -120,8 +125,14 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
     const z = Math.max(0, Math.min(1, next))
     const sc = scroller.current, st = stage.current
     if (sc && st && z !== zoomNow.current) {
-      const px = at ? at.x - sc.getBoundingClientRect().left : sc.clientWidth / 2
-      anchor.current = { frac: (sc.scrollLeft + px) / st.offsetWidth, at: px }
+      const rect = sc.getBoundingClientRect()
+      if (vertical) {
+        const py = at ? at.y - rect.top : sc.clientHeight / 2
+        anchor.current = { frac: (sc.scrollTop + py) / st.offsetHeight, at: py }
+      } else {
+        const px = at ? at.x - rect.left : sc.clientWidth / 2
+        anchor.current = { frac: (sc.scrollLeft + px) / st.offsetWidth, at: px }
+      }
     }
     zoomNow.current = z
     setZoomRaw(z)
@@ -136,8 +147,9 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
     const sc = scroller.current, st = stage.current
     if (!a || !sc || !st) return
     anchor.current = null
-    sc.scrollLeft = a.frac * st.offsetWidth - a.at
-  }, [eco.width, eco.height])
+    if (vertical) sc.scrollTop = a.frac * st.offsetHeight - a.at
+    else sc.scrollLeft = a.frac * st.offsetWidth - a.at
+  }, [eco.width, eco.height, vertical])
   const setZoomRef = useRef(setZoom)
   useEffect(() => {
     setZoomRef.current = setZoom
@@ -254,7 +266,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
   const threadSpec = (th: Thread, el: SVGPathElement) => {
     const len = el.getTotalLength()
     const origin = Array.from({ length: 25 }, (_, i) => el.getPointAtLength((len * i) / 24))
-    return { kind: 'thread' as const, key: th.key, origin: origin.map((q) => ({ x: q.x, y: q.y })), originR: 8 }
+    return { kind: 'thread' as const, key: th.key, origin: origin.map((q) => (vertical ? { x: q.y, y: q.x } : { x: q.x, y: q.y })), originR: 8 }
   }
   const logoSpec = (it: Item) => ({ kind: 'logo' as const, key: it.id, origin: [{ x: it.x, y: it.y }], originR: it.size / 2 })
 
@@ -347,7 +359,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
     support: eco.items.filter((i) => i.layer === 'support').length,
   }
   // A lane whose logo has scrolled off the left keeps its name at the edge, so you know whose line you are following.
-  const sticky = eco.items.filter((i) => !i.shelf && i.x + i.size / 2 < scrollX && i.life.end > scrollX + 140 && eco.laneH >= 14)
+  const sticky = vertical ? [] : eco.items.filter((i) => !i.shelf && i.x + i.size / 2 < scrollX && i.life.end > scrollX + 140 && eco.laneH >= 14)
 
   return (
     <section className="eco" aria-label="The Waterloo ecosystem">
@@ -377,7 +389,7 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
           className="eco-scroll"
           ref={scroller}
           style={boxH ? { height: boxH } : undefined}
-          onScroll={(e) => setScrollX(e.currentTarget.scrollLeft)}
+          onScroll={(e) => setScrollX(vertical ? e.currentTarget.scrollTop : e.currentTarget.scrollLeft)}
           onPointerDown={(e) => {
             const sc = scroller.current
             if (e.pointerType !== 'mouse' || e.button !== 0 || !sc || (e.target as HTMLElement).closest('button,a,input,.eco-card,.eco-controls,path')) return
@@ -395,9 +407,10 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
         >
           <div className="eco-stage" ref={stage} style={{ width: eco.width, height: eco.height }} onClick={() => (setSel(null), close())} onMouseMove={onStageMove} onMouseLeave={onStageLeave}>
             {(['capital', 'company', 'support'] as const).map((l) => eco.bands[l] && (
-              <div key={l} className={`eco-band ${l}`} style={{ top: eco.bands[l]![0], height: eco.bands[l]![1] - eco.bands[l]![0] + 6 }}><span style={{ left: scrollX + 14 }}>{l === 'capital' ? 'Capital' : l === 'company' ? 'Companies' : 'Community'}</span></div>
+              <div key={l} className={`eco-band ${l}`} style={vertical ? { left: eco.bands[l]![0], width: eco.bands[l]![1] - eco.bands[l]![0] + 6, top: 0, height: eco.height } : { top: eco.bands[l]![0], height: eco.bands[l]![1] - eco.bands[l]![0] + 6 }}><span style={vertical ? { left: 4, top: scrollX + 4 } : { left: scrollX + 14 }}>{l === 'capital' ? 'Capital' : l === 'company' ? 'Companies' : 'Community'}</span></div>
             ))}
             <svg className="eco-threads" width={eco.width} height={eco.height} aria-hidden="true">
+              <g transform={vertical ? 'matrix(0 1 1 0 0 0)' : undefined}>
               {eco.threads.map((th) => {
                 const on = personThreads ? personThreads.has(th.key) : activeThread?.key === th.key || (lit && lit.has(th.from) && lit.has(th.to) && litItem?.layer !== 'capital')
                 const dim = (activeThread && !on) || ((lit || personThreads) && !on)
@@ -420,18 +433,19 @@ export default function Ecosystem({ t, data, onOpenTree }: { t: TreeModel; data:
                   </g>
                 )
               })}
+              </g>
             </svg>
             {ticks.map((tk) => (
-              <span key={tk.year} className="eco-tick" style={{ left: tk.x, top: eco.axisY + 4 }}>{tk.year}</span>
+              <span key={tk.year} className={vertical ? 'eco-tick v' : 'eco-tick'} style={vertical ? { left: 2, top: tk.x - 8 } : { left: tk.x, top: eco.axisY + 4 }}>{tk.year}</span>
             ))}
-            {ticks.map((tk) => <i key={`g${tk.year}`} className="eco-grid" aria-hidden="true" style={{ left: tk.x, top: TOP_GRID, height: eco.axisY - TOP_GRID }} />)}
-            {eco.shelf && <p className="eco-shelf" style={{ top: eco.shelf.top, left: scrollX + 20 }}>Founding year not known yet ({eco.shelf.count}). Know one? Open the company and add it.</p>}
+            {ticks.map((tk) => <i key={`g${tk.year}`} className={vertical ? 'eco-grid h' : 'eco-grid'} aria-hidden="true" style={vertical ? { top: tk.x, left: 0, width: eco.width } : { left: tk.x, top: TOP_GRID, height: eco.axisY - TOP_GRID }} />)}
+            {eco.shelf && <p className="eco-shelf" style={vertical ? { top: eco.shelf.top, left: 12 } : { top: eco.shelf.top, left: scrollX + 20 }}>Founding year not known yet ({eco.shelf.count}). Know one? Open the company and add it.</p>}
             {eco.items.filter((it) => !it.shelf).map((it) => (
               <i
                 key={`life-${it.id}`}
                 aria-hidden="true"
-                className={`eco-life${it.life.open ? ' open' : ''}${it.life.capped ? ' capped' : ''}${it.life.unknown ? ' unknown' : ''}${lit && !lit.has(it.id) ? ' dim' : ''}`}
-                style={{ left: it.x, top: it.y - 2, width: Math.max(0, it.life.end - it.x), ['--c' as string]: `hsl(${hue(it.id)} 38% 40%)` }}
+                className={`eco-life${vertical ? ' v' : ''}${it.life.open ? ' open' : ''}${it.life.capped ? ' capped' : ''}${it.life.unknown ? ' unknown' : ''}${lit && !lit.has(it.id) ? ' dim' : ''}`}
+                style={vertical ? { left: it.x - 2, top: it.y, height: Math.max(0, it.life.end - it.y), ['--c' as string]: `hsl(${hue(it.id)} 38% 40%)` } : { left: it.x, top: it.y - 2, width: Math.max(0, it.life.end - it.x), ['--c' as string]: `hsl(${hue(it.id)} 38% 40%)` }}
               />
             ))}
             {sticky.map((it) => <span key={`st-${it.id}`} className="eco-sticky" style={{ left: scrollX + 8, top: it.y - 9 }} aria-hidden="true">‹ {it.name}</span>)}
