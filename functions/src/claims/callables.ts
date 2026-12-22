@@ -7,6 +7,7 @@ import { flushOutbox, RESEND_API_KEY } from '../mail/handlers.js'
 import type { SecretParam } from 'firebase-functions/params'
 import { AddRequestError, submitAddRequest } from './addRequests.js'
 import { ClaimError, draftFor, getClaimDraft, linkAccount, submitClaim, submitOwnProfile } from './handlers.js'
+import { SuggestError, suggestYear } from './yearSuggestions.js'
 
 /** Anyone holding a claim link may call these; the unguessable token is the credential. */
 const claim = <T, R>(fn: (data: T) => Promise<R>) =>
@@ -85,6 +86,16 @@ export const addMyself = onCall({ maxInstances: 3 }, async (req) => {
     return await submitAddRequest(getFirestore(), req.data)
   } catch (e) {
     if (e instanceof AddRequestError) throw new HttpsError(e.code, e.message)
+    throw e
+  }
+})
+
+/** Public: offer a founding year for a company that has none. It waits for an admin. */
+export const suggestFoundingYear = onCall({ maxInstances: 3 }, async (req) => {
+  try {
+    return await suggestYear(getFirestore(), req.data)
+  } catch (e) {
+    if (e instanceof SuggestError) throw new HttpsError(e.code, e.message)
     throw e
   }
 })

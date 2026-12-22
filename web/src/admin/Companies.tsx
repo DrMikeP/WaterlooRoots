@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, type CompanyEdit, type CompanyList, type CompanyRow, type EventInput } from '../lib/admin'
+import { api, type YearSuggestionRow, type CompanyEdit, type CompanyList, type CompanyRow, type EventInput } from '../lib/admin'
 
 type Chip = 'all' | 'nostatus' | 'nofounded' | 'nologo' | 'hidden'
 const CHIPS: { id: Chip; label: string; test: (c: CompanyRow) => boolean }[] = [
@@ -20,7 +20,8 @@ export default function Companies() {
   const [chip, setChip] = useState<Chip>('all')
   const [openId, setOpenId] = useState<string>()
   const [error, setError] = useState<string>()
-  const load = () => api.companies().then(setData, (e: Error) => setError(e.message))
+  const [sugg, setSugg] = useState<YearSuggestionRow[]>([])
+  const load = () => Promise.all([api.companies().then(setData), api.yearSuggestions().then(setSugg)]).then(() => undefined, (e: Error) => setError(e.message))
   useEffect(() => void load(), [])
 
   const run = async (fn: () => Promise<unknown>) => {
@@ -44,6 +45,20 @@ export default function Companies() {
       <h1>Companies</h1>
       <p className="muted">Every organization in the database. Open one to see all its facts, edit them, add an acquisition or rename, or take it off the public map. Changes reach the map when you publish.</p>
       {error && <p className="alert">{error}</p>}
+      {!!sugg.length && (
+        <div className="admin-card">
+          <h2>Suggested founding years ({sugg.length})</h2>
+          <ul>
+            {sugg.map((x) => (
+              <li key={x.id}>
+                {x.companyName}: <strong>{x.year}</strong> {x.source && <a href={x.source} target="_blank" rel="noreferrer noopener">source</a>}{' '}
+                <button type="button" className="pill" onClick={() => void run(() => api.resolveYearSuggestion(x.id, 'accept'))}>Accept</button>{' '}
+                <button type="button" className="pill" onClick={() => void run(() => api.resolveYearSuggestion(x.id, 'dismiss'))}>Dismiss</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search companies" aria-label="Search companies" />{' '}
         {CHIPS.map((c) => (

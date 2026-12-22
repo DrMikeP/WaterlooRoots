@@ -6,6 +6,7 @@ import type { TreeModel } from '../tree/model'
 import { buildEcosystem, zoomFactor, type Item, type Thread } from './layout'
 import { anchorStyle, CARD_W, distToPoints, distToRect, DWELL_MS, HIDE_MS, inRect, inTriangle, LEAVE_MS, nearCorners, NEAR_PX, SWAP_MS, type Pt } from './intent'
 import { addMyselfHref, isKnownMember } from '../lib/addMyself'
+import SuggestYear from './SuggestYear'
 import './ecosystem.css'
 
 const ZOOM_KEY = 'waterloo-roots-zoom'
@@ -632,6 +633,7 @@ function OrgPanel({ id, t, data, funds, backed, fundPeople, onClose, onTree, onP
           <ul className="eco-links">{people.slice(0, 12).map((p) => <li key={p!.id}><button type="button" className="chip" {...hp(p!.id)} onClick={() => onPerson(p!.id)}><Face person={p!} /> {p!.name}</button></li>)}</ul>
           {unclaimed > 0 && <p className="muted small">+ {unclaimed} more who haven't claimed their profile yet; their names stay private.</p>}
           {!isKnownMember() && <p><a className="pill" href={addMyselfHref({ company: id })}>Were you here? Add myself</a></p>}
+          {!inst && c && !c.foundedYear && <SuggestYear companyId={id} />}
           {!inst && <p><button type="button" className="cta" onClick={() => onTree(id)}>Open in the family tree</button></p>}
         </>
       )}
