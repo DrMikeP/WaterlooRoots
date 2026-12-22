@@ -56,7 +56,7 @@ export default function Review() {
             </p>
             {!!r.summary.notStored.length && <p className="muted">Not stored (meet no display criterion): {r.summary.notStored.join(', ')}</p>}
             {!!r.summary.newCompanies.length && <p>New companies: {r.summary.newCompanies.join(', ')}</p>}
-            {(r as ApiQueueRow & { capital?: string[] }).capital?.map((l) => <p key={l} className="muted">{l}</p>)}
+            {r.capital?.map((l) => <p key={l} className="muted">{l}</p>)}
             {!!r.facts.length && (
               <table className="admin-table">
                 <thead>

@@ -3,7 +3,7 @@
  * nothing reaches the live database before that. Auto-accept is per key and off by default.
  */
 import type { Firestore } from 'firebase-admin/firestore'
-import { applyBatch, BatchError, type Applied } from './apply.js'
+import { applyBatch, Batch, BatchError, type Applied } from './apply.js'
 import { MAX_PENDING_PER_KEY, ApiAuthError } from './keys.js'
 
 export interface QueueRow {
@@ -14,9 +14,20 @@ export interface QueueRow {
   summary: Applied
   sources: { label: string; url: string }[]
   facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
+  /** Funds, investments and fund people in the batch, one readable line each. */
+  capital: string[]
   /** What the database holds now for each company in `facts` (pending batches only), so the review can show Now → Proposed. */
   now?: Record<string, { name?: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }>
   note?: string
+}
+
+/** What an admin reads before approving funds. */
+function capitalLines(b: ReturnType<typeof Batch.parse>): string[] {
+  return [
+    ...b.funds.map((f) => `Fund: ${f.name}${[f.city, f.foundedYear].filter(Boolean).length ? ` (${[f.city, f.foundedYear].filter(Boolean).join(', ')})` : ''}`),
+    ...b.investments.map((i) => `${i.fund} backed ${i.company}${i.year ? ` (${i.year})` : ''}`),
+    ...b.fundRoles.map((r) => `${r.person} at ${r.fund}${r.title ? `, ${r.title}` : ''}`),
+  ].slice(0, 200)
 }
 
 export async function submitBatch(db: Firestore, key: { id: string; label: string; autoAccept: boolean }, raw: unknown, opts: { replace?: boolean; all?: boolean }): Promise<{ queued?: string; applied?: Applied; summary: Applied }> {
@@ -25,6 +36,7 @@ export async function submitBatch(db: Firestore, key: { id: string; label: strin
   if (key.autoAccept) return { applied: await applyBatch(db, raw, key.label, opts), summary }
   const pending = (await db.collection('apiQueue').where('keyId', '==', key.id).where('status', '==', 'pending').count().get()).data().count
   if (pending >= MAX_PENDING_PER_KEY) throw new ApiAuthError(429, `This key already has ${pending} batches waiting for review; wait for them to be approved`)
+  const capital = capitalLines(Batch.parse(raw))
   const b = raw as { sources?: Record<string, { label: string; url: string }>; companyFacts?: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: { peak: number } }[] }
   const ref = await db.collection('apiQueue').add({
     at: new Date().toISOString(),
@@ -34,6 +46,7 @@ export async function submitBatch(db: Firestore, key: { id: string; label: strin
     batch: JSON.stringify(raw),
     opts: { replace: opts.replace === true, all: opts.all === true },
     summary,
+    capital,
     sources: Object.values(b.sources ?? {}).slice(0, 30),
     facts: (b.companyFacts ?? []).slice(0, 60).map((f) => ({ id: f.id, ...(f.foundedYear && { foundedYear: f.foundedYear }), ...(f.hqCity && { hqCity: f.hqCity }), ...(f.endYear && { endYear: f.endYear }), ...(f.headcount && { headcount: f.headcount.peak }) })),
   })
@@ -56,7 +69,7 @@ export async function listQueue(db: Firestore): Promise<QueueRow[]> {
       const c = cur.get(f.id)
       if (c) now[f.id] = { name: c.name, ...(c.foundedYear && { foundedYear: c.foundedYear }), ...(c.hqCity && { hqCity: c.hqCity }), ...(c.endYear && { endYear: c.endYear }), ...(c.headcount && { headcount: c.headcount }) }
     }
-    return { id: d.id, at: d.get('at'), by: d.get('by'), status: d.get('status'), summary: d.get('summary'), sources: d.get('sources') ?? [], facts, ...(pending && { now }), ...(d.get('note') && { note: d.get('note') }) }
+    return { id: d.id, at: d.get('at'), by: d.get('by'), status: d.get('status'), summary: d.get('summary'), sources: d.get('sources') ?? [], facts, capital: d.get('capital') ?? [], ...(pending && { now }), ...(d.get('note') && { note: d.get('note') }) }
   })
 }
 

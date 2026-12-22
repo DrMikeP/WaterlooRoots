@@ -16,7 +16,7 @@ beforeAll(() => {
   db = getFirestore()
 })
 beforeEach(async () => {
-  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'companyEvents', 'apiKeys', 'apiLog', 'apiQueue']) await db.recursiveDelete(db.collection(c))
+  for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'companyEvents', 'apiKeys', 'apiLog', 'apiQueue', 'funds', 'investments', 'fundRoles']) await db.recursiveDelete(db.collection(c))
 })
 
 const seedDir = new URL('../../docs/seed/waterloo/', import.meta.url)
@@ -191,5 +191,51 @@ describe('logos in batches', () => {
     await expect(applyBatch(db, withLogo('acme', { contentType: 'image/png', data: Buffer.from('<svg onload=alert(1)>').toString('base64') }), 'a', {}, deps)).rejects.toBeInstanceOf(BatchError)
     await expect(applyBatch(db, withLogo('acme', { contentType: 'image/png', data: Buffer.concat([png, Buffer.alloc(160_000)]).toString('base64') }), 'a', {}, deps)).rejects.toBeInstanceOf(BatchError)
     expect(saved).toEqual([])
+  })
+})
+
+describe('funds in batches', () => {
+  const batch = {
+    sources: src,
+    companies: [{ id: 'acme', name: 'Acme', status: 'active', headcount: { peak: 200, source: 's1' }, sources: ['s1'] }],
+    people: [{ id: 'jane-doe', name: 'Jane Doe', roles: [{ company: 'acme', kind: 'founder', source: 's1' }] }],
+    funds: [{ id: 'x-ventures', name: 'X Ventures', city: 'Waterloo', sources: ['s1'] }],
+    investments: [{ fund: 'x-ventures', company: 'acme', year: 2014, source: 's1' }],
+    fundRoles: [{ fund: 'x-ventures', person: 'jane-doe', title: 'Partner', current: true, source: 's1' }],
+  }
+  const key = { id: 'k1', label: 'laptop', autoAccept: false }
+
+  it('queues funds in readable lines, stores them on approval and publishes them without the source link', async () => {
+    const r = await submitBatch(db, key, batch, {})
+    expect(r.summary).toMatchObject({ funds: ['x-ventures'], investments: 1, fundRoles: 1 })
+    expect((await db.collection('funds').get()).size).toBe(0)
+    expect((await listQueue(db))[0].capital).toEqual(['Fund: X Ventures (Waterloo)', 'x-ventures backed acme (2014)', 'jane-doe at x-ventures, Partner'])
+    await approve(db, r.queued!, 'admin@example.com')
+    expect((await db.doc('investments/x-ventures--acme').get()).data()).toMatchObject({ confirmed: true, sourceUrl: src.s1.url })
+    await publishGraph(db)
+    const pub = JSON.parse((await db.doc('publicGraph/current').get()).get('json'))
+    expect(pub.funds).toEqual([{ id: 'x-ventures', name: 'X Ventures', kind: 'fund', city: 'Waterloo' }])
+    expect(pub.investments).toEqual([{ fundId: 'x-ventures', companyId: 'acme', year: 2014 }])
+    expect(pub.fundRoles).toEqual([{ fundId: 'x-ventures', personId: 'jane-doe', title: 'Partner', current: true }])
+  })
+  it('fills missing fund facts, and keeps existing ones unless replace is set', async () => {
+    await applyBatch(db, batch, 'a')
+    const more = { sources: src, funds: [{ id: 'x-ventures', name: 'Other', city: 'Toronto', foundedYear: 2012, sources: ['s1'] }], investments: [{ fund: 'x-ventures', company: 'acme', year: 2020, source: 's1' }] }
+    expect(await applyBatch(db, more, 'a')).toMatchObject({ funds: ['x-ventures'], investments: 0 })
+    expect((await db.doc('funds/x-ventures').get()).data()).toMatchObject({ name: 'X Ventures', city: 'Waterloo', foundedYear: 2012 })
+    expect((await applyBatch(db, more, 'a')).funds).toEqual([])
+    expect(await applyBatch(db, more, 'a', { replace: true })).toMatchObject({ investments: 1 })
+    expect((await db.doc('investments/x-ventures--acme').get()).get('year')).toBe(2020)
+  })
+  it('refuses unknown names, missing sources and any amount, writing nothing', async () => {
+    const bad = [
+      { ...batch, investments: [{ fund: 'nope', company: 'acme', source: 's1' }] },
+      { ...batch, investments: [{ fund: 'x-ventures', company: 'nope', source: 's1' }] },
+      { ...batch, investments: [{ fund: 'x-ventures', company: 'acme', source: 'nope' }] },
+      { ...batch, investments: [{ fund: 'x-ventures', company: 'acme', amount: 5, source: 's1' }] },
+      { ...batch, fundRoles: [{ fund: 'x-ventures', person: 'nobody', source: 's1' }] },
+    ]
+    for (const b of bad) await expect(applyBatch(db, b, 'a')).rejects.toBeInstanceOf(BatchError)
+    expect((await db.collection('funds').get()).size + (await db.collection('companies').get()).size).toBe(0)
   })
 })

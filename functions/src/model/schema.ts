@@ -182,6 +182,8 @@ export const Investment = z.object({
   confirmed: z.boolean(),
   confirmedBy: z.string().optional(),
   addedBy: z.string(),
+  /** Public page that states it, when it came in through the research API. Admin only. */
+  sourceUrl: z.url().optional(),
 })
 export type Investment = z.infer<typeof Investment>
 /** fundRoles/{fundId--personId}: a person who works or invested at a fund or angel network (partner, angel, advisor...). Public only when confirmed and the person may be named. */
@@ -195,6 +197,7 @@ export const FundRole = z.object({
   confirmed: z.boolean(),
   confirmedBy: z.string().optional(),
   addedBy: z.string(),
+  sourceUrl: z.url().optional(),
 })
 export type FundRole = z.infer<typeof FundRole>
 export const fundRoleId = (fundId: string, personId: string) => `${fundId}--${personId}`
