@@ -200,7 +200,7 @@ export const api = {
   addRequests: () => call<void, AddRequestRow[]>('adminListAddRequests')().then((r) => r.data),
   resolveAddRequest: (id: string, status: 'done' | 'dismissed') => call<{ id: string; status: string }, void>('adminResolveAddRequest')({ id, status }).then(() => undefined),
   apiQueue: () => call<void, ApiQueueRow[]>('adminListApiQueue')().then((r) => r.data),
-  approveApiBatch: (id: string) => call<{ id: string }, unknown>('adminApproveApiBatch')({ id }).then((r) => r.data),
+  approveApiBatch: (id: string, skip: string[] = []) => call<{ id: string; skip: string[] }, unknown>('adminApproveApiBatch')({ id, skip }).then((r) => r.data),
   rejectApiBatch: (id: string) => call<{ id: string }, void>('adminRejectApiBatch')({ id }).then(() => undefined),
   uploadBatch: (batch: unknown, o: { applyNow: boolean; replace: boolean }) => call<{ batch: unknown; applyNow: boolean; replace: boolean }, { queued: string | null; applied: { logoErrors?: string[] } | null; summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[] } }>('adminUploadBatch')({ batch, ...o }).then((r) => r.data),
   sendTestEmail: () => call<void, { sentTo: string }>('adminSendTestEmail')().then((r) => r.data),
@@ -227,5 +227,7 @@ export interface ApiQueueRow {
   summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[] }
   sources: { label: string; url: string }[]
   facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
+  /** What the database holds now, per company (pending batches only). */
+  now?: Record<string, { name?: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }>
   note?: string
 }

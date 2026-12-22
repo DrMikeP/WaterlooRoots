@@ -103,9 +103,9 @@ export const adminResolveAddRequest = admin(async (d: { id: string; status: stri
   }
 })
 export const adminListApiQueue = admin(() => listQueue(getFirestore()))
-export const adminApproveApiBatch = admin(async (d: { id: string }, email) => {
+export const adminApproveApiBatch = admin(async (d: { id: string; skip?: string[] }, email) => {
   try {
-    return await approve(getFirestore(), String(d?.id), email)
+    return await approve(getFirestore(), String(d?.id), email, { skip: Array.isArray(d?.skip) ? d.skip.map(String).slice(0, 500) : [] })
   } catch (e) {
     if (e instanceof BatchError) throw new HttpsError('failed-precondition', e.message)
     throw e

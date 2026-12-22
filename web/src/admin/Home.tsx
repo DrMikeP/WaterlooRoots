@@ -9,7 +9,7 @@ export default function Home({ data, go }: { data: Overview | undefined; go: (p:
     { page: 'research', n: data.toReview, title: data.toReview === 1 ? 'batch to review' : 'batches to review', hint: 'Research waiting for your approval' },
     { page: 'people', n: data.requests, title: data.requests === 1 ? 'request to be added' : 'requests to be added', hint: 'Visitors who say they were part of a company' },
     { page: 'publish', n: data.notLive, title: data.notLive === 1 ? 'change not live yet' : 'changes not live yet', hint: 'Approved, but not on the public map' },
-    { page: 'companies', n: data.missingFacts, title: data.missingFacts === 1 ? 'company has no founding year' : 'companies have no founding year', hint: 'Goose and your research threads can fill these' },
+    { page: 'companies', n: data.missingFacts, title: data.missingFacts === 1 ? 'company has no founding year' : 'companies have no founding year', hint: 'Copy the research brief on the Research page to fill these' },
   ]
   return (
     <div>
