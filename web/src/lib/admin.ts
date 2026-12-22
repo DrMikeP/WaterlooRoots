@@ -202,7 +202,7 @@ export const api = {
   apiQueue: () => call<void, ApiQueueRow[]>('adminListApiQueue')().then((r) => r.data),
   approveApiBatch: (id: string) => call<{ id: string }, unknown>('adminApproveApiBatch')({ id }).then((r) => r.data),
   rejectApiBatch: (id: string) => call<{ id: string }, void>('adminRejectApiBatch')({ id }).then(() => undefined),
-  uploadBatch: (batch: unknown, o: { applyNow: boolean; replace: boolean }) => call<{ batch: unknown; applyNow: boolean; replace: boolean }, { queued: string | null; applied: { logoErrors?: string[] } | null; summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[] } }>('adminUploadBatch')({ batch, ...o }).then((r) => r.data),
+  uploadBatch: (batch: unknown, o: { applyNow: boolean; replace: boolean }) => call<{ batch: unknown; applyNow: boolean; replace: boolean }, { queued: string | null; applied: { logoErrors?: string[] } | null; summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[]; funds?: string[]; investments?: number; fundRoles?: number } }>('adminUploadBatch')({ batch, ...o }).then((r) => r.data),
   sendTestEmail: () => call<void, { sentTo: string }>('adminSendTestEmail')().then((r) => r.data),
   previewPublish: () => call<void, PublishPreview>('adminPreviewPublish')().then((r) => r.data),
   publishHistory: () => call<void, PublishLogRow[]>('adminPublishHistory')().then((r) => r.data),
@@ -224,8 +224,10 @@ export interface ApiQueueRow {
   at: string
   by: string
   status: 'pending' | 'approved' | 'rejected' | 'failed'
-  summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[] }
+  summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[]; funds?: string[]; investments?: number; fundRoles?: number }
   sources: { label: string; url: string }[]
   facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
+  /** Funds, investments and fund people, one readable line each. */
+  capital?: string[]
   note?: string
 }

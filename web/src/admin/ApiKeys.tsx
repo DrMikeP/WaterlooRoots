@@ -47,7 +47,7 @@ export default function ApiKeys() {
       const batch: unknown = JSON.parse(await file.text())
       const r = await api.uploadBatch(batch, { applyNow, replace })
       const sum = r.summary
-      const what = `${sum.newCompanies.length} new and ${sum.updatedCompanies.length} updated companies, ${sum.people} people${sum.logos?.length ? `, ${sum.logos.length} logos` : ''}`
+      const what = `${sum.newCompanies.length} new and ${sum.updatedCompanies.length} updated companies, ${sum.people} people${sum.logos?.length ? `, ${sum.logos.length} logos` : ''}${sum.funds?.length ? `, ${sum.funds.length} funds` : ''}${sum.investments ? `, ${sum.investments} investments` : ''}${sum.fundRoles ? `, ${sum.fundRoles} fund people` : ''}`
       setUpNote(r.queued ? `Checked and queued for review: ${what}. Approve it below.` : `Applied now: ${what}.${r.applied?.logoErrors?.length ? ` Logo problems: ${r.applied.logoErrors.join('; ')}` : ''}`)
       await loadQueue()
     } catch (e) {
@@ -100,7 +100,7 @@ export default function ApiKeys() {
         <details key={r.id} open={r.status === 'pending'} className="admin-card">
           <summary>
             <strong>{r.by}</strong> · {r.at.slice(0, 16).replace('T', ' ')} · {r.status}
-            {' · '}{r.summary.newCompanies.length} new, {r.summary.updatedCompanies.length} updated companies, {r.summary.people} people{r.summary.logos?.length ? `, ${r.summary.logos.length} logos` : ''}
+            {' · '}{r.summary.newCompanies.length} new, {r.summary.updatedCompanies.length} updated companies, {r.summary.people} people{r.summary.logos?.length ? `, ${r.summary.logos.length} logos` : ''}{r.summary.funds?.length ? `, ${r.summary.funds.length} funds` : ''}{r.summary.investments ? `, ${r.summary.investments} investments` : ''}{r.summary.fundRoles ? `, ${r.summary.fundRoles} fund people` : ''}
           </summary>
           {r.note && <p className="alert">{r.note}</p>}
           {!!r.summary.notStored.length && <p className="muted">Not stored (meet no display criterion): {r.summary.notStored.join(', ')}</p>}
@@ -112,6 +112,7 @@ export default function ApiKeys() {
               </li>
             ))}
           </ul>
+          {!!r.capital?.length && <ul>{r.capital.map((line) => <li key={line}>{line}</li>)}</ul>}
           <p className="muted">
             Sources:{' '}
             {r.sources.map((s) => (

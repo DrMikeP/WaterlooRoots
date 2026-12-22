@@ -47,10 +47,15 @@ A batch is self-contained: every source a fact uses is defined in the same batch
 - **Logos** go in a `companyFacts` entry, as either a link the server downloads or the image itself:
   `"logo": { "url": "https://example.com/logo.png" }` (https only, public hosts only, PNG/JPEG/WebP up to 600 KB), or
   `"logo": { "contentType": "image/png", "data": "<base64>" }` (PNG/JPEG/WebP up to 150 KB; the bytes are checked to be that image type). SVG is refused. A logo is stored in our own storage when the batch is applied (on approval, or at once with auto-accept) and shown at `/logo/<id>`. An existing logo is kept unless `?replace=1`. A link that can't be fetched is reported in `logoErrors`; the rest of the batch still applies.
+- **Funds** use three optional lists. No amounts, rounds or valuations, ever: a batch that sends one is refused.
+  `"funds": [{ "id": "x-ventures", "name": "X Ventures", "kind": "fund", "foundedYear": 2012, "city": "Waterloo", "sources": ["wiki-x"] }]` (`kind` is `fund`, `angel-network` or `program`),
+  `"investments": [{ "fund": "x-ventures", "company": "x-corp", "year": 2014, "source": "wiki-x" }]` and
+  `"fundRoles": [{ "fund": "x-ventures", "person": "jane-doe", "title": "General Partner", "start": 2012, "current": true, "source": "wiki-x" }]`.
+  The company, fund and person must already exist or be in the same batch. An investment or role already stored is kept unless `?replace=1`. A fund appears on the map once it has an investment in, or a person from, an organization on it. Follow PRODUCT_SPEC §4.1d on which outside funds belong, and never send a personal angel investment.
 - `companyFacts` update companies that already exist. `companies` adds new ones; one that is already there is treated as facts. Unknown ids are rejected.
 - Display criteria apply to new companies (any one passes): peak headcount ≥ 50, raised venture capital, revenue ≥ US$1M, sale price ≥ US$10M, or a publicly named founder. Others are listed in `notStored` in the response.
 - People are named on the public site only as the seed rules allow (publicly sourced founders); everyone else counts as a headcount until they claim a profile.
-- Limits per request: 200 companies, 500 people, 400 fact entries. Replies are JSON; errors are 400 (bad batch, nothing changed), 401 (key), 429 (rate limit, daily limit or too many waiting batches).
+- Limits per request: 200 companies, 500 people, 400 fact entries, 100 funds, 400 investments, 200 fund people. Replies are JSON; errors are 400 (bad batch, nothing changed), 401 (key), 429 (rate limit, daily limit or too many waiting batches).
 
 ## From a command line
 ```

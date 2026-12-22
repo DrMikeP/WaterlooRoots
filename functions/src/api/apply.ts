@@ -6,7 +6,7 @@
  */
 import { z } from 'zod'
 import type { Firestore } from 'firebase-admin/firestore'
-import { Company, eventId } from '../model/schema.js'
+import { Company, eventId, Fund, FundRole, fundRoleId, Investment, investmentId } from '../model/schema.js'
 import { fetchLogo as defaultFetchLogo, FetchRefused } from '../enrich/safeFetch.js'
 import { saveRecords } from '../model/store.js'
 import { SeedCompany, SeedPerson, SeedSource } from '../seed/schema.js'
@@ -65,6 +65,12 @@ const Facts = z
   })
   .loose()
 
+const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,99}$/)
+/** Funds, what they backed and who works there. Strict: an amount, round or valuation is refused, never silently dropped. */
+const BatchFund = z.strictObject({ id: slug, name: z.string().min(1).max(120), kind: z.enum(['fund', 'angel-network', 'program']).default('fund'), foundedYear: year.optional(), city: z.string().max(120).optional(), sources: z.array(z.string()).min(1) })
+const BatchInvestment = z.strictObject({ fund: slug, company: slug, year: year.optional(), source: z.string() })
+const BatchFundRole = z.strictObject({ fund: slug, person: slug, title: z.string().max(120).optional(), start: year.optional(), end: year.optional(), current: z.boolean().optional(), source: z.string() })
+
 export const Batch = z
   .object({
     version: z.number().int().default(1),
@@ -73,10 +79,13 @@ export const Batch = z
     companies: z.array(SeedCompany).default([]),
     people: z.array(SeedPerson).default([]),
     companyFacts: z.array(Facts).default([]),
+    funds: z.array(BatchFund).default([]),
+    investments: z.array(BatchInvestment).default([]),
+    fundRoles: z.array(BatchFundRole).default([]),
   })
   .loose()
 
-const LIMITS = { companies: 200, people: 500, companyFacts: 400 }
+const LIMITS = { companies: 200, people: 500, companyFacts: 400, funds: 100, investments: 400, fundRoles: 200 }
 export const MAX_BATCH_BYTES = 700_000
 
 export interface Applied {
@@ -88,6 +97,10 @@ export interface Applied {
   /** Companies whose logo was (or on approval will be) stored, and any logo that could not be fetched. */
   logos: string[]
   logoErrors: string[]
+  /** Fund ids created or filled in, and how many investments and fund people were stored. */
+  funds: string[]
+  investments: number
+  fundRoles: number
 }
 
 export async function applyBatch(db: Firestore, raw: unknown, who: string, opts: { replace?: boolean; all?: boolean; dryRun?: boolean } = {}, deps: LogoDeps = defaultDeps): Promise<Applied> {
@@ -95,7 +108,7 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
   const parsed = Batch.safeParse(raw)
   if (!parsed.success) throw new BatchError(parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || 'batch'}: ${i.message}`).join('; '))
   const b = parsed.data
-  for (const k of ['companies', 'people', 'companyFacts'] as const) if (b[k].length > LIMITS[k]) throw new BatchError(`Too many ${k} in one batch (max ${LIMITS[k]})`)
+  for (const k of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) if (b[k].length > LIMITS[k]) throw new BatchError(`Too many ${k} in one batch (max ${LIMITS[k]})`)
   for (const [k, s] of Object.entries(b.sources)) if (/linkedin\.com/i.test(new URL(s.url).hostname)) throw new BatchError(`source "${k}" is LinkedIn; only public sources are accepted`)
 
   const existing = new Map((await db.collection('companies').get()).docs.map((d) => [d.id, d.data()]))
@@ -117,6 +130,25 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
     for (const e of f.events ?? []) checkKey(e.source, f.id)
   }
 
+  // Funds: everything named must exist already or be in this batch.
+  const [fundDocs, personDocs] = b.funds.length || b.investments.length || b.fundRoles.length
+    ? await Promise.all([db.collection('funds').get(), db.collection('people').select().get()])
+    : [undefined, undefined]
+  const existingFunds = new Map((fundDocs?.docs ?? []).map((d) => [d.id, d.data()]))
+  const knownFunds = new Set([...existingFunds.keys(), ...b.funds.map((f) => f.id)])
+  const knownPeople = new Set([...(personDocs?.docs ?? []).map((d) => d.id), ...b.people.map((p) => p.id)])
+  for (const f of b.funds) for (const k of f.sources) checkKey(k, f.id)
+  for (const i of b.investments) {
+    checkKey(i.source, `${i.fund} > ${i.company}`)
+    if (!knownFunds.has(i.fund)) throw new BatchError(`investments: unknown fund "${i.fund}" (send the fund in the same batch)`)
+    if (!known.has(i.company)) throw new BatchError(`investments: unknown company "${i.company}"`)
+  }
+  for (const r of b.fundRoles) {
+    checkKey(r.source, `${r.fund} > ${r.person}`)
+    if (!knownFunds.has(r.fund)) throw new BatchError(`fundRoles: unknown fund "${r.fund}" (send the fund in the same batch)`)
+    if (!knownPeople.has(r.person)) throw new BatchError(`fundRoles: unknown person "${r.person}"`)
+  }
+
   const logoFacts = b.companyFacts.filter((f) => f.logo)
   for (const f of logoFacts) if (f.logo && 'data' in f.logo) inlineLogo(f.logo) // refuse a bad inline logo before anything is written
 
@@ -136,7 +168,7 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
   }
   if (opts.dryRun) {
     // Everything has been checked; report what an approval would do, write nothing.
-    return { newCompanies: brandNew.map((c) => c.id).filter((id) => !hidden.includes(id)), updatedCompanies: [...new Set(patches.map((p) => p.id))], people, notStored: hidden, logos: logoFacts.map((f) => f.id), logoErrors: [] }
+    return { newCompanies: brandNew.map((c) => c.id).filter((id) => !hidden.includes(id)), updatedCompanies: [...new Set(patches.map((p) => p.id))], people, notStored: hidden, logos: logoFacts.map((f) => f.id), logoErrors: [], funds: b.funds.map((f) => f.id), investments: b.investments.length, fundRoles: b.fundRoles.length }
   }
 
   const updated: string[] = []
@@ -169,6 +201,33 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
     }
   }
 
+  // Funds fill what is missing (or overwrite with replace). An investment or fund role that is already there is kept unless replace is set.
+  const funds: string[] = []
+  for (const f of b.funds) {
+    const prev = existingFunds.get(f.id)
+    const sent = { name: f.name, kind: f.kind, ...(f.foundedYear && { foundedYear: f.foundedYear }), ...(f.city && { city: f.city }) }
+    const doc = Fund.parse({ slug: f.id, updatedAt: now, ...(opts.replace ? { ...prev, ...sent } : { ...sent, ...prev }) })
+    if (prev && JSON.stringify({ ...doc, updatedAt: '' }) === JSON.stringify({ ...Fund.parse(prev), updatedAt: '' })) continue
+    await db.doc(`funds/${f.id}`).set({ ...doc, updatedAt: now })
+    funds.push(f.id)
+  }
+  const by = `api:${who}`
+  const put = async (path: string, doc: object) => {
+    const ref = db.doc(path)
+    if (!opts.replace && (await ref.get()).exists) return 0
+    await ref.set(Object.fromEntries(Object.entries(doc).filter(([, v]) => v !== undefined))) // Firestore refuses undefined
+    return 1
+  }
+  let investments = 0
+  for (const i of b.investments) {
+    if (hidden.includes(i.company)) continue
+    investments += await put(`investments/${investmentId(i.fund, i.company)}`, Investment.parse({ fundId: i.fund, companyId: i.company, year: i.year, confirmed: true, confirmedBy: by, addedBy: by, sourceUrl: b.sources[i.source].url }))
+  }
+  let fundRoles = 0
+  for (const r of b.fundRoles) {
+    fundRoles += await put(`fundRoles/${fundRoleId(r.fund, r.person)}`, FundRole.parse({ fundId: r.fund, personId: r.person, title: r.title, startYear: r.start, endYear: r.end, current: r.current, confirmed: true, confirmedBy: by, addedBy: by, sourceUrl: b.sources[r.source].url }))
+  }
+
   // Logos: stored in our own storage and served from /logo/<id> (never hotlinked).
   const logos: string[] = []
   const logoErrors: string[] = []
@@ -187,6 +246,6 @@ export async function applyBatch(db: Firestore, raw: unknown, who: string, opts:
   }
   const stored = brandNew.map((c) => c.id).filter((id) => !hidden.includes(id))
   // Approving never publishes: the admin's Publish page shows what would change and does it on purpose.
-  await db.collection('apiLog').add({ at: now, by: who, newCompanies: stored, updatedCompanies: updated, people, sources: Object.values(b.sources).map((s) => s.url).slice(0, 50) })
-  return { newCompanies: stored, updatedCompanies: updated, people, notStored: hidden, logos, logoErrors }
+  await db.collection('apiLog').add({ at: now, by: who, newCompanies: stored, updatedCompanies: updated, people, funds, investments, fundRoles, sources: Object.values(b.sources).map((s) => s.url).slice(0, 50) })
+  return { newCompanies: stored, updatedCompanies: updated, people, notStored: hidden, logos, logoErrors, funds, investments, fundRoles }
 }
