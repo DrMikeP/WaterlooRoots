@@ -155,6 +155,7 @@ export interface EventRow extends EventInput {
   confirmed: boolean
   source: string
 }
+export interface YearSuggestionRow { id: string; companyId: string; companyName: string; year: number; source?: string; createdAt: string }
 export interface CompanyRow {
   id: string
   name: string
@@ -219,6 +220,8 @@ export const api = {
   approveApiBatch: (id: string, skip: string[] = []) => call<{ id: string; skip: string[] }, unknown>('adminApproveApiBatch')({ id, skip }).then((r) => r.data),
   rejectApiBatch: (id: string) => call<{ id: string }, void>('adminRejectApiBatch')({ id }).then(() => undefined),
   uploadBatch: (batch: unknown, o: { applyNow: boolean; replace: boolean }) => call<{ batch: unknown; applyNow: boolean; replace: boolean }, { queued: string | null; applied: { logoErrors?: string[] } | null; summary: { newCompanies: string[]; updatedCompanies: string[]; people: number; notStored: string[]; logos?: string[]; funds?: string[]; investments?: number; fundRoles?: number } }>('adminUploadBatch')({ batch, ...o }).then((r) => r.data),
+  yearSuggestions: () => call<void, YearSuggestionRow[]>('adminListYearSuggestions')().then((r) => r.data),
+  resolveYearSuggestion: (id: string, decision: 'accept' | 'dismiss') => call<{ id: string; decision: string }, void>('adminResolveYearSuggestion')({ id, decision }).then(() => undefined),
   sendTestEmail: () => call<void, { sentTo: string }>('adminSendTestEmail')().then((r) => r.data),
   previewPublish: () => call<void, PublishPreview>('adminPreviewPublish')().then((r) => r.data),
   publishHistory: () => call<void, PublishLogRow[]>('adminPublishHistory')().then((r) => r.data),

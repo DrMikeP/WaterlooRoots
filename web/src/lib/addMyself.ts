@@ -34,3 +34,6 @@ export interface AddRequestInput {
   website?: string
 }
 export const sendAddRequest = (input: AddRequestInput) => httpsCallable<AddRequestInput, { ok: true }>(getFunctions(app, 'northamerica-northeast2'), 'addMyself')(input).then((r) => r.data)
+
+export const sendYearSuggestion = (input: { companyId: string; year: number; source?: string; website?: string }) =>
+  httpsCallable<typeof input, { ok: true }>(getFunctions(app, 'northamerica-northeast2'), 'suggestFoundingYear')(input).then((r) => r.data)

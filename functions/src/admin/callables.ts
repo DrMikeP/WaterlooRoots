@@ -14,6 +14,7 @@ import { previewPublish, publishHistory } from './publishPreview.js'
 import { AddRequestError, listAddRequests, resolveAddRequest } from '../claims/addRequests.js'
 import { createClaimInvite, ClaimError } from '../claims/handlers.js'
 import { AdminError, deleteEvent, deleteFund, deleteFundRole, deleteInvestment, isAllowedAdmin, listFunds, saveFund, saveFundRole, saveInvestment, listAdmins, listCompanies, updateCompany, listPeople, overview, parsePdfs, previewImport, publish, removeAdmin, setPublicSource, saveEvent, saveImport, setPeopleHidden } from './handlers.js'
+import { SuggestError, listYearSuggestions, resolveYearSuggestion } from '../claims/yearSuggestions.js'
 
 /** Runs an admin operation; the caller must hold the `admin` claim (set by claimAdmin). */
 function admin<T, R>(fn: (data: T, email: string) => Promise<R> | R, opts: { memory?: '256MiB' | '512MiB' | '1GiB'; timeoutSeconds?: number; secrets?: SecretParam[] } = {}) {
@@ -94,6 +95,15 @@ export const adminListApiKeys = admin(() => listKeys(getFirestore()))
 export const adminRevokeApiKey = admin((d: { id: string }) => revokeKey(getFirestore(), String(d?.id)))
 
 export const adminSetApiKeyAutoAccept = admin((d: { id: string; on: boolean }) => setAutoAccept(getFirestore(), String(d?.id), d?.on === true))
+export const adminListYearSuggestions = admin(() => listYearSuggestions(getFirestore()))
+export const adminResolveYearSuggestion = admin(async (d: { id: string; decision: string }, email) => {
+  try {
+    await resolveYearSuggestion(getFirestore(), d?.id, d?.decision, email)
+  } catch (e) {
+    if (e instanceof SuggestError) throw new HttpsError(e.code === 'not-found' ? 'not-found' : 'invalid-argument', e.message)
+    throw e
+  }
+})
 export const adminListAddRequests = admin(() => listAddRequests(getFirestore()))
 export const adminResolveAddRequest = admin(async (d: { id: string; status: string }, email) => {
   try {
