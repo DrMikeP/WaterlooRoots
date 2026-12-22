@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
-import Goose from './Goose'
-import { api, type ApiQueueRow } from '../lib/admin'
+import { api } from '../lib/admin'
+
+const BRIEF = `You are researching Waterloo-region tech companies for the WaterlooRoots map. Use public sources only (never LinkedIn).
+1. Read the live gaps first: GET https://waterlooroots.web.app/api/v1/gaps (and /companies). Do not work from old seed files.
+2. Fill only blanks: founding year, headquarters city, closing year, peak headcount, venture funding. Every fact needs a source link.
+3. Send findings as a batch (format in docs/RESEARCH_API.md): POST https://waterlooroots.web.app/api/v1/batch with the research key in the Authorization header. Batches wait in Review for the admin to approve.
+4. Keep each batch under 700 KB and say which companies you could not find.`
 
 type Key = Awaited<ReturnType<typeof api.apiKeys>>[number]
 
@@ -13,19 +18,6 @@ export default function ApiKeys() {
   const [replace, setReplace] = useState(false)
   const [fresh, setFresh] = useState<string>()
   const [error, setError] = useState<string>()
-  const [queue, setQueue] = useState<ApiQueueRow[]>([])
-  const loadQueue = () => api.apiQueue().then(setQueue, (e: Error) => setError(e.message))
-  useEffect(() => void loadQueue(), [])
-  const decide = async (row: ApiQueueRow, ok: boolean) => {
-    setError(undefined)
-    try {
-      await (ok ? api.approveApiBatch(row.id) : api.rejectApiBatch(row.id))
-      await loadQueue()
-    } catch (e) {
-      setError((e as Error).message)
-      await loadQueue()
-    }
-  }
   const load = () => api.apiKeys().then(setKeys, (e: Error) => setError(e.message))
   useEffect(() => void load(), [])
 
@@ -48,8 +40,7 @@ export default function ApiKeys() {
       const r = await api.uploadBatch(batch, { applyNow, replace })
       const sum = r.summary
       const what = `${sum.newCompanies.length} new and ${sum.updatedCompanies.length} updated companies, ${sum.people} people${sum.logos?.length ? `, ${sum.logos.length} logos` : ''}`
-      setUpNote(r.queued ? `Checked and queued for review: ${what}. Approve it below.` : `Applied now: ${what}.${r.applied?.logoErrors?.length ? ` Logo problems: ${r.applied.logoErrors.join('; ')}` : ''}`)
-      await loadQueue()
+      setUpNote(r.queued ? `Checked and queued for review: ${what}. Approve it in Review.` : `Applied now: ${what}.${r.applied?.logoErrors?.length ? ` Logo problems: ${r.applied.logoErrors.join('; ')}` : ''}`)
     } catch (e) {
       setUpNote(undefined)
       setError(e instanceof SyntaxError ? 'That file is not valid JSON.' : (e as Error).message)
@@ -69,7 +60,7 @@ export default function ApiKeys() {
     <section>
       <h2>Research API keys</h2>
       <p className="muted">
-        A machine with a key can add and update companies from public sources at <code>https://waterlooroots.web.app/api/v1</code>. Batches wait in the review queue below until you approve them; turn on auto-accept for a key you trust. Every request is logged. See docs/RESEARCH_API.md.
+        A machine with a key can add and update companies from public sources at <code>https://waterlooroots.web.app/api/v1</code>. Batches wait in Review until you approve them; turn on auto-accept for a key you trust. Every request is logged. See docs/RESEARCH_API.md.
       </p>
       {error && <p className="alert">{error}</p>}
       {fresh && (
@@ -83,8 +74,13 @@ export default function ApiKeys() {
           Create a key
         </button>
       </p>
+      <h3>Copy research brief</h3>
+      <p className="muted">Paste this into a Claude thread that has the research key. It asks for blanks to be filled from public sources and sent to Review.</p>
+      <p>
+        <button type="button" className="pill" onClick={() => void navigator.clipboard?.writeText(BRIEF).then(() => setUpNote('Brief copied.'), () => setUpNote('Could not copy; select the text manually.'))}>Copy research brief</button>
+      </p>
       <h3>Upload a batch</h3>
-      <p className="muted">Choose a research batch file (the JSON format in docs/RESEARCH_API.md). It gets the same checks as the API and, unless you tick the box, waits in the queue below for your approval.</p>
+      <p className="muted">Choose a research batch file (the JSON format in docs/RESEARCH_API.md). It gets the same checks as the API and, unless you tick the box, waits in Review for your approval.</p>
       <p>
         <input type="file" accept="application/json,.json" aria-label="Batch JSON file" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = '' }} />
       </p>
@@ -93,39 +89,6 @@ export default function ApiKeys() {
         <label><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Overwrite existing facts and logos</label>
       </p>
       {upNote && <p role="status">{upNote}</p>}
-      <Goose onFinished={() => void loadQueue()} />
-      <h3>Research queue</h3>
-      {!queue.length && <p className="muted">Nothing has been sent yet.</p>}
-      {queue.map((r) => (
-        <details key={r.id} open={r.status === 'pending'} className="admin-card">
-          <summary>
-            <strong>{r.by}</strong> · {r.at.slice(0, 16).replace('T', ' ')} · {r.status}
-            {' · '}{r.summary.newCompanies.length} new, {r.summary.updatedCompanies.length} updated companies, {r.summary.people} people{r.summary.logos?.length ? `, ${r.summary.logos.length} logos` : ''}
-          </summary>
-          {r.note && <p className="alert">{r.note}</p>}
-          {!!r.summary.notStored.length && <p className="muted">Not stored (meet no display criterion): {r.summary.notStored.join(', ')}</p>}
-          {!!r.summary.newCompanies.length && <p>New: {r.summary.newCompanies.join(', ')}</p>}
-          <ul>
-            {r.facts.map((f) => (
-              <li key={f.id}>
-                {f.id}: {[f.foundedYear && `founded ${f.foundedYear}`, f.hqCity, f.endYear && `closed ${f.endYear}`, f.headcount && `peak ${f.headcount} people`].filter(Boolean).join(', ')}
-              </li>
-            ))}
-          </ul>
-          <p className="muted">
-            Sources:{' '}
-            {r.sources.map((s) => (
-              <span key={s.url}><a href={s.url} target="_blank" rel="noreferrer noopener">{s.label}</a>{' '}</span>
-            ))}
-          </p>
-          {r.status === 'pending' && (
-            <p>
-              <button type="button" className="pill" onClick={() => decide(r, true)}>Approve</button>{' '}
-              <button type="button" className="pill" onClick={() => decide(r, false)}>Reject</button>
-            </p>
-          )}
-        </details>
-      ))}
       <h3>Keys</h3>
       <table className="admin-table">
         <thead>
