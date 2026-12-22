@@ -62,4 +62,13 @@ describe('publishing', () => {
     await publish(db, 'a@b.c')
     expect(JSON.parse((await db.doc('publicGraph/current').get()).get('json')).companies).toHaveLength(1)
   })
+  it('operating status from a batch or an admin reaches the snapshot', async () => {
+    await applyBatch(db, batch('acme', 'Acme Robotics', 2001), 'tester', {}, {} as never)
+    await applyBatch(db, { sources: { s1: { label: 'Example', url: 'https://example.com/a' } }, companyFacts: [{ id: 'acme', operating: 'operating', sources: ['s1'] }] }, 'tester', {}, {} as never)
+    await publish(db, 'a@b.c')
+    expect(JSON.parse((await db.doc('publicGraph/current').get()).get('json')).companies[0].status).toBe('operating')
+    await updateCompany(db, 'acme', { lifeStatus: 'closed' })
+    await publish(db, 'a@b.c')
+    expect(JSON.parse((await db.doc('publicGraph/current').get()).get('json')).companies[0].status).toBe('closed')
+  })
 })

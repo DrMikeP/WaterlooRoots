@@ -52,6 +52,7 @@ A batch is self-contained: every source a fact uses is defined in the same batch
   `"investments": [{ "fund": "x-ventures", "company": "x-corp", "year": 2014, "source": "wiki-x" }]` and
   `"fundRoles": [{ "fund": "x-ventures", "person": "jane-doe", "title": "General Partner", "start": 2012, "current": true, "source": "wiki-x" }]`.
   The company, fund and person must already exist or be in the same batch. An investment or role already stored is kept unless `?replace=1`. A fund appears on the map once it has an investment in, or a person from, an organization on it. Follow PRODUCT_SPEC §4.1d on which outside funds belong, and never send a personal angel investment.
+- **Operating status**: a `companyFacts` entry may carry `"operating": "operating" | "acquired" | "closed" | "unknown"` (with a source in `sources`). It sets the lifespan bar on the map: an arrow only for `operating`, an end only for a known `endYear` or an acquisition event. Only blanks are filled unless `?replace=1`.
 - `companyFacts` update companies that already exist. `companies` adds new ones; one that is already there is treated as facts. Unknown ids are rejected.
 - Display criteria apply to new companies (any one passes): peak headcount ≥ 50, raised venture capital, revenue ≥ US$1M, sale price ≥ US$10M, or a publicly named founder. Others are listed in `notStored` in the response.
 - People are named on the public site only as the seed rules allow (publicly sourced founders); everyone else counts as a headcount until they claim a profile.

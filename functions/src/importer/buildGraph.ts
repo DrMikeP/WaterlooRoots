@@ -81,6 +81,8 @@ export interface GraphCompany {
   foundedYear?: number
   website?: string
   logo?: boolean
+  /** Whether it still operates, when known (researched or set by an admin). */
+  status?: 'operating' | 'acquired' | 'closed' | 'unknown'
   /** `unclaimed`: people on the map here whose names are not public yet (launch mode). */
   stats: { alumni: number; founderFactory: number; unclaimed?: number }
 }

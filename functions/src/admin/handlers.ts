@@ -213,6 +213,7 @@ export async function listCompanies(db: Firestore) {
       ...(d.get('links.website') && { website: d.get('links.website') as string }),
       hasLogo: !!d.get('logo'),
       hidden: d.get('hiddenFromPublic') === true,
+      ...(d.get('lifeStatus') && { lifeStatus: d.get('lifeStatus') as string }),
       sources: ((d.get('links.custom') as { label: string; url: string }[] | undefined) ?? []).slice(0, 10),
     })),
     events: events.docs.map((d) => {
@@ -243,6 +244,12 @@ export async function updateCompany(db: Firestore, id: string, input: Record<str
     if (!v) patch.hqCity = FieldValue.delete()
     else if (typeof v === 'string' && v.length <= 120) patch.hqCity = v.trim()
     else throw new AdminError('invalid-argument', 'hqCity is not valid')
+  }
+  if ('lifeStatus' in input) {
+    const v = input.lifeStatus
+    if (!v) patch.lifeStatus = FieldValue.delete()
+    else if (v === 'operating' || v === 'acquired' || v === 'closed' || v === 'unknown') patch.lifeStatus = v
+    else throw new AdminError('invalid-argument', 'lifeStatus is not valid')
   }
   if ('hidden' in input) patch.hiddenFromPublic = input.hidden === true
   await ref.update({ ...patch, updatedAt: new Date().toISOString() })

@@ -107,6 +107,8 @@ export const Company = z.object({
   status: z.enum(['active', 'acquired', 'ipo', 'closed']).optional(),
   /** Admin switch: true keeps the company off the public map (it stays in the database). */
   hiddenFromPublic: z.boolean().optional(),
+  /** Whether the organization still operates (researched or set by an admin); drives the lifespan bar. Unset or unknown draws a fading bar. */
+  lifeStatus: z.enum(['operating', 'acquired', 'closed', 'unknown']).optional(),
   updatedAt: z.string(),
 })
 export type Company = z.infer<typeof Company>
