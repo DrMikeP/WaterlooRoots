@@ -1,5 +1,5 @@
 /**
- * The versioned Waterloo seed file (docs/seed/waterloo/seed-*.json). Public sources only:
+ * The versioned seed-file format (the real batches live in the database and the project files, not in this repository). Public sources only:
  * every fact names a key in `sources`, so a reviewer can check it without searching.
  */
 import { z } from 'zod'

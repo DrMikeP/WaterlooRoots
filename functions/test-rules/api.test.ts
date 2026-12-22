@@ -1,11 +1,11 @@
 /** Research API against the local Firestore emulator (`npm run test:rules`). */
-import fs from 'node:fs'
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applyBatch, BatchError } from '../src/api/apply.js'
 import { publishGraph } from '../src/model/store.js'
 import { mergeSeeds } from '../src/seed/toRecords.js'
+import { allBatches } from '../test/fixtures/syntheticSeed.js'
 import { approve, listQueue, reject, submitBatch } from '../src/api/queue.js'
 import { ApiAuthError, authenticate, createKey, DAILY_LIMIT, listKeys, MAX_PENDING_PER_KEY, MINUTE_LIMIT, revokeKey, setAutoAccept } from '../src/api/keys.js'
 
@@ -19,10 +19,8 @@ beforeEach(async () => {
   for (const c of ['people', 'companies', 'roles', 'hires', 'publicGraph', 'companyEvents', 'apiKeys', 'apiLog', 'apiQueue', 'funds', 'investments', 'fundRoles']) await db.recursiveDelete(db.collection(c))
 })
 
-const seedDir = new URL('../../docs/seed/waterloo/', import.meta.url)
-const seedFiles = fs.readdirSync(seedDir).filter((f) => /^seed-v\d\.json$/.test(f)).sort()
-/** The seed files share source keys, so they go in as one self-contained batch. */
-const wholeSeed = () => mergeSeeds(seedFiles.map((f) => JSON.parse(fs.readFileSync(new URL(f, seedDir), 'utf8'))))
+/** The synthetic batches share source keys, so they go in as one self-contained batch. */
+const wholeSeed = () => mergeSeeds(allBatches())
 const src = { s1: { label: 'Example', url: 'https://example.com/a' } }
 
 describe('API keys', () => {
@@ -45,7 +43,7 @@ describe('applying batches', () => {
   it('loads the whole seed, and loading it again changes nothing', async () => {
     await applyBatch(db, wholeSeed(), 'test')
     const first = (await db.collection('companies').get()).size
-    expect(first).toBeGreaterThanOrEqual(50)
+    expect(first).toBeGreaterThanOrEqual(30)
     await publishGraph(db) // approving never publishes by itself
     const pub = JSON.parse((await db.doc('publicGraph/current').get()).get('json'))
     expect(pub.companies.length).toBe(first)
