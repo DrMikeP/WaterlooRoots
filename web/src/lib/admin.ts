@@ -155,8 +155,22 @@ export interface EventRow extends EventInput {
   confirmed: boolean
   source: string
 }
+export interface CompanyRow {
+  id: string
+  name: string
+  type: string
+  foundedYear?: number
+  hqCity?: string
+  endYear?: number
+  headcount?: number
+  website?: string
+  hasLogo: boolean
+  hidden: boolean
+  sources: { label: string; url: string }[]
+}
+export interface CompanyEdit { foundedYear?: number | null; endYear?: number | null; headcount?: number | null; hqCity?: string | null; hidden?: boolean }
 export interface CompanyList {
-  companies: { id: string; name: string }[]
+  companies: CompanyRow[]
   events: EventRow[]
 }
 
@@ -188,6 +202,7 @@ export const api = {
   admins: () => call<void, string[]>('adminListAdmins')().then((r) => r.data),
   removeAdmin: (email: string) => call<{ email: string }, { removed: string }>('adminRemoveAdmin')({ email }).then((r) => r.data),
   companies: () => call<void, CompanyList>('adminListCompanies')().then((r) => r.data),
+  updateCompany: (id: string, edit: CompanyEdit) => call<CompanyEdit & { id: string }, { id: string }>('adminUpdateCompany')({ id, ...edit }).then((r) => r.data),
   saveEvent: (e: EventInput) => call<EventInput, { id: string }>('adminSaveEvent')(e).then((r) => r.data),
   deleteEvent: (id: string) => call<{ id: string }, { deleted: string }>('adminDeleteEvent')({ id }).then((r) => r.data),
   apiKeys: () => call<void, { id: string; label: string; createdAt: string; lastUsedAt: string | null; revoked: boolean; uses: number; autoAccept: boolean; rejections: number }[]>('adminListApiKeys')().then((r) => r.data),

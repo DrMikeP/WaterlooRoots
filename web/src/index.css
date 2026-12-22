@@ -152,3 +152,9 @@ html[data-theme='dark'] { --panel: #1e293b; --border: #334155; --muted: #94a3b8;
 
 .google-signin { margin: 0.4rem 0 0.2rem; }
 .google-btn { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+.dir { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 1rem; align-items: start; }
+.dir .panel { position: sticky; top: 1rem; }
+.dir tr.sel { background: rgba(0, 0, 0, 0.05); }
+.linkish { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+@media (max-width: 800px) { .dir { grid-template-columns: 1fr; } }

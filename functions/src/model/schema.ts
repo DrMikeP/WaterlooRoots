@@ -105,6 +105,8 @@ export const Company = z.object({
   headcount: z.number().int().positive().optional(),
   sectors: z.array(z.string()).default([]),
   status: z.enum(['active', 'acquired', 'ipo', 'closed']).optional(),
+  /** Admin switch: true keeps the company off the public map (it stays in the database). */
+  hiddenFromPublic: z.boolean().optional(),
   updatedAt: z.string(),
 })
 export type Company = z.infer<typeof Company>
