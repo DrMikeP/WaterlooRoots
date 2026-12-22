@@ -30,22 +30,32 @@ export default function People() {
       setError((e as Error).message)
     }
   }
-  const editSource = async (r: PersonRow) => {
-    const url = window.prompt(`A public page (not LinkedIn) that names ${r.name}, for example a news story or the company site. Leave empty to clear.`, r.publicSource)
-    if (url === null) return
+  const [asking, setAsking] = useState<{ id: string; url: string }>()
+  const setMode = async (r: PersonRow, mode: 'named' | 'counted' | 'hidden', url?: string) => {
+    setError(undefined)
     try {
-      await api.setPublicSource(r.id, url.trim() || null)
+      if (mode === 'hidden') await api.setHidden([r.id], true)
+      else {
+        if (r.hidden) await api.setHidden([r.id], false)
+        if (r.status === 'unclaimed') {
+          if (mode === 'named' && !(url ?? r.publicSource)) { setAsking({ id: r.id, url: '' }); return }
+          await api.setPublicSource(r.id, mode === 'named' ? (url ?? r.publicSource) : null)
+        }
+      }
+      setAsking(undefined)
       await load()
     } catch (e) {
       setError((e as Error).message)
+      await load()
     }
   }
+  const modeOf = (r: PersonRow): 'named' | 'counted' | 'hidden' => (r.hidden ? 'hidden' : r.status !== 'unclaimed' || r.publicSource ? 'named' : 'counted')
   const toggle = (id: string) => setSelected((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set(s).add(id)))
 
   return (
     <div>
-      <h1>People</h1>
-      <p className="muted">Hidden people are never shown on the public map. At launch, people who have not claimed their profile are counted on their companies but never named, unless you tie them to a public, non-LinkedIn source. Changes take effect after you publish from the Overview tab.</p>
+      <h2>Everyone</h2>
+      <p className="muted">Named people appear by name on the public map. Counted-only people add to their company's headcount without a name (the launch default until they claim their profile; naming one needs a public, non-LinkedIn page). Hidden people are not shown at all. Changes reach the map when you publish.</p>
       {error && <p className="alert">{error}</p>}
       {link && (
         <p className="alert" role="status">
@@ -60,7 +70,7 @@ export default function People() {
         <button type="button" className="pill" onClick={() => setSelected(new Set(shown.map((r) => r.id)))}>Select all listed</button>
       </div>
       <table className="admin-table">
-        <thead><tr><th /><th>Name</th><th>Headline</th><th>Status</th><th>Public map</th><th>Named at launch</th><th /></tr></thead>
+        <thead><tr><th /><th>Name</th><th>Headline</th><th>Status</th><th>On the public map</th><th /></tr></thead>
         <tbody>
           {shown.map((r) => (
             <tr key={r.id}>
@@ -68,9 +78,21 @@ export default function People() {
               <td>{r.name}</td>
               <td className="muted small">{r.headline}</td>
               <td>{r.status}</td>
-              <td>{r.hidden ? 'Hidden' : 'Shown'}</td>
-              <td className="small">{r.status !== 'unclaimed' ? 'Claimed' : r.publicSource ? <a href={r.publicSource} target="_blank" rel="noreferrer noopener">Public source</a> : <span className="muted">Headcount only</span>}{r.status === 'unclaimed' && <> <button type="button" className="link" onClick={() => void editSource(r)}>{r.publicSource ? 'Edit' : 'Add source'}</button></>}</td>
-              <td><button type="button" className="pill" disabled={r.status !== 'unclaimed'} title={r.status !== 'unclaimed' ? 'Already claimed' : undefined} onClick={() => void claimLink(r)}>Claim link</button></td>
+              <td className="small">
+                <select aria-label={`Public map visibility for ${r.name}`} value={asking?.id === r.id ? 'named' : modeOf(r)} onChange={(e) => void setMode(r, e.target.value as 'named' | 'counted' | 'hidden')}>
+                  <option value="named">Named</option>
+                  {r.status === 'unclaimed' && <option value="counted">Counted only</option>}
+                  <option value="hidden">Hidden</option>
+                </select>
+                {modeOf(r) === 'named' && r.status === 'unclaimed' && r.publicSource && <> <a href={r.publicSource} target="_blank" rel="noreferrer noopener">source</a></>}
+                {asking?.id === r.id && (
+                  <form onSubmit={(e) => { e.preventDefault(); void setMode(r, 'named', asking.url.trim()) }}>
+                    <input required type="url" placeholder="Public page (not LinkedIn) that names them" aria-label={`Public source for ${r.name}`} value={asking.url} onChange={(e) => setAsking({ id: r.id, url: e.target.value })} />{' '}
+                    <button type="submit" className="pill">Name them</button> <button type="button" className="pill" onClick={() => setAsking(undefined)}>Cancel</button>
+                  </form>
+                )}
+              </td>
+              <td><button type="button" className="pill" disabled={r.status !== 'unclaimed'} title={r.status !== 'unclaimed' ? 'Already claimed' : undefined} onClick={() => void claimLink(r)}>Send claim link</button></td>
             </tr>
           ))}
         </tbody>
