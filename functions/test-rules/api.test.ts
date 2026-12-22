@@ -105,6 +105,15 @@ describe('review queue', () => {
     expect((await listQueue(db))[0].status).toBe('approved')
     await expect(approve(db, r.queued!, 'boss@example.com')).rejects.toBeInstanceOf(BatchError)
   })
+  it('shows what the database holds now and leaves out unticked companies', async () => {
+    await seedOne()
+    await applyBatch(db, { sources: src, companies: [{ id: 'beta', name: 'Beta', status: 'active', headcount: { peak: 90, source: 's1' }, sources: ['s1'] }] }, 'seed')
+    const r = await submitBatch(db, key, { sources: src, companyFacts: [{ id: 'acme', foundedYear: 2001, sources: ['s1'] }, { id: 'beta', foundedYear: 1999, sources: ['s1'] }] }, {})
+    expect((await listQueue(db))[0].now?.acme).toMatchObject({ name: 'Acme' })
+    await approve(db, r.queued!, 'boss@example.com', { skip: ['beta'] })
+    expect((await db.doc('companies/acme').get()).get('foundedYear')).toBe(2001)
+    expect((await db.doc('companies/beta').get()).get('foundedYear')).toBeUndefined()
+  })
   it('rejecting discards the batch', async () => {
     await seedOne()
     const r = await submitBatch(db, key, facts('acme'), {})

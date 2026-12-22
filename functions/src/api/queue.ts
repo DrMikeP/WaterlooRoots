@@ -16,6 +16,8 @@ export interface QueueRow {
   facts: { id: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }[]
   /** Funds, investments and fund people in the batch, one readable line each. */
   capital: string[]
+  /** What the database holds now for each company in `facts` (pending batches only), so the review can show Now → Proposed. */
+  now?: Record<string, { name?: string; foundedYear?: number; hqCity?: string; endYear?: number; headcount?: number }>
   note?: string
 }
 
@@ -53,16 +55,38 @@ export async function submitBatch(db: Firestore, key: { id: string; label: strin
 
 export async function listQueue(db: Firestore): Promise<QueueRow[]> {
   const snap = await db.collection('apiQueue').orderBy('at', 'desc').limit(100).get()
-  return snap.docs.map((d) => ({ id: d.id, at: d.get('at'), by: d.get('by'), status: d.get('status'), summary: d.get('summary'), sources: d.get('sources') ?? [], facts: d.get('facts') ?? [], capital: d.get('capital') ?? [], ...(d.get('note') && { note: d.get('note') }) }))
+  const ids = [...new Set(snap.docs.filter((d) => d.get('status') === 'pending').flatMap((d) => (d.get('facts') ?? []).map((f: { id: string }) => f.id)))]
+  const cur = new Map<string, FirebaseFirestore.DocumentData>()
+  for (let i = 0; i < ids.length; i += 100) {
+    const docs = await db.getAll(...ids.slice(i, i + 100).map((id) => db.doc(`companies/${id}`)))
+    for (const c of docs) if (c.exists) cur.set(c.id, c.data()!)
+  }
+  return snap.docs.map((d) => {
+    const pending = d.get('status') === 'pending'
+    const facts: QueueRow['facts'] = d.get('facts') ?? []
+    const now: NonNullable<QueueRow['now']> = {}
+    if (pending) for (const f of facts) {
+      const c = cur.get(f.id)
+      if (c) now[f.id] = { name: c.name, ...(c.foundedYear && { foundedYear: c.foundedYear }), ...(c.hqCity && { hqCity: c.hqCity }), ...(c.endYear && { endYear: c.endYear }), ...(c.headcount && { headcount: c.headcount }) }
+    }
+    return { id: d.id, at: d.get('at'), by: d.get('by'), status: d.get('status'), summary: d.get('summary'), sources: d.get('sources') ?? [], facts, capital: d.get('capital') ?? [], ...(pending && { now }), ...(d.get('note') && { note: d.get('note') }) }
+  })
 }
 
-export async function approve(db: Firestore, id: string, admin: string): Promise<Applied> {
+/** `skip` lists company ids the admin did not tick: their facts are left out of what is applied. */
+export async function approve(db: Firestore, id: string, admin: string, opts: { skip?: string[] } = {}): Promise<Applied> {
   const ref = db.doc(`apiQueue/${id}`)
   const snap = await ref.get()
   if (!snap.exists || snap.get('status') !== 'pending') throw new BatchError('That batch is not waiting for review')
   try {
-    const applied = await applyBatch(db, JSON.parse(snap.get('batch')), `${snap.get('by')} (approved by ${admin})`, snap.get('opts') ?? {})
-    await ref.update({ status: 'approved', decidedBy: admin, decidedAt: new Date().toISOString(), batch: '' })
+    const batch = JSON.parse(snap.get('batch')) as { companyFacts?: { id: string }[]; companies?: { id: string }[] }
+    const skip = new Set(opts.skip ?? [])
+    if (skip.size) {
+      batch.companyFacts = (batch.companyFacts ?? []).filter((f) => !skip.has(f.id))
+      batch.companies = (batch.companies ?? []).filter((c) => !skip.has(c.id))
+    }
+    const applied = await applyBatch(db, batch, `${snap.get('by')} (approved by ${admin})`, snap.get('opts') ?? {})
+    await ref.update({ ...(skip.size && { note: `Left out at approval: ${[...skip].slice(0, 20).join(', ')}` }), status: 'approved', decidedBy: admin, decidedAt: new Date().toISOString(), batch: '' })
     return applied
   } catch (e) {
     await ref.update({ status: 'failed', note: (e as Error).message.slice(0, 300), decidedBy: admin, decidedAt: new Date().toISOString() })
